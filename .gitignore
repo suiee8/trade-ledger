@@ -20,6 +20,7 @@ dev-dist/
 Thumbs.db
 *.log
 .api.pid
+/.tmp/
 benchmarks/out/
 .ledger-data/
 
