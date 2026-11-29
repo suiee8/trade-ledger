@@ -9,6 +9,7 @@ import { Shell } from "./components/Shell";
 import { useImportSession } from "./lib/import-session";
 import { useFilterOptions } from "./lib/queries";
 import { useHealth } from "./lib/useHealth";
+import { useSmoothScroll } from "./lib/useSmoothScroll";
 import { useUi, applyColorBlind } from "./state/ui";
 
 const DashboardScreen = lazy(() => import("./screens/Dashboard"));
@@ -32,6 +33,7 @@ function ScreenFallback() {
 }
 
 export function App() {
+  useSmoothScroll();
   const hasImportNotice = useImportSession((state) => state.files.length > 0);
   const route = useUi((state) => state.route);
   const setRoute = useUi((state) => state.setRoute);
