@@ -4,11 +4,11 @@ Status: accepted, with implementation notes updated for the current shell
 
 ## Context
 
-The original decision covered KPI count-up, loading states, and chart entry effects. The shell now also includes a wordmark flip, social links, and a pointer trail.
+The original decision covered KPI count-up, loading states, and chart entry effects. The shell now also includes a wordmark flip and animated social links.
 
 ## Decision
 
-Use CSS for the shell and loading effects, React hooks for count-up, and Pointer Events with a Canvas overlay for the cursor trail. Shell effects have reduced-motion alternatives and native cursor behavior on form controls. See the [accessibility notes](../accessibility.md).
+Use CSS for the shell and loading effects and React hooks for count-up. The browser draws the pointer using CSS cursor styles. Shell effects have reduced-motion alternatives. See the [accessibility notes](../accessibility.md).
 
 ## Consequences
 

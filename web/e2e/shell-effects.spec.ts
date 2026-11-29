@@ -44,37 +44,36 @@ test("the black frame is 1.5 cm on all four sides with concentric corners", asyn
     expect(geometry.pageWidth).toBe(width);
   }
 });
-test("the cursor stays visible over Coach and native form controls keep their cursor", async ({ page }) => {
+test("the cursor stays browser-managed across the page, Coach, and form controls", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  const arrow = page.locator(".cursor-arrow");
-  const trail = page.locator(".cursor-trail");
+  const root = page.locator("html");
+  const artwork = /cursor-arrow\.svg.*3 2, default/;
+  await expect(root).toHaveCSS("cursor", artwork);
+  await expect(page.getByRole("main")).toHaveCSS("cursor", artwork);
 
-  await page.getByRole("button", { name: "Coach", exact: true }).click();
+  const coachButton = page.getByRole("button", { name: "Coach", exact: true });
+  await expect(coachButton).toHaveCSS("cursor", "pointer");
+  await coachButton.click();
   const coach = page.getByRole("complementary", { name: "Coach" });
   const title = coach.getByRole("heading", { name: "Review of your trades" });
-  const box = await title.boundingBox();
-  if (!box) throw new Error("Coach heading is missing");
-  const x = Math.round(box.x + 10);
-  const y = Math.round(box.y + box.height / 2);
-
-  await page.mouse.move(x, y, { steps: 8 });
-  await expect(arrow).toBeVisible();
-  await expect(trail).toBeVisible();
-  expect(await arrow.boundingBox()).toMatchObject({ x: x - 3, y: y - 2 });
-  expect(await arrow.evaluate((element) => element.parentElement === document.body)).toBe(true);
-  await expect(title).toHaveCSS("cursor", "none");
+  await title.hover();
+  await expect(title).toHaveCSS("cursor", artwork);
+  await expect(coach.getByRole("separator")).toHaveCSS("cursor", "col-resize");
 
   await coach.getByRole("tab", { name: "Ask the Coach" }).click();
-  const input = coach.getByLabel("Your question");
-  await input.hover();
-  await expect(arrow).toBeHidden();
-  await expect(input).not.toHaveCSS("cursor", "none");
+  await expect(coach.getByLabel("Your question")).toHaveCSS("cursor", "not-allowed");
+  await expect(page.locator(".cursor-arrow, .cursor-trail, .cursor-pulse")).toHaveCount(0);
+  await expect(root).not.toHaveAttribute("data-ledger-cursor");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.mouse.move(x, y);
-  await expect(arrow).toBeHidden();
-  await expect(trail).toBeHidden();
-  await expect(title).not.toHaveCSS("cursor", "none");
+  await title.hover();
+  await expect(title).toHaveCSS("cursor", artwork);
+
+  await coach.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(page.getByRole("spinbutton", { name: "Starting equity" })).toHaveCSS("cursor", "text");
+  await expect(page.getByRole("combobox", { name: "Default timezone for imports" })).toHaveCSS("cursor", "default");
 });
 
 test("the black shell animates on click and the footer opens the requested contacts", async ({ page }) => {

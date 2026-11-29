@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
-import { CursorEffects } from "./CursorEffects";
 import { FlipBrand, LiquidFilter, SocialFooter } from "./ShellEffects";
 import { LiquidButton } from "./ui/liquid-button";
 import { ROUTE_LABELS, type Route } from "../routes";
@@ -88,7 +87,6 @@ export function Shell({
 
   return (
     <div className="shell" data-route={route} data-coach-open={coachOpen ? "true" : "false"}>
-      <CursorEffects />
       <LiquidFilter />
       <a className="skip-link" href="#content">
         Skip to content
