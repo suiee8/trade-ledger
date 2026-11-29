@@ -990,6 +990,22 @@ code {
   border: 1px dashed var(--white-24);
 }
 
+:is(.calendar-cell, .wh-cell):is(:hover, :focus) {
+  outline: 2px solid var(--palette-ink);
+  outline-offset: -2px;
+  box-shadow: 0 0 8px var(--white-24);
+}
+
+.chart-cell-readout[data-active="true"] {
+  color: var(--palette-ink);
+}
+
+@media (max-width: 639px) {
+  .chart-cell-readout {
+    min-block-size: 2lh;
+  }
+}
+
 .pnl-legend {
   display: flex;
   flex-wrap: wrap;

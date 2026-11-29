@@ -104,7 +104,8 @@ describe("Dashboard", () => {
     expect(screen.getByRole("img", { name: /8 Jan 2026.*\$0.00 from 1 trade/ }).classList.contains("is-flat")).toBe(true);
     expect(screen.getByRole("img", { name: /7 Jan 2026.*no trades/ }).classList.contains("is-empty")).toBe(true);
     expect(screen.getByRole("columnheader", { name: "09:00 UTC" })).toBeTruthy();
-    expect(screen.getByRole("cell", { name: /Mon 09:00 UTC: 1 trade, \$0\.00/ }).classList.contains("is-flat")).toBe(true);
+    const flatHour = screen.getByRole("cell", { name: "Mon 09:00 UTC · 1 trade · $0.00 total · $0.00 per trade" });
+    expect(flatHour.classList.contains("is-flat")).toBe(true);
   });
 
   it("explains an API failure instead of showing empty panels", async () => {
