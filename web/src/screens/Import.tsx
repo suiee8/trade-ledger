@@ -17,6 +17,12 @@ const ACCEPT = {
   "application/vnd.ms-excel": [".xls"],
 };
 
+const HIDDEN_MAPPING_ROLES = new Set([
+  "order_id", "account", "action", "notional", "fill_time", "commission",
+  "swap", "gross_pnl", "notes", "tags", "setup", "asset_class", "currency",
+]);
+const KEEP_DETECTED = "keep-detected";
+
 const ROLES = [
   "trade_id",
   "order_id",
@@ -48,7 +54,7 @@ const ROLES = [
   "asset_class",
   "currency",
   "multiplier",
-] as const;
+].filter((role) => !HIDDEN_MAPPING_ROLES.has(role));
 
 const CAPABILITIES = [
   ["has_time", "Time"],
@@ -119,10 +125,12 @@ function chooseAnswers(preview: Preview, error: ApiError): Answer[] {
     if (question.id === "mapping_ambiguity") {
       return question.options.map((header) => {
         const detected = preview.columns.find((column) => column.header === header)?.field;
+        const keepDetected = detected != null && HIDDEN_MAPPING_ROLES.has(detected);
         return {
-          key: header, label: `What is “${header}”?`, choices: ["", ...ROLES],
-          initial: detected && (ROLES as readonly string[]).includes(detected) ? detected : "",
-          apply: (options, value) => mapping(options, header, value || null),
+          key: header, label: `What is “${header}”?`,
+          choices: ["", ...(keepDetected ? [KEEP_DETECTED] : []), ...ROLES],
+          initial: keepDetected ? KEEP_DETECTED : detected && ROLES.includes(detected) ? detected : "",
+          apply: (options, value) => mapping(options, header, value === KEEP_DETECTED ? detected ?? null : value || null),
         };
       });
     }
@@ -146,6 +154,7 @@ function chooseAnswers(preview: Preview, error: ApiError): Answer[] {
 
 const CHOICE_LABELS: Record<string, string> = {
   "": "Ignore this column",
+  [KEEP_DETECTED]: "Keep detected mapping",
   round_trip: "One completed trade",
   executions: "One fill",
   orders: "One order",
@@ -238,14 +247,27 @@ function Inspection({ entry, onUpdate }: { entry: ImportedFile; onUpdate: (entry
           <thead><tr><th scope="col">File column</th><th scope="col">Role</th><th scope="col">Confidence</th></tr></thead>
           <tbody>{preview.columns.map((column) => {
             const value = Object.hasOwn(mapping, column.header) ? mapping[column.header] : column.field;
+            const keepDetected = value != null && HIDDEN_MAPPING_ROLES.has(value);
+            const detectedRole = column.field && !HIDDEN_MAPPING_ROLES.has(column.field) ? column.field : null;
             return (
               <tr key={column.index}>
                 <th scope="row">{column.header}</th>
                 <td>{editing ? (
-                  <select aria-label={`Role for ${column.header}`} value={value ?? ""}
-                    onChange={(event) => setMapping({ ...mapping, [column.header]: event.target.value || null })}>
+                  <select aria-label={`Role for ${column.header}`} value={keepDetected ? KEEP_DETECTED : value ?? ""}
+                    onChange={(event) => {
+                      const selected = event.target.value;
+                      if (selected === KEEP_DETECTED) {
+                        const next = { ...mapping };
+                        delete next[column.header];
+                        setMapping(next);
+                      } else {
+                        setMapping({ ...mapping, [column.header]: selected || null });
+                      }
+                    }}>
                     <option value="">Ignore</option>
-                    {Array.from(new Set([...(column.field ? [column.field] : []), ...ROLES])).map((role) =>
+                    {(keepDetected || (column.field && HIDDEN_MAPPING_ROLES.has(column.field))) &&
+                      <option value={KEEP_DETECTED}>{CHOICE_LABELS[KEEP_DETECTED]}</option>}
+                    {Array.from(new Set([...(detectedRole ? [detectedRole] : []), ...ROLES])).map((role) =>
                       <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}
                   </select>
                 ) : value?.replaceAll("_", " ") ?? "Ignored"}</td>

@@ -25,9 +25,8 @@ test("the template imports from the keyboard and Details can re-import it", asyn
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   await openImport(page);
   const input = page.locator(".dropzone");
-  await input.focus();
-  const chooser = page.waitForEvent("filechooser");
-  await page.keyboard.press("Enter");
+  const chooser = page.waitForEvent("filechooser", { timeout: 10_000 });
+  await input.press("Enter");
   await (await chooser).setFiles(template);
   const notice = page.locator(".import-status");
   await expect(notice).toContainText(/Imported [03] trades from obsidian-ledger-template\.csv/);
@@ -40,6 +39,17 @@ test("the template imports from the keyboard and Details can re-import it", asyn
   await expect(details.getByRole("combobox")).toHaveCount(0);
   await details.getByRole("button", { name: "Edit mapping" }).click();
   await expect(details.getByRole("combobox", { name: "Role for symbol" })).toHaveValue("symbol");
+  const account = details.getByRole("combobox", { name: "Role for account" });
+  await expect(account).toHaveValue("keep-detected");
+  await account.selectOption({ label: "Ignore" });
+  await account.selectOption({ label: "Keep detected mapping" });
+  await expect(account).toHaveValue("keep-detected");
+  for (const role of [
+    "order id", "account", "action", "notional", "fill time", "commission",
+    "swap", "gross pnl", "notes", "tags", "setup", "asset class", "currency",
+  ]) {
+    await expect(details.getByRole("option", { name: role, exact: true })).toHaveCount(0);
+  }
   await details.getByRole("button", { name: "Re-import with these settings" }).click();
   await expect(details.getByRole("status")).toContainText("Added 0 new trades.");
   await page.keyboard.press("Escape");
