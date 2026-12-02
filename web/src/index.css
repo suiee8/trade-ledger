@@ -990,6 +990,22 @@ code {
   border: 1px dashed var(--white-24);
 }
 
+:is(.calendar-cell, .wh-cell):is(:hover, :focus) {
+  outline: 2px solid var(--palette-ink);
+  outline-offset: -2px;
+  box-shadow: 0 0 8px var(--white-24);
+}
+
+.chart-cell-readout[data-active="true"] {
+  color: var(--palette-ink);
+}
+
+@media (max-width: 639px) {
+  .chart-cell-readout {
+    min-block-size: 2lh;
+  }
+}
+
 .pnl-legend {
   display: flex;
   flex-wrap: wrap;
@@ -3756,4 +3772,65 @@ textarea:hover {
 
 .dashboard-chart-panel .equity-key-drawdown {
   background: var(--pnl-loss);
+}
+
+.import-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--palette-border);
+  border-radius: var(--radius-sm);
+}
+
+.import-status p {
+  flex: 1 1 15rem;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.import-progress {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  color: var(--palette-muted);
+  font-size: var(--text-sm);
+}
+
+.import-progress li + li::before {
+  content: "›";
+  margin-inline-end: var(--space-2);
+}
+
+.import-progress [aria-current="step"] {
+  color: var(--palette-ink);
+  font-weight: 600;
+}
+
+.easy-import-dialog {
+  width: min(42rem, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - 2 * var(--space-4));
+  overflow: auto;
+  color: var(--palette-ink);
+  background: var(--palette-surface1);
+  border: 1px solid var(--palette-border);
+}
+
+.easy-import-dialog::backdrop {
+  background: var(--footer-scrim);
+}
+
+.import-details-dialog {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  height: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
 }

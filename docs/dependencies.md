@@ -13,6 +13,7 @@ The project is MIT licensed. Apache-2.0 packages require that their `NOTICE` fil
 | zod | 4.6.7 | MIT | Runtime validation of API responses |
 | clsx | 2.1.1 | MIT | Class name composition |
 | tailwind-merge | 3.7.0 | MIT | Tailwind class conflict resolution |
+| lenis | 1.3.29 | MIT | Smooth page scrolling for mouse wheels and trackpads |
 | @fontsource/sora | 5.3.0 | OFL-1.1 | Self-hosted display font |
 | @fontsource/manrope | 5.3.0 | OFL-1.1 | Self-hosted UI font |
 | @fontsource/jetbrains-mono | 5.3.0 | OFL-1.1 | Self-hosted numeric font |

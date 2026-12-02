@@ -3,8 +3,8 @@
 ## Navigation and motion
 
 - Use **Skip to content** to bypass the top bar and navigation. The rail exposes the current page, and the social links have accessible names.
-- The decorative arrow, trail, and click pulse are hidden from assistive technology. The overlay sits above the shell and Coach, and text fields, selects, disabled controls, and resize handles keep native cursors.
-- The shell respects reduced motion for the custom cursor, liquid click effect, wordmark, and social links. The wordmark remains readable and the links remain keyboard accessible.
+- The browser draws the static arrow. Buttons, links, text fields, selects, disabled controls, and resize handles use their corresponding browser cursors.
+- The shell respects reduced motion for the liquid click effect, wordmark, and social links. The wordmark remains readable and the links remain keyboard accessible.
 
 ## Sapphire Aurora contrast boundary
 

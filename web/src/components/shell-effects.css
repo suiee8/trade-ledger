@@ -46,11 +46,14 @@ SOFTWARE.
   cursor: var(--cursor-artwork) 3 2, default;
 }
 
-:where(button, a[href]) {
-  cursor: var(--cursor-artwork) 3 2, pointer;
+:where(a[href], [role="button"]) {
+  cursor: pointer;
 }
 
-:where(input, textarea, [contenteditable]) {
+:where(
+  input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"]),
+  textarea, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]
+) {
   cursor: text;
 }
 
@@ -58,59 +61,8 @@ SOFTWARE.
   cursor: default;
 }
 
-:where(:disabled, [aria-disabled="true"]) {
+:is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
-}
-
-html[data-ledger-cursor="active"] :not(:is(
-  input, textarea, select, select *, [contenteditable], [contenteditable] *,
-  [role="separator"], [role="separator"] *, .resize-handle, .coach-resize, :disabled, :disabled *,
-  [aria-disabled="true"], [aria-disabled="true"] *
-)) {
-  cursor: none;
-}
-
-.cursor-trail,
-.cursor-pulse,
-.cursor-arrow {
-  position: fixed;
-  pointer-events: none;
-}
-
-.cursor-trail {
-  z-index: 9997;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.cursor-pulse {
-  z-index: 9998;
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0 -12px;
-  border: 1px solid var(--palette-white);
-  border-radius: 50%;
-}
-
-.cursor-arrow {
-  z-index: 9999;
-  top: 0;
-  left: 0;
-  width: 22px;
-  height: 24px;
-}
-
-.cursor-arrow > span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--cursor-artwork) center / contain no-repeat;
-  transform-origin: 3px 2px;
-}
-
-.cursor-arrow[data-hover="true"] > span {
-  filter: drop-shadow(0 0 3px var(--white-24));
 }
 
 .shell {

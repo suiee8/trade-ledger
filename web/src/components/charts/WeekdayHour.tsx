@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 
-import { fmtMoney, WEEKDAY_LABELS } from "../../lib/format";
+import { fmtInt, fmtMoney, WEEKDAY_LABELS } from "../../lib/format";
 import type { DashboardData } from "../../lib/dashboard";
 import { useChartPalette } from "../../lib/useChartPalette";
+import { ChartCellReadout } from "./ChartCellReadout";
 import { PnlLegend } from "./PnlLegend";
 
 type Cell = DashboardData["heatmap"][number];
@@ -28,12 +29,11 @@ export function WeekdayHour({ cells }: WeekdayHourProps) {
 
   return (
     <>
-      <p className="dashboard-chart-caption">Average P&L per trade by entry time (UTC)</p>
-      <div
+      <ChartCellReadout
+        caption="Average P&L per trade by entry time (UTC)"
         className="weekday-hour"
         role="table"
-        aria-label="Average P&L by weekday and UTC entry hour"
-        tabIndex={0}
+        label="Average P&L by weekday and UTC entry hour"
       >
         <div className="wh-row" role="row">
           <span className="wh-corner" role="columnheader" aria-hidden="true" />
@@ -55,7 +55,7 @@ export function WeekdayHour({ cells }: WeekdayHourProps) {
                 ? undefined
                 : `color-mix(in srgb, ${cell.expectancy > 0 ? palette.profit : palette.loss} ${Math.round(25 + 75 * strength)}%, transparent)`;
               const text = cell
-                ? `${label} ${String(hour).padStart(2, "0")}:00 UTC: ${cell.trades} ${cell.trades === 1 ? "trade" : "trades"}, ${fmtMoney(cell.expectancy)} per trade`
+                ? `${label} ${String(hour).padStart(2, "0")}:00 UTC · ${fmtInt(cell.trades)} ${cell.trades === 1 ? "trade" : "trades"} · ${fmtMoney(cell.pnl)} total · ${fmtMoney(cell.expectancy)} per trade`
                 : `${label} ${String(hour).padStart(2, "0")}:00 UTC: no trades`;
               return (
                 <span
@@ -63,14 +63,15 @@ export function WeekdayHour({ cells }: WeekdayHourProps) {
                   role="cell"
                   className={`wh-cell${cell ? cell.expectancy === 0 ? " is-flat" : "" : " is-empty"}`}
                   style={{ background: color }}
-                  title={text}
+                  data-chart-cell={`${hour},${weekday}`}
+                  tabIndex={-1}
                   aria-label={text}
                 />
               );
             })}
           </div>
         ))}
-      </div>
+      </ChartCellReadout>
       <PnlLegend />
     </>
   );

@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { fmtDay, fmtInt, fmtMoney, WEEKDAY_LABELS } from "../../lib/format";
 import type { DashboardData } from "../../lib/dashboard";
 import { useChartPalette } from "../../lib/useChartPalette";
+import { ChartCellReadout } from "./ChartCellReadout";
 import { PnlLegend } from "./PnlLegend";
 
 type Day = DashboardData["daily"][number];
@@ -61,12 +62,10 @@ export function DailyCalendar({ days }: DailyCalendarProps) {
   const { weeks, maxAbs, monthLabels } = layout;
   return (
     <>
-      <p className="dashboard-chart-caption">Daily P&L · {fmtInt(days.length)} trading {days.length === 1 ? "day" : "days"}</p>
-      <div
+      <ChartCellReadout
+        caption={`Daily P&L · ${fmtInt(days.length)} trading ${days.length === 1 ? "day" : "days"}`}
         className="calendar"
-        role="region"
-        tabIndex={0}
-        aria-label={`P&L calendar across ${days.length} trading days, scrolls sideways`}
+        label={`P&L calendar across ${days.length} trading days, scrolls sideways`}
       >
         <div className="calendar-grid" style={{ gridTemplateColumns: `var(--chart-day-width) repeat(${weeks.length}, var(--calendar-cell-size))` }}>
           {monthLabels.map(({ index, date }) => (
@@ -102,14 +101,15 @@ export function DailyCalendar({ days }: DailyCalendarProps) {
                   className={`calendar-cell ${state}`}
                   role="img"
                   style={{ gridColumn: columnIndex + 2, gridRow: (cell.date.getUTCDay() + 6) % 7 + 2, background: color }}
-                  title={label}
+                  data-chart-cell={`${columnIndex},${(cell.date.getUTCDay() + 6) % 7}`}
+                  tabIndex={-1}
                   aria-label={label}
                 />
               );
             }),
           )}
         </div>
-      </div>
+      </ChartCellReadout>
       <PnlLegend />
     </>
   );
