@@ -4,9 +4,9 @@ import duckdb
 import pytest
 from fastapi.testclient import TestClient
 
-from obsidian_ledger.llm.config import LLMConfig
-from obsidian_ledger.main import create_app
-from obsidian_ledger.settings import Settings
+from trade_ledger.llm.config import LLMConfig
+from trade_ledger.main import create_app
+from trade_ledger.settings import Settings
 
 
 def _defaults() -> Settings:
@@ -19,7 +19,7 @@ def test_health() -> None:
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
-    assert response.json()["service"] == "obsidian-ledger"
+    assert response.json()["service"] == "trade-ledger"
     assert isinstance(response.json()["version"], str)
     assert response.headers["x-content-type-options"] == "nosniff"
 
@@ -61,7 +61,7 @@ def test_ready_reports_down_and_database_locked_message(tmp_path: Path) -> None:
 def test_root_names_phase() -> None:
     client = TestClient(create_app(_defaults()), base_url="http://127.0.0.1")
     body = client.get("/").json()
-    assert body["service"] == "obsidian-ledger"
+    assert body["service"] == "trade-ledger"
     assert body["phase"] == "1"
 
 

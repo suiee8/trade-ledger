@@ -7,7 +7,7 @@ These measurements describe the dated runs below. See the [benchmark guide](READ
 - os: Windows 11 (10.0.26300)
 - python: 3.12.16
 - polars: 2.1.0
-- obsidian_ledger: 0.1.0
+- trade_ledger: 0.1.0
 - cpu: 12th Gen Intel(R) Core(TM) i5-1235U (10 cores, 12 threads)
 - ram: 7.7 GB
 

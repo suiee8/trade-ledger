@@ -4,7 +4,7 @@ import asyncio
 
 from starlette.types import Message, Receive, Scope, Send
 
-from obsidian_ledger.middleware import RequestPolicyMiddleware
+from trade_ledger.middleware import RequestPolicyMiddleware
 
 
 def _scope(path: str, method: str = "POST") -> Scope:

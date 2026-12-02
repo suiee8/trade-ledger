@@ -10,12 +10,12 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from obsidian_ledger.coach.models import CoachReport
-from obsidian_ledger.coach.service import CoachService
-from obsidian_ledger.main import create_app
-from obsidian_ledger.metrics.data import Filters
-from obsidian_ledger.metrics.engine import AnalysisEngine
-from obsidian_ledger.settings import Settings
+from trade_ledger.coach.models import CoachReport
+from trade_ledger.coach.service import CoachService
+from trade_ledger.main import create_app
+from trade_ledger.metrics.data import Filters
+from trade_ledger.metrics.engine import AnalysisEngine
+from trade_ledger.settings import Settings
 
 from . import synth
 from .conftest import Dataset
@@ -70,9 +70,9 @@ def test_a_new_import_makes_a_new_report_with_the_change_against_the_previous(
         second_text = synth.planted(seed=8, days=120)
         source = tmp_path / "more.csv"
         source.write_text(second_text, encoding="utf-8")
-        from obsidian_ledger.ingest.analysis import analyze
-        from obsidian_ledger.ingest.options import ImportOptions
-        from obsidian_ledger.ingest.run import run_import
+        from trade_ledger.ingest.analysis import analyze
+        from trade_ledger.ingest.options import ImportOptions
+        from trade_ledger.ingest.run import run_import
 
         options = ImportOptions()
         outcome = run_import(analyze(source, options), options)
@@ -177,7 +177,7 @@ def test_markdown_and_html_exports_carry_the_report(client: TestClient) -> None:
 
 
 def test_html_export_escapes_untrusted_text(planted: Dataset) -> None:
-    from obsidian_ledger.coach.export import to_html
+    from trade_ledger.coach.export import to_html
 
     hostile = planted.report.model_copy(
         update={

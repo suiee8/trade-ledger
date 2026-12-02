@@ -9,11 +9,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from obsidian_ledger.ingest.analysis import analyze
-from obsidian_ledger.ingest.easy import confidence_fields
-from obsidian_ledger.ingest.options import ImportOptions
-from obsidian_ledger.main import create_app
-from obsidian_ledger.settings import Settings
+from trade_ledger.ingest.analysis import analyze
+from trade_ledger.ingest.easy import confidence_fields
+from trade_ledger.ingest.options import ImportOptions
+from trade_ledger.main import create_app
+from trade_ledger.settings import Settings
 
 SAMPLES = Path(__file__).resolve().parents[3] / "samples"
 
@@ -452,7 +452,7 @@ def test_preview_expires_after_commit(client: TestClient) -> None:
 
 
 def test_easy_template_imports_without_questions_and_is_idempotent(client: TestClient) -> None:
-    template = SAMPLES.parent / "web/public/templates/obsidian-ledger-template.csv"
+    template = SAMPLES.parent / "web/public/templates/trade-ledger-template.csv"
     first = _preview(client, template.name, template.read_bytes())
     assert first["questions"] == []
     assert first["warnings"] == []
@@ -473,7 +473,7 @@ def test_easy_template_imports_without_questions_and_is_idempotent(client: TestC
 
 
 def test_easy_required_column_confidence_starts_at_eighty_percent() -> None:
-    template = SAMPLES.parent / "web/public/templates/obsidian-ledger-template.csv"
+    template = SAMPLES.parent / "web/public/templates/trade-ledger-template.csv"
     analysis = analyze(template, ImportOptions())
     quantity = next(column for column in analysis.columns if column.field == "qty")
     quantity.source = "synonym"

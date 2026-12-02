@@ -41,17 +41,17 @@ from typing import Any
 import polars as pl
 
 import generate_trades
-from obsidian_ledger import __version__
-from obsidian_ledger.coach.service import CoachService
-from obsidian_ledger.ingest.analysis import analyze
-from obsidian_ledger.ingest.options import ImportOptions
-from obsidian_ledger.ingest.run import run_import
-from obsidian_ledger.metrics.data import Filters, prepare
-from obsidian_ledger.metrics.engine import AnalysisEngine
-from obsidian_ledger.metrics.simulator import Rules
-from obsidian_ledger.metrics.stats import monte_carlo
-from obsidian_ledger.store.db import Store
-from obsidian_ledger.store.queries import order_clause, where_clause
+from trade_ledger import __version__
+from trade_ledger.coach.service import CoachService
+from trade_ledger.ingest.analysis import analyze
+from trade_ledger.ingest.options import ImportOptions
+from trade_ledger.ingest.run import run_import
+from trade_ledger.metrics.data import Filters, prepare
+from trade_ledger.metrics.engine import AnalysisEngine
+from trade_ledger.metrics.simulator import Rules
+from trade_ledger.metrics.stats import monte_carlo
+from trade_ledger.store.db import Store
+from trade_ledger.store.queries import order_clause, where_clause
 
 ROOT = Path(__file__).resolve().parent.parent
 BENCH = ROOT / "benchmarks"
@@ -75,7 +75,7 @@ def machine_specs() -> dict[str, str]:
         "os": f"{platform.system()} {platform.release()} ({platform.version()})",
         "python": platform.python_version(),
         "polars": pl.__version__,
-        "obsidian_ledger": __version__,
+        "trade_ledger": __version__,
         "cpu": platform.processor() or "unknown",
         "ram": "unknown",
     }
@@ -318,7 +318,7 @@ def browser_measurements(size: int) -> dict[str, Any] | None:
             sys.executable,
             "-m",
             "uvicorn",
-            "obsidian_ledger.main:app",
+            "trade_ledger.main:app",
             "--host",
             "127.0.0.1",
             "--port",

@@ -1,6 +1,6 @@
 # Ingestion
 
-This is the reference for how a trade file becomes stored trades. The code lives in `api/src/obsidian_ledger/ingest/`.
+This is the reference for how a trade file becomes stored trades. The code lives in `api/src/trade_ledger/ingest/`.
 
 ## Supported inputs
 
@@ -149,7 +149,7 @@ These routes are available under `/api` on the local API. Write requests require
 
 Errors use one shape: `{"error": {"code", "message", "details"}}`.
 
-`ImportOptions` covers mapping, grouping, dates and decimal formats, symbol aliases, position side mode, account and currency defaults, FX rates, contract sizes, starting equity, and template names. The default base currency is USD. The API rejects unknown fields. See the [options schema](../api/src/obsidian_ledger/ingest/options.py).
+`ImportOptions` covers mapping, grouping, dates and decimal formats, symbol aliases, position side mode, account and currency defaults, FX rates, contract sizes, starting equity, and template names. The default base currency is USD. The API rejects unknown fields. See the [options schema](../api/src/trade_ledger/ingest/options.py).
 
 ## Storage
 

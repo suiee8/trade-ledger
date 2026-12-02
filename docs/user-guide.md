@@ -1,6 +1,6 @@
 # User guide
 
-Obsidian Ledger is a local-first journal for reviewing completed trades. It computes the metrics on this computer; it does not predict markets or recommend trades.
+Trade Ledger is a local-first journal for reviewing completed trades. It computes the metrics on this computer; it does not predict markets or recommend trades.
 
 ## Install and start
 
@@ -73,4 +73,4 @@ Keep exports in a secure location: they contain financial and behavioral journal
 
 ## Important notice
 
-Obsidian Ledger is an organizational and educational tool. It is not financial, investment, tax, or legal advice, and its historical calculations do not predict future results. Verify imported data and consult a qualified professional for decisions.
+Trade Ledger is an organizational and educational tool. It is not financial, investment, tax, or legal advice, and its historical calculations do not predict future results. Verify imported data and consult a qualified professional for decisions.

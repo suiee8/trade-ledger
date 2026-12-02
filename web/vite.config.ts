@@ -27,9 +27,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png"],
       manifest: {
-        name: "Obsidian Ledger",
+        name: "Trade Ledger",
         short_name: "Ledger",
-        description: "Local-first trading journal. Not financial advice.",
+        description: "Trade Ledger is a local-first trading journal. Not financial advice.",
         theme_color: "#0B0D11",
         background_color: "#0B0D11",
         display: "standalone",

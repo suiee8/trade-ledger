@@ -1,6 +1,9 @@
 import { create } from "zustand";
 
+import { migrateLegacyStorage } from "../lib/storageMigration";
 import type { Route } from "../routes";
+
+migrateLegacyStorage();
 
 const COLOR_BLIND_KEY = "ledger.colorBlind";
 const COLUMNS_KEY = "ledger.columns";

@@ -14,9 +14,9 @@ from typing import Any, cast
 import pytest
 from fastapi.testclient import TestClient
 
-from obsidian_ledger.main import create_app
-from obsidian_ledger.settings import Settings
-from obsidian_ledger.store.db import Store
+from trade_ledger.main import create_app
+from trade_ledger.settings import Settings
+from trade_ledger.store.db import Store
 
 from . import synth
 from .conftest import Dataset
@@ -255,7 +255,7 @@ def test_wipe_needs_the_exact_phrase_and_removes_everything(tmp_path: Path) -> N
 
 
 def test_explore_on_an_empty_selection(planted: Dataset) -> None:
-    from obsidian_ledger.metrics.data import Filters
+    from trade_ledger.metrics.data import Filters
 
     result = planted.engine.explore(Filters(symbols=("NOPE",)))
     assert result["points"]["n"] == 0
@@ -264,6 +264,6 @@ def test_explore_on_an_empty_selection(planted: Dataset) -> None:
 
 
 def _params() -> Any:
-    from obsidian_ledger.metrics.engine import Params
+    from trade_ledger.metrics.engine import Params
 
     return Params()

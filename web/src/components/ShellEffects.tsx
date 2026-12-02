@@ -12,22 +12,20 @@ export function LiquidFilter() {
 }
 
 export function FlipBrand() {
-  const name = "Obsidian Ledger";
+  const name = "Trade Ledger";
   return (
-    <>
-      <span className="sr-only">{name}</span>
-      <span className="shell-flip-brand" aria-hidden="true">
-        {Array.from(name, (letter, index) => letter === " " ? " " : (
-          <span
-            key={index}
-            data-char={letter}
-            style={{ "--flip-delay": `${Math.sin((index / name.length) * Math.PI / 2) * 0.55}s` } as CSSProperties}
-          >
-            {letter}
-          </span>
-        ))}
-      </span>
-    </>
+    <span className="shell-flip-brand" role="img" aria-label={name}>
+      {Array.from(name, (letter, index) => letter === " " ? " " : (
+        <span
+          key={index}
+          aria-hidden="true"
+          data-char={letter}
+          style={{ "--flip-delay": `${Math.sin((index / name.length) * Math.PI / 2) * 0.55}s` } as CSSProperties}
+        >
+          {letter}
+        </span>
+      ))}
+    </span>
   );
 }
 

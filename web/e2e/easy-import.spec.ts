@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const template = resolve(process.cwd(), "public/templates/obsidian-ledger-template.csv");
+const template = resolve(process.cwd(), "public/templates/trade-ledger-template.csv");
 const headerless = resolve(process.cwd(), "../samples/headerless_trades.csv");
 
 async function openImport(page: Page) {
@@ -29,7 +29,7 @@ test("the template imports from the keyboard and Details can re-import it", asyn
   await input.press("Enter");
   await (await chooser).setFiles(template);
   const notice = page.locator(".import-status");
-  await expect(notice).toContainText(/Imported [03] trades from obsidian-ledger-template\.csv/);
+  await expect(notice).toContainText(/Imported [03] trades from trade-ledger-template\.csv/);
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "One thing we need" })).toHaveCount(0);
 
@@ -86,7 +86,7 @@ test("unsupported files and files we cannot mostly read link to the template", a
   const input = page.getByLabel("Trade file", { exact: true });
   await input.setInputFiles({ name: "unsupported.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a trade file") });
   await expect(page.getByRole("alert")).toContainText("We couldn't open");
-  await expect(page.getByRole("link", { name: "Download template" }).last()).toHaveAttribute("href", /obsidian-ledger-template\.csv$/);
+  await expect(page.getByRole("link", { name: "Download template" }).last()).toHaveAttribute("href", /trade-ledger-template\.csv$/);
   await input.setInputFiles({ name: "bad-rows.csv", mimeType: "text/csv", buffer: Buffer.from(
     "trade_id,symbol,side,entry_time,exit_time,qty,net_pnl\n" +
     [1, 2, 3, 4].map((id) => `${id},AAPL,long,2026-01-06T10:00:00Z,2026-01-06T11:00:00Z,${id === 1 ? 5 : "bad"},10`).join("\n"),

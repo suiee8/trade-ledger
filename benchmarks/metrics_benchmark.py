@@ -13,13 +13,13 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
-from obsidian_ledger.ingest.analysis import analyze
-from obsidian_ledger.ingest.options import ImportOptions
-from obsidian_ledger.ingest.run import run_import
-from obsidian_ledger.metrics.data import Filters
-from obsidian_ledger.metrics.engine import AnalysisEngine, Params
-from obsidian_ledger.metrics.simulator import Rules
-from obsidian_ledger.store.db import Store
+from trade_ledger.ingest.analysis import analyze
+from trade_ledger.ingest.options import ImportOptions
+from trade_ledger.ingest.run import run_import
+from trade_ledger.metrics.data import Filters
+from trade_ledger.metrics.engine import AnalysisEngine, Params
+from trade_ledger.metrics.simulator import Rules
+from trade_ledger.store.db import Store
 
 
 def main(argv: Sequence[str]) -> int:

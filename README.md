@@ -1,8 +1,8 @@
-# Obsidian Ledger
+# Trade Ledger
 
-Obsidian Ledger is a local-first trading journal for reviewing completed trades. Import a journal, examine performance and behavior, and use the Coach to explain the evidence. All calculations run locally. The journal is for historical review and education.
+Trade Ledger is a local-first trading journal for reviewing completed trades. Import a journal, examine performance and behavior, and use the Coach to explain the evidence. All calculations run locally. The journal is for historical review and education.
 
-![Obsidian Ledger dashboard with 1,000 synthetic trades, the black navigation rail, headline metrics, and equity chart](docs/screenshots/overview.png)
+![Trade Ledger dashboard with 1,000 synthetic trades, the black navigation rail, headline metrics, and equity chart](docs/screenshots/overview.png)
 
 ## Features
 

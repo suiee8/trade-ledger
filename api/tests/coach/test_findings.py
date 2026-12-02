@@ -7,13 +7,13 @@ from typing import Any
 
 import pytest
 
-from obsidian_ledger.coach.fmt import figure
-from obsidian_ledger.coach.models import CoachReport, Figure, Unit
-from obsidian_ledger.coach.service import CoachService
-from obsidian_ledger.coach.sources import Resolver
-from obsidian_ledger.coach.verdict import label_for
-from obsidian_ledger.metrics.data import Filters
-from obsidian_ledger.metrics.engine import AnalysisEngine
+from trade_ledger.coach.fmt import figure
+from trade_ledger.coach.models import CoachReport, Figure, Unit
+from trade_ledger.coach.service import CoachService
+from trade_ledger.coach.sources import Resolver
+from trade_ledger.coach.verdict import label_for
+from trade_ledger.metrics.data import Filters
+from trade_ledger.metrics.engine import AnalysisEngine
 
 from . import synth
 from .conftest import Dataset

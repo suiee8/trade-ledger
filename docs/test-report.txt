@@ -1,4 +1,4 @@
-Obsidian Ledger validation record
+Trade Ledger validation record
 =================================
 
 Current application revision

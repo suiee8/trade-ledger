@@ -240,7 +240,7 @@ function Templates() {
   return (
     <Panel title="Column templates" className="span-12">
       <p className="card-note">
-        A template remembers how the columns of one file layout map to Obsidian Ledger fields, so the next
+        A template remembers how the columns of one file layout map to Trade Ledger fields, so the next
         import of the same layout needs no questions.
       </p>
       {query.isError ? (

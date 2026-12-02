@@ -9,8 +9,8 @@ import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 
-from obsidian_ledger.main import create_app
-from obsidian_ledger.metrics.views import (
+from trade_ledger.main import create_app
+from trade_ledger.metrics.views import (
     daily_series,
     edge_radar,
     equity_series,
@@ -18,7 +18,7 @@ from obsidian_ledger.metrics.views import (
     r_histogram,
     weekday_hour_heatmap,
 )
-from obsidian_ledger.settings import Settings
+from trade_ledger.settings import Settings
 
 SAMPLES = Path(__file__).resolve().parents[3] / "samples"
 ZERO_KEY = "0" * 64

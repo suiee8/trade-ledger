@@ -15,12 +15,12 @@ import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 
-from obsidian_ledger.coach.export import to_csv as report_to_csv
-from obsidian_ledger.csvsafe import neutralize_cell, neutralize_csv, neutralize_frame
-from obsidian_ledger.ingest.export import rejected_csv
-from obsidian_ledger.ingest.trade import Reason, Rejected
-from obsidian_ledger.main import create_app
-from obsidian_ledger.settings import Settings
+from trade_ledger.coach.export import to_csv as report_to_csv
+from trade_ledger.csvsafe import neutralize_cell, neutralize_csv, neutralize_frame
+from trade_ledger.ingest.export import rejected_csv
+from trade_ledger.ingest.trade import Reason, Rejected
+from trade_ledger.main import create_app
+from trade_ledger.settings import Settings
 
 MT5_SAMPLE_CSV = Path(__file__).resolve().parents[3] / "samples" / "mt5_statement.csv"
 

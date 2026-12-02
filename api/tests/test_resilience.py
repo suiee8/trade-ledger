@@ -6,13 +6,13 @@ from typing import Any
 import duckdb
 import pytest
 
-from obsidian_ledger.atomic import atomic_path
-from obsidian_ledger.llm.coach import Deadline, LLMCoach, Unusable
-from obsidian_ledger.llm.config import LLMConfig
-from obsidian_ledger.llm.provider import ProviderError, Reply
-from obsidian_ledger.main import create_app
-from obsidian_ledger.settings import Settings
-from obsidian_ledger.store.db import Store
+from trade_ledger.atomic import atomic_path
+from trade_ledger.llm.coach import Deadline, LLMCoach, Unusable
+from trade_ledger.llm.config import LLMConfig
+from trade_ledger.llm.provider import ProviderError, Reply
+from trade_ledger.main import create_app
+from trade_ledger.settings import Settings
+from trade_ledger.store.db import Store
 
 
 def test_atomic_path_keeps_previous_file_after_simulated_crash(tmp_path: Path) -> None:
@@ -55,7 +55,7 @@ def test_provider_circuit_opens_after_three_failures_and_closes_after_cooldown(
     llm: LLMCoach = app.state.llm
     provider = llm.provider(LLMConfig(provider="zai", model="test-model"), api_key="test-key")
     current_time = [10.0]
-    monkeypatch.setattr("obsidian_ledger.llm.coach.time.monotonic", lambda: current_time[0])
+    monkeypatch.setattr("trade_ledger.llm.coach.time.monotonic", lambda: current_time[0])
     fail = [True]
     calls = [0]
 

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from scipy import stats  # pyright: ignore
 
-from obsidian_ledger.metrics._scipy import welch_two_sided_p
+from trade_ledger.metrics._scipy import welch_two_sided_p
 
 
 @pytest.mark.parametrize("seed", range(25))

@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from obsidian_ledger.ingest.analysis import analyze
-from obsidian_ledger.ingest.export import neutralize_cell, rejected_csv
-from obsidian_ledger.ingest.options import ImportOptions
-from obsidian_ledger.ingest.run import RunOutcome, run_import
+from trade_ledger.ingest.analysis import analyze
+from trade_ledger.ingest.export import neutralize_cell, rejected_csv
+from trade_ledger.ingest.options import ImportOptions
+from trade_ledger.ingest.run import RunOutcome, run_import
 
 HEADER = (
     "trade_id,symbol,side,entry_time,exit_time,qty,entry_price,exit_price,"
@@ -160,7 +160,7 @@ def test_confidence_and_screenshot_fields_are_mapped_and_stored(tmp_path: Path) 
 
 
 def test_mixed_currencies_raise_an_info_issue(tmp_path: Path) -> None:
-    from obsidian_ledger.ingest.quality import build_issues
+    from trade_ledger.ingest.quality import build_issues
 
     header = HEADER + ",currency"
     rows = [
@@ -173,7 +173,7 @@ def test_mixed_currencies_raise_an_info_issue(tmp_path: Path) -> None:
 
 def test_unknown_timezone_is_refused_with_a_clear_error(tmp_path: Path) -> None:
     path = _csv(tmp_path, "1,AAPL,long,2026-01-06T10:00:00Z,2026-01-06T11:00:00Z,10,100,101,,10,,")
-    from obsidian_ledger.ingest.errors import IngestError
+    from trade_ledger.ingest.errors import IngestError
 
     with pytest.raises(ValueError):
         ImportOptions.model_validate({"timezone": "Mars/Olympus"})

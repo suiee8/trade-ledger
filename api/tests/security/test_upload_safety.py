@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from obsidian_ledger.ingest.errors import IngestError
-from obsidian_ledger.ingest.fileio import validate_extension_and_content
-from obsidian_ledger.main import create_app
-from obsidian_ledger.settings import Settings
+from trade_ledger.ingest.errors import IngestError
+from trade_ledger.ingest.fileio import validate_extension_and_content
+from trade_ledger.main import create_app
+from trade_ledger.settings import Settings
 
 
 def test_file_size_limit_rejection(tmp_path: Path) -> None:

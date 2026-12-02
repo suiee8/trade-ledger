@@ -21,11 +21,11 @@ from coach import synth
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from obsidian_ledger.coach.models import CoachReport
-from obsidian_ledger.llm.check import Allowed, unmatched
-from obsidian_ledger.llm.coach import WITHHELD, LLMCoach, deterministic_sections
-from obsidian_ledger.main import create_app
-from obsidian_ledger.settings import Settings
+from trade_ledger.coach.models import CoachReport
+from trade_ledger.llm.check import Allowed, unmatched
+from trade_ledger.llm.coach import WITHHELD, LLMCoach, deterministic_sections
+from trade_ledger.main import create_app
+from trade_ledger.settings import Settings
 
 from . import mock_brain
 
@@ -348,7 +348,7 @@ def test_the_time_limit_is_saved_and_used(rig: Rig) -> None:
 
 
 def test_tool_schemas_sent_to_the_model_are_short(rig: Rig) -> None:
-    from obsidian_ledger.llm.tools_view import ModelTools, Privacy
+    from trade_ledger.llm.tools_view import ModelTools, Privacy
 
     every = ModelTools(
         rig.app.state.tools, Privacy(aggregates_only=False, include_trade_rows=True), {}, "USD"
@@ -496,7 +496,7 @@ def test_unknown_and_privacy_blocked_tools_are_rejected_not_run(rig: Rig) -> Non
 
 
 def test_bad_tool_arguments_are_rejected_by_pydantic(rig: Rig) -> None:
-    from obsidian_ledger.llm.tools_view import ModelTools, Privacy
+    from trade_ledger.llm.tools_view import ModelTools, Privacy
 
     tools = ModelTools(rig.app.state.tools, Privacy(), {}, "USD")
     run = tools.call("compare_segments", {"dimension": "zodiac"})
@@ -529,7 +529,7 @@ def test_an_answer_that_times_out_says_so(rig: Rig) -> None:
 
 def test_stop_prevents_any_further_model_call(rig: Rig) -> None:
     model = rig.use("tool_spam", delay=0.4)
-    from obsidian_ledger.metrics.routes import FiltersIn
+    from trade_ledger.metrics.routes import FiltersIn
 
     stop = threading.Event()
     stream = rig.llm.ask(FiltersIn(), "anything", stop)

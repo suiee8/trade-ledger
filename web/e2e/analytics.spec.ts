@@ -223,7 +223,7 @@ test.describe("Settings", () => {
     const downloading = page.waitForEvent("download");
     await page.getByRole("link", { name: "Download everything" }).click();
     const download = await downloading;
-    expect(download.suggestedFilename()).toMatch(/^obsidian-ledger-export-\d{8}\.zip$/);
+    expect(download.suggestedFilename()).toMatch(/^trade-ledger-export-\d{8}\.zip$/);
   });
 });
 

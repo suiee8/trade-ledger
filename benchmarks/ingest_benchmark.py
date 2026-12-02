@@ -13,11 +13,11 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
-from obsidian_ledger.ingest.analysis import analyze
-from obsidian_ledger.ingest.options import ImportOptions
-from obsidian_ledger.ingest.run import run_import
-from obsidian_ledger.store.db import Store
-from obsidian_ledger.store.raw import write_raw
+from trade_ledger.ingest.analysis import analyze
+from trade_ledger.ingest.options import ImportOptions
+from trade_ledger.ingest.run import run_import
+from trade_ledger.store.db import Store
+from trade_ledger.store.raw import write_raw
 
 
 def main(argv: Sequence[str]) -> int:

@@ -1,4 +1,4 @@
-export const IMPORT_TEMPLATE = "/templates/obsidian-ledger-template.csv";
+export const IMPORT_TEMPLATE = "/templates/trade-ledger-template.csv";
 
 export const IMPORT_COLUMNS = [
   ["trade_id", "Your trade identifier", "Unique text", "example-001"],

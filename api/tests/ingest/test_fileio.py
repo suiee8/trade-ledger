@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from obsidian_ledger.ingest.analysis import analyze
-from obsidian_ledger.ingest.errors import IngestError
-from obsidian_ledger.ingest.fileio import detect_kind, load_json_rows, unique_names
-from obsidian_ledger.ingest.options import ImportOptions
-from obsidian_ledger.ingest.sniff import detect_text_layout, sniff_encoding
+from trade_ledger.ingest.analysis import analyze
+from trade_ledger.ingest.errors import IngestError
+from trade_ledger.ingest.fileio import detect_kind, load_json_rows, unique_names
+from trade_ledger.ingest.options import ImportOptions
+from trade_ledger.ingest.sniff import detect_text_layout, sniff_encoding
 
 
 def test_utf8_bom_and_plain_ascii_are_detected() -> None:

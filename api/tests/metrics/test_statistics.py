@@ -5,11 +5,11 @@ from datetime import UTC, datetime
 import numpy as np
 import polars as pl
 
-from obsidian_ledger.metrics.behavior import analyze_behavior
-from obsidian_ledger.metrics.discipline import discipline_score
-from obsidian_ledger.metrics.segments import segment_table
-from obsidian_ledger.metrics.simulator import Rules, simulate
-from obsidian_ledger.metrics.stats import bootstrap_summary, monte_carlo
+from trade_ledger.metrics.behavior import analyze_behavior
+from trade_ledger.metrics.discipline import discipline_score
+from trade_ledger.metrics.segments import segment_table
+from trade_ledger.metrics.simulator import Rules, simulate
+from trade_ledger.metrics.stats import bootstrap_summary, monte_carlo
 
 
 def _ts(hour: int, minute: int = 0) -> datetime:

@@ -23,7 +23,7 @@ const EquityAurora = lazy(() =>
 );
 
 
-const DISCLAIMER = "Past performance review only. Obsidian Ledger does not give financial advice or trade signals.";
+const DISCLAIMER = "Past performance review only. Trade Ledger does not give financial advice or trade signals.";
 const HIDDEN_CAVEATS = [
   /^No starting equity is set, so Sharpe, Sortino, Calmar, and drawdown percentages are unavailable\.$/,
   /^\d+ trades have no plan-followed value, so adherence uses the rest\.$/,

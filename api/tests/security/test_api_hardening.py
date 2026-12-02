@@ -7,8 +7,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from obsidian_ledger.main import create_app
-from obsidian_ledger.settings import Settings
+from trade_ledger.main import create_app
+from trade_ledger.settings import Settings
 
 
 def test_api_binds_only_to_localhost_by_default() -> None:

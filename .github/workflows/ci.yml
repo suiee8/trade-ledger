@@ -44,6 +44,9 @@ jobs:
       - name: Install API dependencies
         run: uv sync --directory api --frozen
 
+      - name: Check brand naming
+        run: node scripts/check-brand.mjs
+
       - name: Lint with security rules (bandit)
         run: uv run --directory api ruff check .
 

@@ -6,10 +6,10 @@ import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from obsidian_ledger.metrics.core import core_metrics
-from obsidian_ledger.metrics.discipline import discipline_score
-from obsidian_ledger.metrics.risk import drawdown
-from obsidian_ledger.metrics.stats import benjamini_hochberg
+from trade_ledger.metrics.core import core_metrics
+from trade_ledger.metrics.discipline import discipline_score
+from trade_ledger.metrics.risk import drawdown
+from trade_ledger.metrics.stats import benjamini_hochberg
 
 # Subnormal values are excluded. Scaling 5e-324 by 0.5 gives exactly zero, which flips its
 # win or loss class and says nothing about the metrics themselves.

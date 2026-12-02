@@ -9,11 +9,11 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from obsidian_ledger.coach.models import CoachReport
-from obsidian_ledger.coach.service import CoachService
-from obsidian_ledger.metrics.data import Filters
-from obsidian_ledger.metrics.engine import AnalysisEngine
-from obsidian_ledger.store.db import Store
+from trade_ledger.coach.models import CoachReport
+from trade_ledger.coach.service import CoachService
+from trade_ledger.metrics.data import Filters
+from trade_ledger.metrics.engine import AnalysisEngine
+from trade_ledger.store.db import Store
 
 from . import synth
 

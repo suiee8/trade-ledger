@@ -310,7 +310,7 @@ export type Preview = z.infer<typeof PreviewSchema>;
 export type Commit = z.infer<typeof CommitSchema>;
 
 // ---------------------------------------------------------------------------------------------
-// Coach report. Mirrors api/src/obsidian_ledger/coach/models.py.
+// Coach report. Mirrors api/src/trade_ledger/coach/models.py.
 // ---------------------------------------------------------------------------------------------
 
 export const FigureSchema = z.object({

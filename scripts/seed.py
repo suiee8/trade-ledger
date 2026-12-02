@@ -17,10 +17,10 @@ import sys
 import uuid
 from pathlib import Path
 
-from obsidian_ledger.ingest.options import ImportOptions
-from obsidian_ledger.ingest.service import ImportService
-from obsidian_ledger.settings import get_settings
-from obsidian_ledger.store.db import Store
+from trade_ledger.ingest.options import ImportOptions
+from trade_ledger.ingest.service import ImportService
+from trade_ledger.settings import get_settings
+from trade_ledger.store.db import Store
 
 SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "synthetic_preview.csv"
 

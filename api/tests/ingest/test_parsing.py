@@ -1,7 +1,7 @@
 from datetime import datetime
 
-from obsidian_ledger.ingest.canonical import assign_fields, header_matches, normalize_header
-from obsidian_ledger.ingest.parse import (
+from trade_ledger.ingest.canonical import assign_fields, header_matches, normalize_header
+from trade_ledger.ingest.parse import (
     SLASH_DAYFIRST,
     SLASH_MONTHFIRST,
     choose_date_format,

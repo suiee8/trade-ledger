@@ -12,8 +12,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from obsidian_ledger.main import create_app
-from obsidian_ledger.settings import Settings
+from trade_ledger.main import create_app
+from trade_ledger.settings import Settings
 
 SAFE_CSV = b"Symbol,Side,Qty\nAAPL,long,1\n"
 

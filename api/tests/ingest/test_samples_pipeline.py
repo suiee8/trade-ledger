@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from obsidian_ledger.ingest.analysis import analyze
-from obsidian_ledger.ingest.options import ImportOptions
-from obsidian_ledger.ingest.run import RunOutcome, run_import
+from trade_ledger.ingest.analysis import analyze
+from trade_ledger.ingest.options import ImportOptions
+from trade_ledger.ingest.run import RunOutcome, run_import
 
 SAMPLES = Path(__file__).resolve().parents[3] / "samples"
 

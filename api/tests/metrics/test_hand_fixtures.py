@@ -8,9 +8,9 @@ import math
 import numpy as np
 import pytest
 
-from obsidian_ledger.metrics.core import core_metrics
-from obsidian_ledger.metrics.risk import drawdown, kelly_upper_bound, risk_per_trade, sqn
-from obsidian_ledger.metrics.stats import benjamini_hochberg, mean_interval
+from trade_ledger.metrics.core import core_metrics
+from trade_ledger.metrics.risk import drawdown, kelly_upper_bound, risk_per_trade, sqn
+from trade_ledger.metrics.stats import benjamini_hochberg, mean_interval
 
 PNL = np.array([100.0, -50.0, 200.0, -100.0, 0.0, 50.0])
 NO_COST = np.zeros(6)
@@ -117,7 +117,7 @@ def test_sqn_is_undefined_for_constant_outcomes() -> None:
 
 
 def test_daily_ratios_need_a_starting_equity() -> None:
-    from obsidian_ledger.metrics.risk import daily_ratios
+    from trade_ledger.metrics.risk import daily_ratios
 
     result = daily_ratios(np.array([10.0, -5.0, 20.0]), None, None)
     assert result["available"] is False
@@ -125,7 +125,7 @@ def test_daily_ratios_need_a_starting_equity() -> None:
 
 
 def test_daily_sharpe_follows_its_definition() -> None:
-    from obsidian_ledger.metrics.risk import daily_ratios
+    from trade_ledger.metrics.risk import daily_ratios
 
     days = np.array([10.0, -5.0, 20.0])
     result = daily_ratios(days, 1000.0, None)

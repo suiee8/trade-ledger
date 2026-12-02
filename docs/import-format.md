@@ -1,6 +1,6 @@
 # Import file format
 
-[Download the CSV template](../web/public/templates/obsidian-ledger-template.csv). Each row describes one completed trade. Fill in the symbol, side, quantity, entry and exit times, and both prices. Keep the header row and replace the example trades with yours. Other supported exports can still be imported.
+[Download the CSV template](../web/public/templates/trade-ledger-template.csv). Each row describes one completed trade. Fill in the symbol, side, quantity, entry and exit times, and both prices. Keep the header row and replace the example trades with yours. Other supported exports can still be imported.
 
 An ISO 8601 time with an offset keeps its offset. The import setting supplies the timezone for dates without one.
 

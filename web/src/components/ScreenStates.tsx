@@ -54,4 +54,4 @@ export function ScreenSkeleton({ label }: { label: string }) {
 
 /** The sentence under every analysis screen. */
 export const DISCLAIMER =
-  "Past performance review only. Obsidian Ledger does not give financial advice or trade signals.";
+  "Past performance review only. Trade Ledger does not give financial advice or trade signals.";

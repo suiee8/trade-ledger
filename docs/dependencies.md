@@ -123,7 +123,7 @@ The Trades table uses TanStack Virtual with plain column definitions. Shell anim
 | --- | --- | --- | --- |
 | tinypool | 2.1.2 | MIT | Vitest worker pool; pinned through `pnpm-workspace.yaml` to the patched release |
 
-Optional cloud provider adapters use the runtime HTTP client. See the [provider catalog](../api/src/obsidian_ledger/llm/providers.py).
+Optional cloud provider adapters use the runtime HTTP client. See the [provider catalog](../api/src/trade_ledger/llm/providers.py).
 
 ## Audit and browser tools (not application dependencies)
 

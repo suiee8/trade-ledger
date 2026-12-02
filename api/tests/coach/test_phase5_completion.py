@@ -17,14 +17,14 @@ from typing import Any, cast
 import pytest
 from fastapi.testclient import TestClient
 
-from obsidian_ledger.coach.models import CoachReport, Figure, Finding
-from obsidian_ledger.coach.numbers import numbers
-from obsidian_ledger.coach.service import CoachService
-from obsidian_ledger.coach.sources import Resolver
-from obsidian_ledger.main import create_app
-from obsidian_ledger.metrics.data import Filters
-from obsidian_ledger.metrics.engine import AnalysisEngine
-from obsidian_ledger.settings import Settings
+from trade_ledger.coach.models import CoachReport, Figure, Finding
+from trade_ledger.coach.numbers import numbers
+from trade_ledger.coach.service import CoachService
+from trade_ledger.coach.sources import Resolver
+from trade_ledger.main import create_app
+from trade_ledger.metrics.data import Filters
+from trade_ledger.metrics.engine import AnalysisEngine
+from trade_ledger.settings import Settings
 
 from . import synth
 from .conftest import Dataset
@@ -177,7 +177,7 @@ def test_figure_counts_by_kind(planted: Dataset) -> None:
     assert len(figures) > 100
 
 
-# The same tokenizer checks language-model answers (obsidian_ledger.llm.check).
+# The same tokenizer checks language-model answers (trade_ledger.llm.check).
 _numbers = numbers
 
 

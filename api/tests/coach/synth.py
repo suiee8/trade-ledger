@@ -17,10 +17,10 @@ from pathlib import Path
 
 import numpy as np
 
-from obsidian_ledger.ingest.analysis import analyze
-from obsidian_ledger.ingest.options import ImportOptions
-from obsidian_ledger.ingest.run import run_import
-from obsidian_ledger.store.db import Store
+from trade_ledger.ingest.analysis import analyze
+from trade_ledger.ingest.options import ImportOptions
+from trade_ledger.ingest.run import run_import
+from trade_ledger.store.db import Store
 
 HEADER = [
     "trade_id",

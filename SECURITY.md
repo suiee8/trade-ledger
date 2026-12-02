@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Submit vulnerability reports privately through the repository's [GitHub Security tab](https://github.com/suiee8/obsidian-ledger/security). Include the affected version or
+Submit vulnerability reports privately through the repository's [GitHub Security tab](https://github.com/suiee8/trade-ledger/security). Include the affected version or
 commit, steps to reproduce, and the impact you expect. Do not attach real trade data.
 
 You can expect an acknowledgement within a few days. This is a local-first project maintained

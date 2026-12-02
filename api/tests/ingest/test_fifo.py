@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from obsidian_ledger.ingest.fifo import Fill, pair_fills
+from trade_ledger.ingest.fifo import Fill, pair_fills
 
 
 def _fill(
