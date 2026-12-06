@@ -27,6 +27,8 @@ class DateCandidate:
 DATE_CANDIDATES: Final[tuple[DateCandidate, ...]] = (
     DateCandidate("iso_offset", "%Y-%m-%dT%H:%M:%S%z", None),
     DateCandidate("iso", "%Y-%m-%dT%H:%M:%S", None),
+    DateCandidate("iso_fractional_offset", "%Y-%m-%dT%H:%M:%S.%f%z", None),
+    DateCandidate("iso_fractional", "%Y-%m-%dT%H:%M:%S.%f", None),
     DateCandidate("iso_space", "%Y-%m-%d %H:%M:%S", None),
     DateCandidate("iso_space_minutes", "%Y-%m-%d %H:%M", None),
     DateCandidate("iso_space_hour", "%Y-%m-%d %H:", None),

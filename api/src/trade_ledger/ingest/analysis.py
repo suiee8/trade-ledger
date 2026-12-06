@@ -13,6 +13,7 @@ from typing import Final
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from trade_ledger.ingest.adapters import (
+    PERPETUAL_FILLS,
     AdapterSpec,
     default_contract_size,
     detect_adapter,
@@ -475,10 +476,11 @@ def analyze(
     if adapter is not None:
         for index, name in map_columns(adapter, headers).items():
             columns[index].field = name
-            columns[index].confidence = "high"
+            columns[index].confidence = "high" if name else None
             columns[index].source = "adapter"
             taken_columns.add(index)
-            taken_fields.add(name)
+            if name:
+                taken_fields.add(name)
 
     template = template_lookup(fingerprint) if template_lookup is not None else None
     if template is not None:
@@ -615,7 +617,11 @@ def analyze(
         if headers[index] not in options.mapping
     }
     for column in columns:
-        if column.field is not None or column.header in options.mapping:
+        if (
+            column.field is not None
+            or column.source == "adapter"
+            or column.header in options.mapping
+        ):
             continue
         if header_matches(column.header):
             continue
@@ -650,6 +656,16 @@ def analyze(
                 "can be mapped manually.",
                 SHAPES,
                 blocking=True,
+            )
+        )
+
+    if adapter == PERPETUAL_FILLS and shape == "executions":
+        assumptions.append(
+            Assumption(
+                "buy_sell",
+                "netting",
+                "Confirmed fills are matched oldest first within each instrument.",
+                adjustable=False,
             )
         )
 

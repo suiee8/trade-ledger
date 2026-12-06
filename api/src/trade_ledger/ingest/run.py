@@ -12,7 +12,7 @@ from typing import Final, Literal
 
 import polars as pl
 
-from trade_ledger.ingest.adapters import IBKR_ASSET_CLASSES
+from trade_ledger.ingest.adapters import IBKR_ASSET_CLASSES, PERPETUAL_FILLS
 from trade_ledger.ingest.analysis import Analysis
 from trade_ledger.ingest.fifo import Fill, OpenRemainder, pair_fills
 from trade_ledger.ingest.frames import empty_accepted, frame_from_trades, trades_from_frame
@@ -247,6 +247,16 @@ def _fill_from(
     checks: Checks,
 ) -> Fill | None:
     values = _values(cells, analysis.field_index)
+    if ctx.adapter == PERPETUAL_FILLS.name:
+        if values.get("status", "").strip().lower() != "confirmed":
+            checks.errors.append(Reason("unconfirmed_fill", "Only confirmed fills can be paired."))
+        if values.get("asset_class", "").strip().lower() != "perpetual_future":
+            checks.errors.append(
+                Reason("unexpected_instrument_type", "Expected a perpetual futures fill.")
+            )
+        if checks.errors:
+            return None
+
     side = parse_side(values.get("side", ""))
     if side is None:
         checks.errors.append(

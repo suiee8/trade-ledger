@@ -3,6 +3,7 @@
 import csv
 import io
 import zipfile
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +50,74 @@ def test_preview_reports_layout_mapping_and_no_questions_for_ibkr(client: TestCl
     mapped = {column["header"]: column["field"] for column in preview["columns"] if column["field"]}
     assert mapped["Buy/Sell"] == "side"
     assert len(preview["sample_rows"]) == 5
+
+
+def test_easy_perpetual_fills_use_execution_fields_and_keep_fractional_times(
+    client: TestClient,
+) -> None:
+    data = (
+        b"id,created_at,side,instrument_type,underlying,price,qty,trade_type,status,"
+        b"liquidation_trigger_price\n"
+        b"14,2026-01-06T10:00:00.900001Z,sell,perpetual_future,DEMO,110,1,liquidation,confirmed,99\n"
+        b"13,2026-01-06T10:00:00.900002Z,sell,perpetual_future,OTHER,215,1,liquidation,confirmed,190\n"
+        b"11,2026-01-06T10:00:00.123Z,buy,perpetual_future,DEMO,100,1,trade,confirmed,\n"
+        b"12,2026-01-06T10:00:00.124Z,buy,perpetual_future,OTHER,200,1,trade,confirmed,\n"
+    )
+    preview = _preview(client, "export-trades.csv", data)
+    assert (preview["adapter"], preview["shape"], preview["questions"]) == (
+        "perpetual_fills",
+        "executions",
+        [],
+    )
+    mapped = {column["header"]: column["field"] for column in preview["columns"]}
+    assert mapped["underlying"] == "symbol"
+    assert mapped["created_at"] == "fill_time"
+    assert mapped["price"] == "fill_price"
+    assert mapped["id"] is None
+    assert mapped["liquidation_trigger_price"] is None
+
+    imported = _commit(client, preview["preview_id"], easy_import="auto")
+    assert imported.status_code == 200, imported.text
+    assert (imported.json()["inserted"], imported.json()["rejected"]) == (2, 0)
+    trades = {row["symbol"]: row for row in client.get("/api/trades").json()}
+    assert set(trades) == {"DEMO", "OTHER"}
+    assert trades["DEMO"]["side"] == "long"
+    assert trades["DEMO"]["net_pnl"] == pytest.approx(10)
+    assert trades["DEMO"]["asset_class"] == "perpetual_future"
+    assert datetime.fromisoformat(trades["DEMO"]["entry_time"]).microsecond == 123000
+    assert datetime.fromisoformat(trades["DEMO"]["exit_time"]).microsecond == 900001
+
+
+def test_perpetual_fills_do_not_match_unconfirmed_orders(client: TestClient) -> None:
+    data = (
+        b"id,created_at,side,instrument_type,underlying,price,qty,trade_type,status\n"
+        b"11,2026-01-06T10:00:00.123Z,buy,perpetual_future,DEMO,100,1,trade,confirmed\n"
+        b"12,2026-01-06T10:00:00.456Z,sell,perpetual_future,DEMO,150,1,trade,pending\n"
+        b"13,2026-01-06T10:00:00.789Z,sell,perpetual_future,DEMO,110,1,trade,confirmed\n"
+    )
+    preview = _preview(client, "export-trades.csv", data)
+    imported = _commit(client, preview["preview_id"], easy_import="confirm")
+    assert imported.status_code == 200, imported.text
+    assert (imported.json()["inserted"], imported.json()["rejected"]) == (1, 1)
+    trade = client.get("/api/trades").json()[0]
+    assert trade["exit_price"] == pytest.approx(110)
+
+
+def test_round_trip_fractional_times_keep_offsets(client: TestClient) -> None:
+    data = (
+        b"trade_id,symbol,side,entry_time,exit_time,qty,entry_price,exit_price\n"
+        b"example-1,DEMO,long,2026-01-06T15:30:00.125+05:30,"
+        b"2026-01-06T10:00:00.987654Z,1,100,110\n"
+    )
+    preview = _preview(client, "round-trip.csv", data)
+    imported = _commit(client, preview["preview_id"], easy_import="auto")
+    assert imported.status_code == 200, imported.text
+    assert (imported.json()["inserted"], imported.json()["rejected"]) == (1, 0)
+    trade = client.get("/api/trades").json()[0]
+    assert datetime.fromisoformat(trade["entry_time"]) == datetime(
+        2026, 1, 6, 10, 0, 0, 125000, tzinfo=UTC
+    )
+    assert datetime.fromisoformat(trade["exit_time"]).microsecond == 987654
 
 
 def test_commit_then_reimport_is_idempotent(client: TestClient) -> None:

@@ -150,16 +150,21 @@ def _timestamp(text: pl.Expr, tz_name: str, family: str | None) -> tuple[pl.Expr
     """
     prepared = text.str.strip_chars().str.replace(r"Z$", "+0000")
     results: list[pl.Expr] = []
-    has_offset: pl.Expr | None = None
+    offsets: list[pl.Expr] = []
     for candidate in DATE_CANDIDATES:
         if candidate.key in {"iso_space_hour", "iso_space_hour_plain"}:
             continue
         if candidate.family is not None and candidate.family != family:
             continue
-        parsed = prepared.str.to_datetime(format=candidate.pattern, strict=False, time_unit="us")
-        if candidate.key == "iso_offset":
+        pattern = candidate.pattern.replace(".%f", "%.f")
+        parsed = prepared.str.to_datetime(format=pattern, strict=False, time_unit="us")
+        if "%f" in candidate.pattern:
+            # Chrono also accepts nanoseconds. Keep the same precision limits as strptime.
+            fractional = prepared.str.contains(r"\.\d{1,6}(?:[+-]\d{2}:?\d{2})?$")
+            parsed = pl.when(fractional).then(parsed)
+        if candidate.pattern.endswith("%z"):
             utc = parsed.dt.convert_time_zone("UTC").dt.replace_time_zone(None)
-            has_offset = parsed.is_not_null()
+            offsets.append(parsed.is_not_null())
         else:
             utc = (
                 parsed.dt.replace_time_zone(tz_name, ambiguous="earliest", non_existent="null")
@@ -167,7 +172,6 @@ def _timestamp(text: pl.Expr, tz_name: str, family: str | None) -> tuple[pl.Expr
                 .dt.replace_time_zone(None)
             )
         results.append(utc)
-    assert has_offset is not None, "the offset pattern is always a candidate"
     numeric = prepared.cast(pl.Float64, strict=False)
     digits = prepared.str.len_chars()
     epoch_value = prepared.cast(pl.Int64, strict=False)
@@ -187,7 +191,8 @@ def _timestamp(text: pl.Expr, tz_name: str, family: str | None) -> tuple[pl.Expr
         )
         .otherwise(None)
     )
-    return pl.coalesce([*results, epoch_us, excel_us]), has_offset | epoch_us.is_not_null()
+    has_offset = pl.any_horizontal(*offsets, epoch_us.is_not_null())
+    return pl.coalesce([*results, epoch_us, excel_us]), has_offset
 
 
 def _formula_like(cell: pl.Expr) -> pl.Expr:

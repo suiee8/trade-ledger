@@ -43,7 +43,24 @@ TRADINGVIEW: Final = AdapterSpec(
 IBKR: Final = AdapterSpec(
     "ibkr", "executions", frozenset({"clientaccountid", "buy sell", "tradeprice", "datetime"})
 )
-ADAPTERS: Final[tuple[AdapterSpec, ...]] = (MT5, TRADINGVIEW, IBKR)
+PERPETUAL_FILLS: Final = AdapterSpec(
+    "perpetual_fills",
+    "executions",
+    frozenset(
+        {
+            "id",
+            "created_at",
+            "side",
+            "instrument_type",
+            "underlying",
+            "price",
+            "qty",
+            "trade_type",
+            "status",
+        }
+    ),
+)
+ADAPTERS: Final[tuple[AdapterSpec, ...]] = (MT5, TRADINGVIEW, IBKR, PERPETUAL_FILLS)
 
 _DUPLICATE_SUFFIX: Final = re.compile(r"\s\(\d+\)$")
 
@@ -77,6 +94,21 @@ _IBKR_BY_NAME: Final[dict[str, str]] = {
 }
 
 
+_PERPETUAL_BY_NAME: Final[dict[str, str | None]] = {
+    "created_at": "fill_time",
+    "side": "side",
+    "instrument_type": "asset_class",
+    "underlying": "symbol",
+    "price": "fill_price",
+    "qty": "qty",
+    "status": "status",
+    # Retained in the raw import. These are not order IDs or executed prices.
+    "id": None,
+    "trade_type": None,
+    "liquidation_trigger_price": None,
+}
+
+
 def detect_adapter(headers: Sequence[str]) -> AdapterSpec | None:
     names = {normalize_header(header) for header in headers}
     for spec in ADAPTERS:
@@ -85,9 +117,9 @@ def detect_adapter(headers: Sequence[str]) -> AdapterSpec | None:
     return None
 
 
-def map_columns(spec: AdapterSpec, headers: Sequence[str]) -> dict[int, str]:
-    """Return column index -> canonical or adapter field for the columns this adapter knows."""
-    mapping: dict[int, str] = {}
+def map_columns(spec: AdapterSpec, headers: Sequence[str]) -> dict[int, str | None]:
+    """Map known columns and mark recognized metadata with None."""
+    mapping: dict[int, str | None] = {}
     if spec.name == "mt5":
         price_seen = 0
         for index, header in enumerate(headers):
@@ -124,6 +156,11 @@ def map_columns(spec: AdapterSpec, headers: Sequence[str]) -> dict[int, str]:
             name = normalize_header(header)
             if name in _IBKR_BY_NAME:
                 mapping[index] = _IBKR_BY_NAME[name]
+    elif spec == PERPETUAL_FILLS:
+        for index, header in enumerate(headers):
+            name = normalize_header(header)
+            if name in _PERPETUAL_BY_NAME:
+                mapping[index] = _PERPETUAL_BY_NAME[name]
     return mapping
 
 

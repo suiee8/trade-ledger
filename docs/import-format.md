@@ -16,3 +16,16 @@ An ISO 8601 time with an offset keeps its offset. The import setting supplies th
 | `qty` | Quantity traded | Positive number | `10` |
 | `entry_price` | Entry price per unit | Number | `188.20` |
 | `exit_price` | Exit price per unit | Number | `189.05` |
+
+## Perpetual futures fills
+
+Trade Ledger recognizes the export with `created_at`, `underlying`,
+`instrument_type`, `trade_type`, and the fill price, side, quantity, and status
+columns. It pairs confirmed perpetual futures fills oldest first within each
+instrument, including confirmed liquidation fills. The liquidation trigger price
+does not enter P&L calculations. Fractional seconds and UTC offsets are retained.
+
+Use this format for accounts that hold one net position per instrument. The export
+does not include an exchange-reported P&L, fees, settlement currency, or a
+contract multiplier. Check the import assumptions and compare the calculated P&L
+with your exchange statement.
