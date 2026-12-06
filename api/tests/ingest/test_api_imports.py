@@ -88,7 +88,7 @@ def test_easy_perpetual_fills_use_execution_fields_and_keep_fractional_times(
     assert datetime.fromisoformat(trades["DEMO"]["exit_time"]).microsecond == 900001
 
 
-def test_perpetual_fills_do_not_match_unconfirmed_orders(client: TestClient) -> None:
+def test_perpetual_fill_validation_survives_column_remapping(client: TestClient) -> None:
     data = (
         b"id,created_at,side,instrument_type,underlying,price,qty,trade_type,status\n"
         b"11,2026-01-06T10:00:00.123Z,buy,perpetual_future,DEMO,100,1,trade,confirmed\n"
@@ -96,11 +96,17 @@ def test_perpetual_fills_do_not_match_unconfirmed_orders(client: TestClient) -> 
         b"13,2026-01-06T10:00:00.789Z,sell,perpetual_future,DEMO,110,1,trade,confirmed\n"
     )
     preview = _preview(client, "export-trades.csv", data)
-    imported = _commit(client, preview["preview_id"], easy_import="confirm")
+    imported = _commit(
+        client,
+        preview["preview_id"],
+        easy_import="confirm",
+        mapping={"created_at": "entry_time", "instrument_type": "order_type", "status": None},
+    )
     assert imported.status_code == 200, imported.text
     assert (imported.json()["inserted"], imported.json()["rejected"]) == (1, 1)
     trade = client.get("/api/trades").json()[0]
     assert trade["exit_price"] == pytest.approx(110)
+    assert trade["asset_class"] == "perpetual_future"
 
 
 def test_round_trip_fractional_times_keep_offsets(client: TestClient) -> None:

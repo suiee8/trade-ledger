@@ -56,17 +56,6 @@ const ROLES = [
   "multiplier",
 ].filter((role) => !HIDDEN_MAPPING_ROLES.has(role));
 
-const CAPABILITIES = [
-  ["has_time", "Time"],
-  ["has_direction", "Direction or action"],
-  ["has_quantity", "Quantity"],
-  ["has_notional", "Notional value"],
-  ["has_price", "Price"],
-  ["has_fees", "Fees"],
-  ["has_pnl", "P&L"],
-  ["has_stop", "Stop"],
-] as const;
-
 const WARNING_LABELS: Record<string, string> = {
   hour_precision: "Hour-only timestamps; holding durations are approximate.",
   truncated_symbols: "Some symbols may be truncated; values are preserved as-is.",
@@ -202,9 +191,12 @@ function ColumnGuide({ onClose }: { onClose: () => void }) {
 
 function Inspection({ entry, onUpdate }: { entry: ImportedFile; onUpdate: (entry: ImportedFile) => void }) {
   const { preview, result } = entry;
+  const savedMapping = entry.options.mapping as Record<string, string | null> | undefined;
+  const issues = result.issues.filter(({ severity }) => severity !== "info");
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState(false);
   const [mapping, setMapping] = useState<Record<string, string | null>>(
-    () => (entry.options.mapping as Record<string, string | null> | undefined) ?? {},
+    () => savedMapping ?? {},
   );
   const [message, setMessage] = useState("");
   const read = usePreviewImport();
@@ -212,6 +204,7 @@ function Inspection({ entry, onUpdate }: { entry: ImportedFile; onUpdate: (entry
   const busy = read.isPending || commit.isPending;
   async function reimport() {
     setMessage("");
+    setFailed(false);
     try {
       const updated = await read.mutateAsync({ file: entry.file });
       const options = { ...entry.options, mapping, easy_import: "confirm" };
@@ -220,72 +213,88 @@ function Inspection({ entry, onUpdate }: { entry: ImportedFile; onUpdate: (entry
       setEditing(false);
       setMessage(`Re-imported. Added ${outcome.inserted.toLocaleString()} new trades.`);
     } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : "We couldn't read this file again.");
+      setFailed(true);
+      setMessage(error instanceof ApiError && error.code === "too_few_valid_rows"
+        ? "These mappings leave too few readable rows. Reset the mapping and try again."
+        : error instanceof ApiError ? error.message : "We couldn't read this file again.");
     }
   }
   return (
-    <section aria-label={preview.filename}>
-      <h3>{preview.filename}</h3>
-      <h4>Capabilities</h4>
-      <ul className="assumptions">{CAPABILITIES.map(([key, label]) => (
-        <li key={key}>{label}: {preview.capabilities[key] ? "found" : "not found"}</li>
-      ))}</ul>
-      <h4>Assumptions</h4>
-      <ul className="assumptions">{result.assumptions.map((item) => (
-        <li key={item.key}>{item.key.replaceAll("_", " ")}: {item.value}. {item.detail}</li>
-      ))}</ul>
-      {preview.warnings.length > 0 && <>
-        <h4>Warnings</h4>
-        <ul className="assumptions">{preview.warnings.map((warning) => <li key={warning}>{WARNING_LABELS[warning] ?? warning}</li>)}</ul>
+    <section className="import-file-details" aria-label={preview.filename}>
+      <header>
+        <h3>{preview.filename}</h3>
+        <p className="muted">{result.accepted.toLocaleString()} {result.accepted === 1 ? "trade" : "trades"} · {result.rejected.toLocaleString()} rejected {result.rejected === 1 ? "row" : "rows"}</p>
+      </header>
+      {preview.adapter === "perpetual_fills" && (
+        <p className="import-file-note">Trades are paired from confirmed fills. Check P&amp;L against your exchange if fees or contract sizes are missing.</p>
+      )}
+      {(preview.warnings.length > 0 || issues.length > 0) && (
+        <details className="import-file-warnings">
+          <summary>Warnings ({preview.warnings.length + issues.length})</summary>
+          <ul>
+            {preview.warnings.map((warning) => <li key={warning}>{WARNING_LABELS[warning] ?? warning}</li>)}
+            {issues.map((issue) => <li key={issue.code}>{issue.title} ({issue.count.toLocaleString()})</li>)}
+          </ul>
+        </details>
+      )}
+      {!editing ? (
+        <div className="row-actions">
+          <button type="button" className="btn btn-quiet" onClick={() => {
+            setMapping(savedMapping ?? {});
+            setMessage("");
+            setEditing(true);
+          }}>Edit mapping</button>
+        </div>
+      ) : <>
+        <div className="table-wrap" role="region" aria-label="Column mapping" tabIndex={0}>
+          <table className="mapping-table">
+            <thead><tr><th scope="col">File column</th><th scope="col">Role</th></tr></thead>
+            <tbody>{preview.columns.map((column) => {
+              const value = Object.hasOwn(mapping, column.header) ? mapping[column.header] : column.field;
+              const keepDetected = value != null && HIDDEN_MAPPING_ROLES.has(value);
+              const detectedRole = column.field && !HIDDEN_MAPPING_ROLES.has(column.field) ? column.field : null;
+              return (
+                <tr key={column.index}>
+                  <th scope="row">{column.header}</th>
+                  <td>
+                    <select aria-label={`Role for ${column.header}`} value={keepDetected ? KEEP_DETECTED : value ?? ""}
+                      onChange={(event) => {
+                        const selected = event.target.value;
+                        if (selected === KEEP_DETECTED) {
+                          const next = { ...mapping };
+                          delete next[column.header];
+                          setMapping(next);
+                        } else {
+                          setMapping({ ...mapping, [column.header]: selected || null });
+                        }
+                      }}>
+                      <option value="">Ignore</option>
+                      {(keepDetected || (column.field && HIDDEN_MAPPING_ROLES.has(column.field))) &&
+                        <option value={KEEP_DETECTED}>{CHOICE_LABELS[KEEP_DETECTED]}</option>}
+                      {Array.from(new Set([...(detectedRole ? [detectedRole] : []), ...ROLES])).map((role) =>
+                        <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}
+                    </select>
+                  </td>
+                </tr>
+              );
+            })}</tbody>
+          </table>
+        </div>
+        <div className="row-actions">
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void reimport()}>
+            {busy ? "Re-importing…" : "Re-import"}
+          </button>
+          <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => {
+            setMapping({});
+            setMessage("");
+          }}>Reset to detected mapping</button>
+          <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => {
+            setEditing(false);
+            setMessage("");
+          }}>Cancel</button>
+        </div>
       </>}
-      {result.issues.length > 0 && <ul className="assumptions">{result.issues.map((issue) => (
-        <li key={issue.code}>{issue.title} ({issue.count.toLocaleString()})</li>
-      ))}</ul>}
-      <h4>Column mapping</h4>
-      <div className="table-wrap" role="region" aria-label="Column mapping" tabIndex={0}>
-        <table className="mapping-table">
-          <thead><tr><th scope="col">File column</th><th scope="col">Role</th><th scope="col">Confidence</th></tr></thead>
-          <tbody>{preview.columns.map((column) => {
-            const value = Object.hasOwn(mapping, column.header) ? mapping[column.header] : column.field;
-            const keepDetected = value != null && HIDDEN_MAPPING_ROLES.has(value);
-            const detectedRole = column.field && !HIDDEN_MAPPING_ROLES.has(column.field) ? column.field : null;
-            return (
-              <tr key={column.index}>
-                <th scope="row">{column.header}</th>
-                <td>{editing ? (
-                  <select aria-label={`Role for ${column.header}`} value={keepDetected ? KEEP_DETECTED : value ?? ""}
-                    onChange={(event) => {
-                      const selected = event.target.value;
-                      if (selected === KEEP_DETECTED) {
-                        const next = { ...mapping };
-                        delete next[column.header];
-                        setMapping(next);
-                      } else {
-                        setMapping({ ...mapping, [column.header]: selected || null });
-                      }
-                    }}>
-                    <option value="">Ignore</option>
-                    {(keepDetected || (column.field && HIDDEN_MAPPING_ROLES.has(column.field))) &&
-                      <option value={KEEP_DETECTED}>{CHOICE_LABELS[KEEP_DETECTED]}</option>}
-                    {Array.from(new Set([...(detectedRole ? [detectedRole] : []), ...ROLES])).map((role) =>
-                      <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}
-                  </select>
-                ) : value?.replaceAll("_", " ") ?? "Ignored"}</td>
-                <td>{column.confidence ?? "—"}</td>
-              </tr>
-            );
-          })}</tbody>
-        </table>
-      </div>
-      <div className="row-actions">
-        <button type="button" className="btn" disabled={busy} onClick={() => setEditing(!editing)}>
-          {editing ? "Done editing" : "Edit mapping"}
-        </button>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void reimport()}>
-          {busy ? "Re-importing…" : "Re-import with these settings"}
-        </button>
-      </div>
-      {message && <p role="status">{message}</p>}
+      {message && <p role={failed ? "alert" : "status"}>{message}</p>}
     </section>
   );
 }
@@ -308,7 +317,7 @@ export function ImportNotice() {
         <button type="button" className="btn btn-quiet" onClick={() => useImportSession.setState({ files: [] })}>Dismiss</button>
       </div>
       {details && (
-        <ImportDialog title="What we found" drawer onClose={() => setDetails(false)}>
+        <ImportDialog title="Import details" drawer onClose={() => setDetails(false)}>
           {files.map((entry, index) => (
             <Inspection key={`${entry.preview.sha256}-${index}`} entry={entry} onUpdate={(updated) => {
               useImportSession.setState((state) => ({
@@ -384,7 +393,6 @@ export default function Import() {
         const preview = resume?.preview ?? await read.mutateAsync({ file });
         const options = { easy_import: "auto", ...resume?.options };
         resume = undefined;
-        setStage("Understanding columns");
         try {
           setStage("Building trades");
           const result = await commit.mutateAsync({ previewId: preview.preview_id, options });
@@ -423,6 +431,7 @@ export default function Import() {
   const dropzone = useDropzone({
     accept: ACCEPT,
     multiple: true,
+    noKeyboard: true,
     disabled: Boolean(stage),
     maxSize: 200 * 1024 * 1024,
     onDrop: (accepted, rejected) => {
@@ -442,26 +451,19 @@ export default function Import() {
   return (
     <div className="import-screen">
       <h1 className="screen-title">Import</h1>
-      <p className="lede">Drop your trade files to import them and see your analysis.</p>
       <input {...dropzone.getInputProps()} aria-label="Trade file" />
-      <div {...dropzone.getRootProps({ className: `dropzone glass${dropzone.isDragActive ? " is-active" : ""}`, role: "button" })}
-        aria-label="Drop a trade file here, or press Enter to choose one">
-        <p>{dropzone.isDragActive ? "Release to read the files" : "Drop files here or choose files"}</p>
-        <p className="muted">CSV, TSV, TXT, XLSX, XLS, or JSON. Up to 200 MB per file.</p>
-      </div>
+      <button {...dropzone.getRootProps({ className: `dropzone glass${dropzone.isDragActive ? " is-active" : ""}`, role: "button" })}
+        type="button" disabled={Boolean(stage)} aria-describedby="import-drop-formats">
+        {dropzone.isDragActive ? "Release to read the files" : "Drop files here or choose files"}
+      </button>
+      <p id="import-drop-formats" className="import-formats muted">CSV, TSV, TXT, XLSX, XLS, or JSON. Up to 200 MB per file.</p>
       <div className="row-actions">
         <TemplateLink />
         <button type="button" className="btn" onClick={() => setGuide(true)}>Column guide</button>
       </div>
-      {stage && <ol className="import-progress" aria-label="Import progress">
-        {["Reading", "Understanding columns", "Building trades", "Analyzing"].map((step) => (
-          <li key={step} aria-current={step === stage ? "step" : undefined}>{step}</li>
-        ))}
-      </ol>}
-      <span className="sr-only" role="status">{stage}</span>
+      {stage && <p className="muted" role="status">{stage}…</p>}
       {error && <div className="glass panel"><p role="alert">{error}</p>
         <div className="row-actions">
-          <TemplateLink />
           {queue.current.length > 0 && <button className="btn" type="button" onClick={() => void run()}>Import remaining files</button>}
           {completed.current.length > 0 && <button className="btn" type="button" onClick={() => void finish()}>Open Dashboard</button>}
         </div>

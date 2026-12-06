@@ -34,15 +34,16 @@ test("the template imports from the keyboard and Details can re-import it", asyn
   await expect(page.getByRole("heading", { name: "One thing we need" })).toHaveCount(0);
 
   await notice.getByRole("button", { name: "Details" }).click();
-  const details = page.getByRole("dialog", { name: "What we found" });
+  const details = page.getByRole("dialog", { name: "Import details" });
   await expect(details.getByRole("heading", { name: "Warnings" })).toHaveCount(0);
-  await expect(details.getByRole("combobox")).toHaveCount(0);
+  await expect(details).toContainText("3 trades · 0 rejected rows");
+  await expect(details.getByRole("region", { name: "Column mapping" })).toHaveCount(0);
   await details.getByRole("button", { name: "Edit mapping" }).click();
   await expect(details.getByRole("combobox", { name: "Role for symbol" })).toHaveValue("symbol");
   const account = details.getByRole("combobox", { name: "Role for account" });
   await expect(account).toHaveValue("keep-detected");
   await account.selectOption({ label: "Ignore" });
-  await account.selectOption({ label: "Keep detected mapping" });
+  await details.getByRole("button", { name: "Reset to detected mapping" }).click();
   await expect(account).toHaveValue("keep-detected");
   for (const role of [
     "order id", "account", "action", "notional", "fill time", "commission",
@@ -50,12 +51,34 @@ test("the template imports from the keyboard and Details can re-import it", asyn
   ]) {
     await expect(details.getByRole("option", { name: role, exact: true })).toHaveCount(0);
   }
-  await details.getByRole("button", { name: "Re-import with these settings" }).click();
+  await details.getByRole("button", { name: "Re-import" }).click();
   await expect(details.getByRole("status")).toContainText("Added 0 new trades.");
   await page.keyboard.press("Escape");
   await expect(details).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-import-csp-violation");
   expect(errors).toEqual([]);
+});
+
+test("perpetual fills can be re-imported after editing the instrument role", async ({ page }) => {
+  await openImport(page);
+  await page.getByLabel("Trade file", { exact: true }).setInputFiles({
+    name: "export-trades.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("id,created_at,side,instrument_type,underlying,price,qty,trade_type,status\n"
+      + "1,2026-01-06T10:00:00.123Z,buy,perpetual_future,DEMO,100,1,trade,confirmed\n"
+      + "2,2026-01-06T10:00:00.456Z,sell,perpetual_future,DEMO,110,1,trade,confirmed\n"),
+  });
+  const notice = page.locator(".import-status");
+  await expect(notice).toContainText("Imported 1 trade from export-trades.csv.");
+  await notice.getByRole("button", { name: "Details" }).click();
+  const details = page.getByRole("dialog", { name: "Import details" });
+  await expect(details).toContainText("1 trade · 0 rejected rows");
+  await details.getByRole("button", { name: "Edit mapping" }).click();
+  await details.getByRole("combobox", { name: "Role for instrument_type" })
+    .selectOption("order_type");
+  await details.getByRole("button", { name: "Re-import", exact: true }).click();
+  await expect(details.getByRole("status")).toContainText("Added 0 new trades.");
+  await expect(details.getByRole("alert")).toHaveCount(0);
 });
 
 test("an ambiguous headerless file asks one small question at a time", async ({ page }) => {
@@ -86,13 +109,13 @@ test("unsupported files and files we cannot mostly read link to the template", a
   const input = page.getByLabel("Trade file", { exact: true });
   await input.setInputFiles({ name: "unsupported.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a trade file") });
   await expect(page.getByRole("alert")).toContainText("We couldn't open");
-  await expect(page.getByRole("link", { name: "Download template" }).last()).toHaveAttribute("href", /trade-ledger-template\.csv$/);
+  await expect(page.getByRole("link", { name: "Download template" })).toHaveAttribute("href", /trade-ledger-template\.csv$/);
   await input.setInputFiles({ name: "bad-rows.csv", mimeType: "text/csv", buffer: Buffer.from(
     "trade_id,symbol,side,entry_time,exit_time,qty,net_pnl\n" +
     [1, 2, 3, 4].map((id) => `${id},AAPL,long,2026-01-06T10:00:00Z,2026-01-06T11:00:00Z,${id === 1 ? 5 : "bad"},10`).join("\n"),
   ) });
   await expect(page.getByRole("alert")).toContainText("We couldn't read most of this file");
-  await expect(page.getByRole("link", { name: "Download template" }).last()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download template" })).toBeVisible();
 });
 
 for (const width of [1440, 390]) {
