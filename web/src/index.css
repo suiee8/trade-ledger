@@ -1411,8 +1411,9 @@ code {
   box-shadow: 0 0 28px var(--glow-royal-strong);
 }
 
-.dropzone p {
-  margin: 6px 0;
+.import-formats {
+  margin: 0;
+  font-size: var(--text-sm);
 }
 
 .import-preview {
@@ -3793,26 +3794,6 @@ textarea:hover {
   overflow-wrap: anywhere;
 }
 
-.import-progress {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: 0;
-  color: var(--palette-muted);
-  font-size: var(--text-sm);
-}
-
-.import-progress li + li::before {
-  content: "›";
-  margin-inline-end: var(--space-2);
-}
-
-.import-progress [aria-current="step"] {
-  color: var(--palette-ink);
-  font-weight: 600;
-}
-
 .easy-import-dialog {
   width: min(42rem, calc(100% - 2 * var(--space-4)));
   max-height: calc(100% - 2 * var(--space-4));
@@ -3833,4 +3814,30 @@ textarea:hover {
   height: 100%;
   max-height: 100%;
   border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+
+.import-file-details {
+  display: grid;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+  padding-block: var(--space-4);
+}
+
+.import-file-details + .import-file-details {
+  border-top: 1px solid var(--palette-border);
+}
+
+.import-file-details h3,
+.import-file-details p {
+  margin: 0;
+}
+
+.import-file-note,
+.import-file-warnings {
+  font-size: var(--text-sm);
+}
+
+.import-file-warnings summary {
+  cursor: pointer;
 }

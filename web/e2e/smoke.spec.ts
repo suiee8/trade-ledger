@@ -48,9 +48,8 @@ test("MEXC import shows capabilities and unavailable performance accessibly", as
   await expect(notice.locator(".chip")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "One thing we need" })).toHaveCount(0);
   await notice.getByRole("button", { name: "Details" }).click();
-  const details = page.getByRole("dialog", { name: "What we found" });
-  await expect(details).toContainText("P&L: not found");
-  await expect(details).toContainText("Price: not found");
+  const details = page.getByRole("dialog", { name: "Import details" });
+  await details.getByText(/^Warnings \(/).click();
   await expect(details).toContainText("Hour-only timestamps");
   await expect(details).toContainText("truncated");
   await expect(details).toContainText("Exact duplicate rows");

@@ -12,7 +12,7 @@ from typing import Final, Literal
 
 import polars as pl
 
-from trade_ledger.ingest.adapters import IBKR_ASSET_CLASSES, PERPETUAL_FILLS
+from trade_ledger.ingest.adapters import IBKR_ASSET_CLASSES, PERPETUAL_FILLS, map_columns
 from trade_ledger.ingest.analysis import Analysis
 from trade_ledger.ingest.fifo import Fill, OpenRemainder, pair_fills
 from trade_ledger.ingest.frames import empty_accepted, frame_from_trades, trades_from_frame
@@ -242,11 +242,11 @@ def _run_legs(analysis: Analysis, ctx: Context, outcome: RunOutcome) -> None:
 def _fill_from(
     number: int,
     cells: list[str],
-    analysis: Analysis,
+    field_index: Mapping[str, int],
     ctx: Context,
     checks: Checks,
 ) -> Fill | None:
-    values = _values(cells, analysis.field_index)
+    values = _values(cells, field_index)
     if ctx.adapter == PERPETUAL_FILLS.name:
         if values.get("status", "").strip().lower() != "confirmed":
             checks.errors.append(Reason("unconfirmed_fill", "Only confirmed fills can be paired."))
@@ -265,8 +265,8 @@ def _fill_from(
     quantity = number_field(values, "qty", ctx, checks)
     if quantity is not None and quantity == 0:
         checks.errors.append(Reason("zero_quantity", "Fill quantity is zero."))
-    price_name = "fill_price" if "fill_price" in analysis.field_index else "entry_price"
-    time_name = "fill_time" if "fill_time" in analysis.field_index else "entry_time"
+    price_name = "fill_price" if "fill_price" in field_index else "entry_price"
+    time_name = "fill_time" if "fill_time" in field_index else "entry_time"
     price_values = dict(values)
     price_values["entry_price"] = values.get(price_name, "")
     price = number_field(price_values, "entry_price", ctx, checks)
@@ -308,7 +308,20 @@ def _fill_from(
 
 
 def _run_executions(analysis: Analysis, ctx: Context, outcome: RunOutcome) -> None:
-    width = len(analysis.source.headers)
+    headers = analysis.source.headers
+    width = len(headers)
+    field_index = analysis.field_index
+    if ctx.adapter == PERPETUAL_FILLS.name:
+        # The adapter must validate the original confirmation and instrument type,
+        # including when a saved or edited column mapping assigns them another role.
+        field_index = {
+            **field_index,
+            **{
+                field: index
+                for index, field in map_columns(PERPETUAL_FILLS, headers).items()
+                if field is not None and field in {"status", "asset_class"}
+            },
+        }
     fills: list[Fill] = []
     cells_by_row: dict[int, list[str]] = {}
     seen_rows: set[bytes] = set()
@@ -327,7 +340,7 @@ def _run_executions(analysis: Analysis, ctx: Context, outcome: RunOutcome) -> No
             continue
         cells = row[:width]
         checks = Checks()
-        fill = _fill_from(number, cells, analysis, ctx, checks)
+        fill = _fill_from(number, cells, field_index, ctx, checks)
         if fill is None:
             outcome.reject(number, checks.errors, cells)
             continue
