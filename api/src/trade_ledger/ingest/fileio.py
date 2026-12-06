@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
-from collections.abc import Iterator
+from collections.abc import Generator
 from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any, Final, Literal, cast
@@ -112,7 +112,9 @@ def head_lines(text: str) -> list[str]:
     return text.splitlines()[:HEAD_LINES]
 
 
-def iter_text_records(path: Path, encoding: str, delimiter: str) -> Iterator[tuple[int, list[str]]]:
+def iter_text_records(
+    path: Path, encoding: str, delimiter: str
+) -> Generator[tuple[int, list[str]], None, None]:
     """Stream CSV records. Record numbers start at 1 and match the row number in the file."""
     with path.open("r", encoding=encoding, errors="replace", newline="") as handle:
         try:

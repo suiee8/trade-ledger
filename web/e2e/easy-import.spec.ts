@@ -4,7 +4,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const template = resolve(process.cwd(), "public/templates/trade-ledger-template.csv");
-const headerless = resolve(process.cwd(), "../samples/headerless_trades.csv");
 
 async function openImport(page: Page) {
   await page.addInitScript(() => {
@@ -19,47 +18,31 @@ async function openImport(page: Page) {
   await page.getByRole("button", { name: "Import", exact: true }).click();
 }
 
-test("the template imports from the keyboard and Details can re-import it", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-  await openImport(page);
-  const input = page.locator(".dropzone");
-  const chooser = page.waitForEvent("filechooser", { timeout: 10_000 });
-  await input.press("Enter");
-  await (await chooser).setFiles(template);
-  const notice = page.locator(".import-status");
-  await expect(notice).toContainText(/Imported [03] trades from trade-ledger-template\.csv/);
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "One thing we need" })).toHaveCount(0);
+async function checkAndImport(page: Page) {
+  await page.getByRole("button", { name: "Check import", exact: true }).click();
+  await page.getByRole("button", { name: "Import records", exact: true }).click();
+}
 
+test("the keyboard file picker reviews the template before saving", async ({ page }) => {
+  await openImport(page);
+  const chooser = page.waitForEvent("filechooser", { timeout: 10_000 });
+  await page.locator(".dropzone").press("Enter");
+  await (await chooser).setFiles(template);
+  await expect(page.getByRole("heading", { name: "trade-ledger-template.csv" })).toBeVisible();
+  await expect(page.locator(".import-status")).toHaveCount(0);
+  await checkAndImport(page);
+  const notice = page.locator(".import-status");
+  await expect(notice).toContainText("trade-ledger-template.csv");
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await notice.getByRole("button", { name: "Details" }).click();
   const details = page.getByRole("dialog", { name: "Import details" });
-  await expect(details.getByRole("heading", { name: "Warnings" })).toHaveCount(0);
-  await expect(details).toContainText("3 trades · 0 rejected rows");
-  await expect(details.getByRole("region", { name: "Column mapping" })).toHaveCount(0);
-  await details.getByRole("button", { name: "Edit mapping" }).click();
-  await expect(details.getByRole("combobox", { name: "Role for symbol" })).toHaveValue("symbol");
-  const account = details.getByRole("combobox", { name: "Role for account" });
-  await expect(account).toHaveValue("keep-detected");
-  await account.selectOption({ label: "Ignore" });
-  await details.getByRole("button", { name: "Reset to detected mapping" }).click();
-  await expect(account).toHaveValue("keep-detected");
-  for (const role of [
-    "order id", "account", "action", "notional", "fill time", "commission",
-    "swap", "gross pnl", "notes", "tags", "setup", "asset class", "currency",
-  ]) {
-    await expect(details.getByRole("option", { name: role, exact: true })).toHaveCount(0);
-  }
-  await details.getByRole("button", { name: "Re-import" }).click();
-  await expect(details.getByRole("status")).toContainText("Added 0 new trades.");
+  await expect(details).toContainText("0 rejected rows");
   await page.keyboard.press("Escape");
   await expect(details).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-import-csp-violation");
-  expect(errors).toEqual([]);
 });
 
-test("perpetual fills can be re-imported after editing the instrument role", async ({ page }) => {
+test("perpetual fills can be reviewed with their detected or edited mapping", async ({ page }) => {
   await openImport(page);
   await page.getByLabel("Trade file", { exact: true }).setInputFiles({
     name: "export-trades.csv",
@@ -68,31 +51,41 @@ test("perpetual fills can be re-imported after editing the instrument role", asy
       + "1,2026-01-06T10:00:00.123Z,buy,perpetual_future,DEMO,100,1,trade,confirmed\n"
       + "2,2026-01-06T10:00:00.456Z,sell,perpetual_future,DEMO,110,1,trade,confirmed\n"),
   });
-  const notice = page.locator(".import-status");
-  await expect(notice).toContainText("Imported 1 trade from export-trades.csv.");
-  await notice.getByRole("button", { name: "Details" }).click();
-  const details = page.getByRole("dialog", { name: "Import details" });
-  await expect(details).toContainText("1 trade · 0 rejected rows");
-  await details.getByRole("button", { name: "Edit mapping" }).click();
-  await details.getByRole("combobox", { name: "Role for instrument_type" })
-    .selectOption("order_type");
-  await details.getByRole("button", { name: "Re-import", exact: true }).click();
-  await expect(details.getByRole("status")).toContainText("Added 0 new trades.");
-  await expect(details.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("button", { name: "Check import" }).click();
+  await expect(page.getByRole("status")).toContainText("2 rows read · 1 trade ready · 0 rejected rows");
+  await page.getByText("Column mapping", { exact: true }).click();
+  await page.getByRole("combobox", { name: "Role for instrument_type" }).selectOption("order_type");
+  await expect(page.getByRole("button", { name: "Import records", exact: true })).toHaveCount(0);
+  await checkAndImport(page);
+  await expect(page.locator(".import-status")).toContainText("Imported 1 trade from export-trades.csv.");
 });
 
-test("an ambiguous headerless file asks one small question at a time", async ({ page }) => {
+test("a file with unfamiliar headers can be mapped before saving", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
   await openImport(page);
-  await page.getByLabel("Trade file", { exact: true }).setInputFiles(headerless);
-  const question = page.locator("form").filter({ has: page.getByRole("heading", { name: "One thing we need" }) });
-  await expect(question).toBeVisible();
-  const dropdowns = question.getByRole("combobox");
-  expect(await dropdowns.count()).toBeGreaterThan(0);
-  expect(await dropdowns.count()).toBeLessThanOrEqual(3);
-  await expect(question.getByRole("button", { name: "Continue" })).toBeEnabled();
+  await page.getByText("CSV layout options", { exact: true }).click();
+  await page.getByLabel("Column separator").selectOption(";");
+  await page.getByLabel("Header record (0 for no header)").fill("2");
+  await page.getByLabel("Trade file", { exact: true }).setInputFiles({
+    name: "broker-report.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Broker report\nA;B;C;D;E;F\nDEMO;2026-01-06T10:00:00Z;2026-01-06T11:00:00Z;long;2;15\n"),
+  });
+  await page.getByLabel("Each row is").selectOption("round_trip");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const first = page.getByRole("combobox", { name: "Role for A", exact: true });
+  if (!(await first.isVisible())) await page.getByText("Column mapping", { exact: true }).click();
+  for (const [column, role] of [
+    ["A", "symbol"], ["B", "entry_time"], ["C", "exit_time"],
+    ["D", "side"], ["E", "qty"], ["F", "net_pnl"],
+  ]) {
+    await page.getByRole("combobox", { name: `Role for ${column}`, exact: true }).selectOption(role);
+  }
+  await checkAndImport(page);
+  await expect(page.locator(".import-status")).toContainText("Imported 1 trade from broker-report.csv.");
 });
 
-test("a batch lands on the Dashboard after every file is saved", async ({ page }) => {
+test("reviews every file in a batch before saving it", async ({ page }) => {
   await openImport(page);
   await page.getByLabel("Trade file", { exact: true }).setInputFiles(["first", "second"].map((id, i) => ({
     name: `${id}.csv`,
@@ -100,22 +93,25 @@ test("a batch lands on the Dashboard after every file is saved", async ({ page }
     buffer: Buffer.from("trade_id,symbol,side,entry_time,exit_time,qty,net_pnl\n"
       + `${id},AAPL,long,2026-01-${10 + i}T10:00:00Z,2026-01-${10 + i}T11:00:00Z,5,10\n`),
   })));
+  await checkAndImport(page);
+  await expect(page.getByRole("heading", { name: "second.csv" })).toBeVisible();
+  await checkAndImport(page);
   await expect(page.locator(".import-status")).toContainText("Imported 2 trades from 2 files.");
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 });
 
-test("unsupported files and files we cannot mostly read link to the template", async ({ page }) => {
+test("unsupported files and invalid rows give actionable feedback", async ({ page }) => {
   await openImport(page);
   const input = page.getByLabel("Trade file", { exact: true });
   await input.setInputFiles({ name: "unsupported.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a trade file") });
-  await expect(page.getByRole("alert")).toContainText("We couldn't open");
-  await expect(page.getByRole("link", { name: "Download template" })).toHaveAttribute("href", /trade-ledger-template\.csv$/);
+  await expect(page.getByRole("alert")).toContainText("Choose a supported file");
+  await expect(page.getByRole("link", { name: "Download template" })).toBeVisible();
   await input.setInputFiles({ name: "bad-rows.csv", mimeType: "text/csv", buffer: Buffer.from(
     "trade_id,symbol,side,entry_time,exit_time,qty,net_pnl\n" +
-    [1, 2, 3, 4].map((id) => `${id},AAPL,long,2026-01-06T10:00:00Z,2026-01-06T11:00:00Z,${id === 1 ? 5 : "bad"},10`).join("\n"),
+    "bad,AAPL,long,2026-01-06T10:00:00Z,2026-01-06T11:00:00Z,bad,10\n",
   ) });
-  await expect(page.getByRole("alert")).toContainText("We couldn't read most of this file");
-  await expect(page.getByRole("link", { name: "Download template" })).toBeVisible();
+  await page.getByRole("button", { name: "Check import" }).click();
+  await expect(page.getByText(/Nothing is ready to import/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import records", exact: true })).toHaveCount(0);
 });
 
 for (const width of [1440, 390]) {

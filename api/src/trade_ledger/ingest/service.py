@@ -10,13 +10,14 @@ from typing import Any
 
 from trade_ledger.atomic import atomic_path
 from trade_ledger.ingest.analysis import Analysis, analyze
+from trade_ledger.ingest.canonical import ALL_FIELDS
 from trade_ledger.ingest.easy import check_rows, confidence_fields, defaults, record_assumptions
 from trade_ledger.ingest.errors import IngestError
 from trade_ledger.ingest.export import rejected_csv
 from trade_ledger.ingest.fileio import validate_extension_and_content
 from trade_ledger.ingest.options import ImportOptions
 from trade_ledger.ingest.quality import build_issues
-from trade_ledger.ingest.run import run_import
+from trade_ledger.ingest.run import RunOutcome, run_import
 from trade_ledger.ingest.schemas import (
     AssumptionOut,
     ColumnOut,
@@ -25,6 +26,7 @@ from trade_ledger.ingest.schemas import (
     IssueOut,
     PreviewOut,
     QuestionOut,
+    ReviewOut,
 )
 from trade_ledger.security.events import SecurityLog
 from trade_ledger.security.sandbox import run_isolated_probe
@@ -73,7 +75,7 @@ class ImportService:
         if self.security_log is not None:
             self.security_log.record("rejected_upload", path="/api/imports", reason=reason)
 
-    def _quarantine_checks(self, path: Path, filename: str) -> str:
+    def _quarantine_checks(self, path: Path, filename: str, options: ImportOptions) -> str:
         """Validate, scan, and parse the staged file in a child process. Returns the scan status."""
         try:
             validate_extension_and_content(path, filename)
@@ -87,6 +89,7 @@ class ImportService:
                     timezone=self.default_timezone,
                     timeout_seconds=self.parse_timeout_seconds,
                     memory_mb=self.parse_memory_mb,
+                    layout=options.model_dump_json(include={"delimiter", "header_row"}),
                 )
         except IngestError as exc:
             self._refuse(exc.code)
@@ -105,11 +108,24 @@ class ImportService:
         return self.store.staging_dir / f"{preview_id}.bin"
 
     def preview(
-        self, preview_id: str, path: Path, filename: str, sha256: str, size: int
+        self,
+        preview_id: str,
+        path: Path,
+        filename: str,
+        sha256: str,
+        size: int,
+        options: ImportOptions | None = None,
     ) -> PreviewOut:
-        scan_status = self._quarantine_checks(path, filename)
-        analysis = self._analyze(path, ImportOptions())
-        meta = {"filename": filename, "sha256": sha256, "size_bytes": size}
+        options = options or ImportOptions()
+        scan_status = self._quarantine_checks(path, filename, options)
+        timezone = self.store.get_setting("import_timezone")
+        analysis = self._analyze(path, options.model_copy(update={"timezone": timezone}))
+        meta = {
+            "filename": filename,
+            "sha256": sha256,
+            "size_bytes": size,
+            "layout": options.model_dump(include={"delimiter", "header_row"}, exclude_none=True),
+        }
         with atomic_path(path.with_suffix(".json")) as temporary:
             temporary.write_text(json.dumps(meta), encoding="utf-8")
         date = analysis.date
@@ -141,6 +157,7 @@ class ImportService:
                 )
                 for c in analysis.columns
             ],
+            mapping_fields=sorted(ALL_FIELDS),
             profiles=[
                 ColumnProfileOut(
                     index=profile.index,
@@ -170,17 +187,17 @@ class ImportService:
             scan="clean" if scan_status == "clean" else "not_scanned",
         )
 
-    def commit(self, preview_id: str, options: ImportOptions) -> CommitOut:
+    def _staged(self, preview_id: str) -> Path:
         staged = self.staged_path(preview_id)
         if not staged.exists():
             raise IngestError(
                 "preview_not_found", "That preview has expired or does not exist.", status=404
             )
-        meta_path = staged.with_suffix(".json")
-        meta: dict[str, Any] = json.loads(meta_path.read_text(encoding="utf-8"))
-        filename = str(meta["filename"])
-        sha256 = str(meta["sha256"])
+        return staged
 
+    def _prepare(
+        self, staged: Path, filename: str, options: ImportOptions
+    ) -> tuple[Analysis, ImportOptions, RunOutcome]:
         if options.easy_import:
             timezone = self.store.get_setting("import_timezone") or "UTC"
             options = options.model_copy(update={"timezone": options.timezone or timezone})
@@ -192,7 +209,7 @@ class ImportService:
                 analysis = self._analyze(staged, options)
         if analysis.blocking:
             details: dict[str, Any] = {"questions": [q.__dict__ for q in analysis.blocking]}
-            if options.easy_import:
+            if any(question.id == "mapping" for question in analysis.blocking):
                 caps = analysis.capabilities
                 details["fields"] = [
                     field
@@ -220,8 +237,38 @@ class ImportService:
             )
         outcome = run_import(analysis, options)
         if options.easy_import:
-            check_rows(outcome, automatic=options.easy_import == "auto")
             record_assumptions(analysis, options)
+        return analysis, options, outcome
+
+    def review(self, preview_id: str, options: ImportOptions) -> ReviewOut:
+        staged = self._staged(preview_id)
+        meta = json.loads(staged.with_suffix(".json").read_text(encoding="utf-8"))
+        options = options.model_copy(
+            update={"delimiter": None, "header_row": None, **meta.get("layout", {})}
+        )
+        analysis, _, outcome = self._prepare(staged, str(meta["filename"]), options)
+        return ReviewOut(
+            rows_total=outcome.rows_total,
+            accepted=outcome.frame.height,
+            rejected=len(outcome.rejected),
+            open_positions=len(outcome.open_positions),
+            activity_events=len(outcome.activity_events),
+            issues=[IssueOut(**issue.__dict__) for issue in build_issues(outcome)],
+            assumptions=_assumption_out(analysis),
+        )
+
+    def commit(self, preview_id: str, options: ImportOptions) -> CommitOut:
+        staged = self._staged(preview_id)
+        meta_path = staged.with_suffix(".json")
+        meta: dict[str, Any] = json.loads(meta_path.read_text(encoding="utf-8"))
+        filename = str(meta["filename"])
+        sha256 = str(meta["sha256"])
+        options = options.model_copy(
+            update={"delimiter": None, "header_row": None, **meta.get("layout", {})}
+        )
+        analysis, options, outcome = self._prepare(staged, filename, options)
+        if options.easy_import:
+            check_rows(outcome, automatic=options.easy_import == "auto")
         issues = build_issues(outcome)
         import_id = uuid.uuid4().hex
 

@@ -15,8 +15,8 @@ from fastapi.responses import FileResponse
 
 from trade_ledger.atomic import atomic_path
 from trade_ledger.ingest.errors import IngestError
-from trade_ledger.ingest.options import ImportOptions
-from trade_ledger.ingest.schemas import CommitOut, PreviewOut
+from trade_ledger.ingest.options import Delimiter, ImportOptions
+from trade_ledger.ingest.schemas import CommitOut, PreviewOut, ReviewOut
 from trade_ledger.ingest.service import ImportService
 
 router = APIRouter(prefix="/api", tags=["imports"])
@@ -67,6 +67,8 @@ async def _save_stream(
 async def preview_import(
     request: Request,
     filename: Annotated[str, Query(min_length=1, max_length=255)],
+    delimiter: Delimiter | None = None,
+    header_row: Annotated[int | None, Query(ge=0)] = None,
 ) -> PreviewOut:
     """Send the raw file as the request body. Returns the detected layout and questions."""
     service = _service(request)
@@ -74,11 +76,23 @@ async def preview_import(
     staged = service.staged_path(preview_id)
     size, digest = await _save_stream(request, service, staged)
     try:
-        return await asyncio.to_thread(service.preview, preview_id, staged, filename, digest, size)
+        layout = ImportOptions(delimiter=delimiter, header_row=header_row)
+        return await asyncio.to_thread(
+            service.preview, preview_id, staged, filename, digest, size, layout
+        )
     except BaseException:
         staged.unlink(missing_ok=True)
         staged.with_suffix(".json").unlink(missing_ok=True)
         raise
+
+
+@router.post("/imports/{preview_id}/review", response_model=ReviewOut)
+def review_import(
+    request: Request,
+    preview_id: Annotated[str, Path(pattern=HEX_ID)],
+    options: ImportOptions,
+) -> ReviewOut:
+    return _service(request).review(preview_id, options)
 
 
 @router.post("/imports/{preview_id}/commit", response_model=CommitOut)

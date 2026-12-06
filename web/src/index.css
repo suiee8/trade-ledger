@@ -3841,3 +3841,67 @@ textarea:hover {
 .import-file-warnings summary {
   cursor: pointer;
 }
+
+
+.import-review,
+.import-review-fields {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--space-4);
+}
+
+.import-review-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.import-review-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.import-review-heading p,
+.import-review-result p {
+  margin: 0;
+}
+
+.import-review-section,
+.import-review-result {
+  border-top: 1px solid var(--palette-border);
+  padding-top: var(--space-3);
+}
+
+.import-review-section summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.import-review-section[open] > summary {
+  margin-bottom: var(--space-3);
+}
+
+.import-review-result {
+  display: grid;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.import-review-result ul {
+  margin-block: var(--space-2);
+}
+
+.import-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+}
+
+.import-cell-sample {
+  max-width: 18rem;
+  overflow-wrap: anywhere;
+}

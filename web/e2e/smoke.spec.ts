@@ -23,6 +23,8 @@ test("imports the sample file from the Import screen", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles(SAMPLE_PATH);
+  await page.getByRole("button", { name: "Check import", exact: true }).click();
+  await page.getByRole("button", { name: /^Import (records|valid records)$/ }).click();
 
   await expect(page.locator(".import-status")).toContainText("from synthetic_preview.csv.");
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
@@ -40,16 +42,18 @@ test("MEXC import shows capabilities and unavailable performance accessibly", as
   await page.goto("/");
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles(MEXC_PATH);
+  await page.getByLabel("Buy and sell pairing").selectOption("netting");
+  await page.getByRole("button", { name: "Check import", exact: true }).click();
+  await page.getByRole("button", { name: /^Import (records|valid records)$/ }).click();
 
   const notice = page.locator(".import-status");
   await expect(notice).toContainText("Imported 476 trades from mexc_futures_order_history_normalized.csv.");
   await expect(notice).toContainText("Profit numbers need prices or P&L.");
   await expect(notice.getByRole("link", { name: "Download template" })).toBeVisible();
   await expect(notice.locator(".chip")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "One thing we need" })).toHaveCount(0);
   await notice.getByRole("button", { name: "Details" }).click();
   const details = page.getByRole("dialog", { name: "Import details" });
-  await details.getByText(/^Warnings \(/).click();
+  await details.getByText("Warnings", { exact: true }).click();
   await expect(details).toContainText("Hour-only timestamps");
   await expect(details).toContainText("truncated");
   await expect(details).toContainText("Exact duplicate rows");

@@ -16,6 +16,7 @@ import {
   DashboardSchema,
   FilterOptionsSchema,
   PreviewSchema,
+  ImportReviewSchema,
   TradePageSchema,
   TradeRowSchema,
   ViewListSchema,
@@ -152,9 +153,14 @@ export function useDeleteView() {
 
 export function usePreviewImport() {
   return useMutation({
-    mutationFn: async ({ file }: { file: File }) => {
+    mutationFn: async ({ file, delimiter, headerRow }: {
+      file: File; delimiter?: string; headerRow?: number;
+    }) => {
+      const params = new URLSearchParams({ filename: file.name });
+      if (delimiter) params.set("delimiter", delimiter);
+      if (headerRow !== undefined) params.set("header_row", String(headerRow));
       const response = await apiFetch(
-        `/api/imports/preview?filename=${encodeURIComponent(file.name)}`,
+        `/api/imports/preview?${params}`,
         {
           method: "POST",
           headers: { "content-type": "application/octet-stream" },
@@ -170,11 +176,22 @@ export function usePreviewImport() {
   });
 }
 
+export function useReviewImport() {
+  return useMutation({
+    mutationFn: ({ previewId, options }: { previewId: string; options: Record<string, unknown> }) =>
+      requestJson(
+        `/api/imports/${previewId}/review`, ImportReviewSchema, jsonBody(options), { timeoutMs: 120_000 },
+      ),
+  });
+}
+
 export function useCommitImport() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ previewId, options }: { previewId: string; options: Record<string, unknown> }) =>
-      requestJson(`/api/imports/${previewId}/commit`, CommitSchema, jsonBody(options)),
+      requestJson(
+        `/api/imports/${previewId}/commit`, CommitSchema, jsonBody(options), { timeoutMs: 120_000 },
+      ),
     onSuccess: (_result, { options }) => {
       void client.invalidateQueries({ queryKey: ["dashboard"] });
       void client.invalidateQueries({ queryKey: ["trades-page"] });
