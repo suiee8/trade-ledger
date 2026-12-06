@@ -41,7 +41,8 @@ def main(argv: list[str]) -> int:
 
     try:
         validate_extension_and_content(Path(path), filename)
-        analyze(Path(path), ImportOptions(), default_timezone=timezone, template_lookup=None)
+        options = ImportOptions.model_validate_json(argv[6] if len(argv) > 6 else "{}")
+        analyze(Path(path), options, default_timezone=timezone, template_lookup=None)
     except IngestError as exc:
         _report({"ok": False, "code": exc.code, "message": exc.message, "status": exc.status})
         return 0

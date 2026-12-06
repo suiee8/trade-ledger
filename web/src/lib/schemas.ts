@@ -264,6 +264,7 @@ export const PreviewSchema = z.object({
   timezone: z.string(),
   base_currency: z.string(),
   columns: z.array(columnSchema),
+  mapping_fields: z.array(z.string()).default([]),
   profiles: z.array(columnProfileSchema),
   capabilities: z.record(z.string(), z.boolean()),
   warnings: z.array(z.string()),
@@ -306,6 +307,17 @@ export const CommitSchema = z.object({
   rejected_csv_path: z.string(),
 });
 
+export const ImportReviewSchema = CommitSchema.pick({
+  rows_total: true,
+  accepted: true,
+  rejected: true,
+  open_positions: true,
+  activity_events: true,
+  issues: true,
+  assumptions: true,
+});
+
+export type ImportReview = z.infer<typeof ImportReviewSchema>;
 export type Preview = z.infer<typeof PreviewSchema>;
 export type Commit = z.infer<typeof CommitSchema>;
 

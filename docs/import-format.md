@@ -2,6 +2,12 @@
 
 [Download the CSV template](../web/public/templates/trade-ledger-template.csv). Each row describes one completed trade. Fill in the symbol, side, quantity, entry and exit times, and both prices. Keep the header row and replace the example trades with yours. Other supported exports can still be imported.
 
+For another CSV layout, upload the file, choose what each row represents, and
+map its columns to Trade Ledger fields. Use **CSV layout options** before choosing
+a file if you need to set the separator or header record manually. A header
+record of 0 treats every record as data. **Check import** shows the proposed
+trades, unmatched positions, and rejected rows before you save anything.
+
 An ISO 8601 time with an offset keeps its offset. The import setting supplies the timezone for dates without one.
 
 | Column | Meaning | Accepted values | Example |

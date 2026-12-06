@@ -126,6 +126,44 @@ def test_round_trip_fractional_times_keep_offsets(client: TestClient) -> None:
     assert datetime.fromisoformat(trade["exit_time"]).microsecond == 987654
 
 
+def test_review_explicit_csv_layout_prepares_records_without_saving(client: TestClient) -> None:
+    body = (
+        b"Exchange report\nMarket;Opening;Closing;Side;Volume;Net\n"
+        b"DEMO;2026-01-06T10:00:00Z;2026-01-06T11:00:00Z;long;1,5;12,50\n"
+    )
+    upload = client.post(
+        "/api/imports/preview",
+        params={"filename": "report.csv", "delimiter": ";", "header_row": 2},
+        content=body,
+    )
+    assert upload.status_code == 200, upload.text
+    preview = upload.json()
+    assert preview["header_record"] == 2
+    assert preview["delimiter"] == ";"
+    assert "fill_time" in preview["mapping_fields"]
+    preview_id = preview["preview_id"]
+    options = {
+        "shape": "round_trip",
+        "decimal": "comma",
+        "mapping": {
+            "Market": "symbol",
+            "Opening": "entry_time",
+            "Closing": "exit_time",
+            "Side": "side",
+            "Volume": "qty",
+            "Net": "net_pnl",
+        },
+    }
+    assert client.post(f"/api/imports/{preview_id}/review", json=options).json()["accepted"] == 1
+    assert client.post(f"/api/imports/{preview_id}/review", json=options).json()["rejected"] == 0
+    assert client.get("/api/imports").json() == []
+    assert client.get("/api/trades").json() == []
+    imported = _commit(client, preview_id, **options)
+    assert imported.status_code == 200, imported.text
+    assert imported.json()["inserted"] == 1
+    assert client.get("/api/trades").json()[0]["net_pnl"] == pytest.approx(12.5)
+
+
 def test_commit_then_reimport_is_idempotent(client: TestClient) -> None:
     preview = _preview(client, "ibkr_executions.csv")
     first = _commit(client, preview["preview_id"], template_name="IBKR export")

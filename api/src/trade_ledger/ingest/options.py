@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Shape = Literal["round_trip", "legs", "executions", "orders"]
+Delimiter = Literal[",", ";", "\t", "|"]
 
 
 class ImportOptions(BaseModel):
@@ -20,6 +21,9 @@ class ImportOptions(BaseModel):
     shape: Shape | None = None
     side_mode: Literal["netting"] | None = None
     easy_import: Literal["auto", "confirm"] | None = None
+    delimiter: Delimiter | None = None
+    # One-based CSV record number. Zero means the file has no header.
+    header_row: int | None = Field(default=None, ge=0)
     # Answers the slash-date question. "dayfirst" reads 01/06 as 1 June.
     date_format: Literal["dayfirst", "monthfirst"] | None = None
     decimal: Literal["dot", "comma"] | None = None

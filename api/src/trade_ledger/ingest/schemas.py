@@ -70,6 +70,7 @@ class PreviewOut(BaseModel):
     timezone: str
     base_currency: str
     columns: list[ColumnOut]
+    mapping_fields: list[str]
     profiles: list[ColumnProfileOut]
     capabilities: dict[str, bool]
     warnings: list[str]
@@ -83,6 +84,16 @@ class PreviewOut(BaseModel):
     sample_rows: list[dict[str, str]]
     fingerprint: str
     scan: Literal["clean", "not_scanned"] = "not_scanned"
+
+
+class ReviewOut(BaseModel):
+    rows_total: int
+    accepted: int
+    rejected: int
+    open_positions: int
+    activity_events: int
+    issues: list[IssueOut]
+    assumptions: list[AssumptionOut]
 
 
 class CommitOut(BaseModel):

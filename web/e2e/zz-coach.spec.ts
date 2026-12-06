@@ -23,6 +23,8 @@ async function importThroughTheScreen(page: Page, file: string) {
   await page.goto("/");
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles(file);
+  await page.getByRole("button", { name: "Check import", exact: true }).click();
+  await page.getByRole("button", { name: /^Import (records|valid records)$/ }).click();
   await expect(page.locator(".import-status")).toContainText("Imported");
   await page.getByRole("button", { name: "Coach", exact: true }).click();
 }

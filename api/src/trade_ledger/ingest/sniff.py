@@ -65,10 +65,10 @@ def _best_header(rows: list[list[str]], delimiter: str | None) -> Layout | None:
     return best
 
 
-def detect_text_layout(lines: list[str]) -> Layout:
+def detect_text_layout(lines: list[str], *, separator: str | None = None) -> Layout:
     """Detect known or unfamiliar headers, otherwise keep a headerless file importable."""
     best: Layout | None = None
-    for delimiter in DELIMITERS:
+    for delimiter in (separator,) if separator is not None else DELIMITERS:
         try:
             parsed = list(csv.reader(io.StringIO("\n".join(lines)), delimiter=delimiter))
         except csv.Error:

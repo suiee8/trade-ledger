@@ -20,6 +20,7 @@ def run_isolated_probe(
     timezone: str,
     timeout_seconds: int,
     memory_mb: int,
+    layout: str = "{}",
 ) -> None:
     """Raise IngestError when the worker rejects, crashes, or times out. Returns when it is safe."""
     environment = {
@@ -35,6 +36,7 @@ def run_isolated_probe(
         timezone,
         str(memory_mb),
         str(timeout_seconds),
+        layout,
     ]
     try:
         completed = subprocess.run(  # noqa: S603 - fixed argv, no shell

@@ -7,7 +7,8 @@ import json
 import re
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import dataclass, field
+from contextlib import closing
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Final
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -49,7 +50,7 @@ from trade_ledger.ingest.parse import (
     parse_side_action,
     parse_time,
 )
-from trade_ledger.ingest.sniff import detect_rows_layout, detect_text_layout
+from trade_ledger.ingest.sniff import Layout, detect_rows_layout, detect_text_layout
 
 SAMPLE_RECORDS: Final = 2000
 PROFILE_STRIDE: Final = 100
@@ -198,7 +199,7 @@ def _infer_shape(fields: set[str], side_values: list[str] | None = None) -> str 
     return None
 
 
-def _open_source(path: Path) -> Source:
+def _open_source(path: Path, options: ImportOptions) -> Source:
     kind = detect_kind(path)
     encoding = ""
     head = ""
@@ -217,7 +218,32 @@ def _open_source(path: Path) -> Source:
         if head.lstrip()[:1] in ("[", "{"):
             kind = "json"
     if kind == "text":
-        layout = detect_text_layout(head_lines(head))
+        if options.header_row is not None and options.delimiter is not None:
+            layout = Layout(options.delimiter, -1, (), 0)
+        else:
+            layout = detect_text_layout(head_lines(head), separator=options.delimiter)
+        if options.header_row is not None and layout.delimiter is not None:
+            record = options.header_row
+            records = iter_text_records(path, encoding, layout.delimiter)
+            with closing(records):
+                cells = next(
+                    (
+                        cells
+                        for number, cells in records
+                        if number == record or (record == 0 and len(cells) >= 2)
+                    ),
+                    None,
+                )
+            if cells is None or len(cells) < 2:
+                raise IngestError(
+                    "no_header_row", "The selected CSV record has fewer than two columns."
+                )
+            headers = (
+                tuple(cell.strip() for cell in cells)
+                if record
+                else tuple(f"Column {index + 1}" for index in range(len(cells)))
+            )
+            layout = replace(layout, header_index=record - 1, headers=headers)
         return Source(
             path=path,
             kind="text",
@@ -449,7 +475,7 @@ def analyze(
     template_lookup: TemplateLookup | None = None,
 ) -> Analysis:
     """Profile source rows once, then decide mappings, layout, and import assumptions."""
-    source = _open_source(path)
+    source = _open_source(path, options)
     unique = unique_names(list(source.headers))
     source.headers = unique
     headers = list(unique)

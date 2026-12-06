@@ -152,8 +152,9 @@ export async function requestJson<T>(
   path: string,
   schema: z.ZodType<T>,
   init?: RequestInit,
+  policy?: FetchPolicy,
 ): Promise<T> {
-  const response = await apiFetch(path, init);
+  const response = await apiFetch(path, init, policy);
   if (!response.ok) {
     throw await toApiError(response);
   }
