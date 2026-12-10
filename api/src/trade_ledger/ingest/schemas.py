@@ -113,3 +113,4 @@ class CommitOut(BaseModel):
     issues: list[IssueOut]
     assumptions: list[AssumptionOut]
     rejected_csv_path: str
+    selection_id: str | None = None

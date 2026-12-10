@@ -94,13 +94,29 @@ function ColumnGuide({ onClose }: { onClose: () => void }) {
   );
 }
 
-function ImportReceipt({ entry }: { entry: ImportedFile }) {
+function showFileTrades(entry: ImportedFile) {
+  if (!entry.result.selection_id) return false;
+  const ui = useUi.getState();
+  ui.setSelection({
+    id: entry.result.selection_id,
+    count: entry.result.accepted,
+    label: entry.result.filename,
+    source: "import",
+  });
+  ui.setRoute("trades");
+  return true;
+}
+
+function ImportReceipt({ entry, onSelect }: { entry: ImportedFile; onSelect: () => void }) {
   const { preview, result } = entry;
   const warnings = result.issues.filter(({ severity }) => severity !== "info");
   return (
     <section className="import-file-details" aria-label={preview.filename}>
       <h3>{preview.filename}</h3>
       <p>{result.inserted.toLocaleString()} added · {result.already_present.toLocaleString()} already in journal · {result.rejected.toLocaleString()} rejected rows</p>
+      {result.selection_id && <div className="row-actions">
+        <button type="button" className="btn btn-quiet" onClick={onSelect}>View file trades</button>
+      </div>}
       {(warnings.length > 0 || preview.warnings.length > 0) && (
         <details className="import-file-warnings">
           <summary>Warnings</summary>
@@ -141,7 +157,10 @@ export function ImportNotice() {
       {details && (
         <ImportDialog title="Import details" drawer onClose={() => setDetails(false)}>
           {files.map((entry, index) => (
-            <ImportReceipt key={`${entry.preview.preview_id}-${index}`} entry={entry} />
+            <ImportReceipt key={`${entry.preview.preview_id}-${index}`} entry={entry} onSelect={() => {
+              setDetails(false);
+              showFileTrades(entry);
+            }} />
           ))}
         </ImportDialog>
       )}
@@ -391,9 +410,11 @@ export default function Import() {
         });
         setStaged({ file, preview });
       } else if (completed.current.length > 0) {
-        await client.fetchQuery(dashboardQuery(useFilters.getState().toParams())).catch(() => undefined);
-        useImportSession.setState({ files: completed.current });
+        const imported = completed.current;
+        useImportSession.setState({ files: imported });
         completed.current = [];
+        if (imported.length === 1 && showFileTrades(imported[0]!)) return;
+        await client.fetchQuery(dashboardQuery(useFilters.getState().toParams())).catch(() => undefined);
         setRoute("dashboard");
       }
     } catch (failure) {

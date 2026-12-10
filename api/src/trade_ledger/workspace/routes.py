@@ -42,15 +42,16 @@ def _store(request: Request) -> Store:
     return store
 
 
-def _selection_keys(request: Request, selection_id: str | None) -> tuple[str, ...] | None:
-    """The trade keys of a brushed selection, or None when the table is not narrowed."""
+def _selection_where(
+    request: Request, filters: Filters, selection_id: str | None
+) -> tuple[str, list[Any]]:
     if selection_id is None:
-        return None
+        return where_clause(filters)
     selections: SelectionStore = request.app.state.selections
     found = selections.get(selection_id)
     if found is None:
-        raise HTTPException(status_code=404, detail="That selection has expired. Brush again.")
-    return found.keys
+        raise HTTPException(status_code=404, detail="That trade selection has expired.")
+    return where_clause(filters, found.keys, include_unpriced=found.include_unpriced)
 
 
 def _jsonable(row: dict[str, Any]) -> dict[str, Any]:
@@ -105,7 +106,7 @@ def trade_page(
     selection: Annotated[str | None, Query(pattern=SELECTION_ID)] = None,
 ) -> dict[str, Any]:
     filters = _filters(date_from, date_to, account, symbol, setup, side, tag)
-    where, params = where_clause(filters, _selection_keys(request, selection))
+    where, params = _selection_where(request, filters, selection)
     try:
         order = order_clause(sort, direction == "desc")
     except ValueError as exc:
@@ -143,7 +144,7 @@ def trade_position(
 ) -> dict[str, Any]:
     """Where a trade sits in the table for these filters and sort, so the UI can scroll to it."""
     filters = _filters(date_from, date_to, account, symbol, setup, side, tag)
-    where, params = where_clause(filters, _selection_keys(request, selection))
+    where, params = _selection_where(request, filters, selection)
     try:
         order = order_clause(sort, direction == "desc")
     except ValueError as exc:

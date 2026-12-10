@@ -77,11 +77,12 @@ export function applyColorBlind(enabled: boolean): void {
   document.documentElement.dataset.cb = enabled ? "true" : "false";
 }
 
-/** Trades picked by brushing a chart, shown by the Trades table until cleared. */
+/** Trades scoped to a chart, finding, or imported file until cleared. */
 export interface TradeSelection {
   id: string;
   count: number;
   label: string;
+  source?: "import";
 }
 
 interface UiStore {

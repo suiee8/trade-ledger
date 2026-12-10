@@ -386,10 +386,11 @@ export default function Trades() {
   const filterQuery = useDebouncedValue(liveParams, FILTER_DEBOUNCE_MS);
   const selection = useUi((state) => state.selection);
   const setSelection = useUi((state) => state.setSelection);
-  // A brushed selection narrows the table on top of the filters.
-  const params = selection
-    ? [filterQuery, `selection=${selection.id}`].filter(Boolean).join("&")
-    : filterQuery;
+  const params = selection?.source === "import"
+    ? `selection=${selection.id}`
+    : selection
+      ? [filterQuery, `selection=${selection.id}`].filter(Boolean).join("&")
+      : filterQuery;
   const columns = useUi((state) => state.columns);
   const setColumns = useUi((state) => state.setColumns);
   const selectedKey = useUi((state) => state.selectedTradeKey);
@@ -536,7 +537,9 @@ export default function Trades() {
 
       {selection && (
         <p className="glass panel selection-note" role="status">
-          Showing the {selection.count.toLocaleString("en-US")} trades behind: {selection.label}.{" "}
+          {selection.source === "import"
+            ? `Showing trades from ${selection.label}.`
+            : `Showing the ${selection.count.toLocaleString("en-US")} trades behind: ${selection.label}.`}{" "}
           <button type="button" className="btn btn-quiet" onClick={() => setSelection(null)}>
             Show all trades
           </button>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -257,7 +258,12 @@ class ImportService:
             assumptions=_assumption_out(analysis),
         )
 
-    def commit(self, preview_id: str, options: ImportOptions) -> CommitOut:
+    def commit(
+        self,
+        preview_id: str,
+        options: ImportOptions,
+        select_trades: Callable[[list[str]], str] | None = None,
+    ) -> CommitOut:
         staged = self._staged(preview_id)
         meta_path = staged.with_suffix(".json")
         meta: dict[str, Any] = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -311,8 +317,14 @@ class ImportService:
         staged.unlink(missing_ok=True)
         meta_path.unlink(missing_ok=True)
 
+        selection_id = None
+        if select_trades is not None and not outcome.frame.is_empty():
+            keys = outcome.frame.get_column("trade_key").unique().to_list()
+            selection_id = select_trades(keys)
+
         return CommitOut(
             import_id=import_id,
+            selection_id=selection_id,
             filename=filename,
             rows_total=outcome.rows_total,
             blank_rows=outcome.blank_rows,

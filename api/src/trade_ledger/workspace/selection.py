@@ -17,6 +17,7 @@ MAX_SELECTIONS = 16
 class Selection:
     selection_id: str
     keys: tuple[str, ...]
+    include_unpriced: bool = False
 
 
 class SelectionStore:
@@ -25,8 +26,8 @@ class SelectionStore:
         self._items: OrderedDict[str, Selection] = OrderedDict()
         self._lock = threading.Lock()
 
-    def add(self, keys: list[str]) -> Selection:
-        selection = Selection(uuid.uuid4().hex, tuple(keys))
+    def add(self, keys: list[str], *, include_unpriced: bool = False) -> Selection:
+        selection = Selection(uuid.uuid4().hex, tuple(keys), include_unpriced)
         with self._lock:
             self._items[selection.selection_id] = selection
             while len(self._items) > self._limit:
