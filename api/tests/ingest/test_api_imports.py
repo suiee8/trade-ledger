@@ -181,6 +181,32 @@ def test_commit_then_reimport_is_idempotent(client: TestClient) -> None:
     assert trades[0]["currency"] == "USD"
 
 
+def test_import_selection_shows_existing_trades_even_without_base_pnl(client: TestClient) -> None:
+    header = b"trade_id,symbol,side,entry_time,exit_time,qty,net_pnl,currency\n"
+    dates = b",long,2026-01-06T10:00:00Z,2026-01-06T11:00:00Z,1,15,"
+    unrelated = _preview(client, "unrelated.csv", header + b"other,OTHER" + dates + b"USD\n")
+    assert _commit(client, unrelated["preview_id"]).json()["inserted"] == 1
+
+    data = header + b"target,DEMO" + dates + b"EUR\n"
+    preview = _preview(client, "fills.csv", data)
+    assert _commit(client, preview["preview_id"]).json()["inserted"] == 1
+    repeat = _commit(client, _preview(client, "fills.csv", data)["preview_id"]).json()
+    assert (repeat["inserted"], repeat["already_present"]) == (0, 1)
+
+    selection = {"selection": repeat["selection_id"]}
+    journal = client.get("/api/trades/page").json()
+    assert [row["symbol"] for row in journal["rows"]] == ["OTHER"]
+    focused = client.get("/api/trades/page", params=selection).json()
+    assert focused["total"] == 1
+    row = focused["rows"][0]
+    assert row["symbol"] == "DEMO"
+    assert row["net_pnl_base"] is None
+    assert client.get(f"/api/trades/{row['trade_key']}/position", params=selection).json() == {
+        "index": 0,
+        "total": 1,
+    }
+
+
 def test_tradingview_asks_for_symbol_before_import(client: TestClient) -> None:
     preview = _preview(client, "tradingview_trades.csv")
     assert [q["id"] for q in preview["questions"] if q["blocking"]] == ["default_symbol"]

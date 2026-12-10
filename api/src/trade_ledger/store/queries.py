@@ -26,10 +26,11 @@ SORTABLE: Final[frozenset[str]] = frozenset(
 EDITABLE: Final[frozenset[str]] = frozenset({"notes", "tags", "emotion", "confidence"})
 
 
-def where_clause(filters: Filters, keys: Sequence[str] | None = None) -> tuple[str, list[Any]]:
-    """WHERE clause and parameters for a Filters value. Trades without base P&L are excluded,
-    matching the metrics. `keys` narrows the result to those trades (a brushed selection)."""
-    clauses: list[str] = ["net_pnl_base IS NOT NULL"]
+def where_clause(
+    filters: Filters, keys: Sequence[str] | None = None, *, include_unpriced: bool = False
+) -> tuple[str, list[Any]]:
+    """Build a trade filter. Import selections also show records without base P&L."""
+    clauses: list[str] = [] if include_unpriced else ["net_pnl_base IS NOT NULL"]
     params: list[Any] = []
     if filters.date_from is not None:
         clauses.append("CAST(exit_time AS DATE) >= ?")
@@ -55,7 +56,7 @@ def where_clause(filters: Filters, keys: Sequence[str] | None = None) -> tuple[s
     if keys is not None:
         clauses.append("list_contains(?, trade_key)")
         params.append(list(keys))
-    return " WHERE " + " AND ".join(clauses), params
+    return (" WHERE " + " AND ".join(clauses) if clauses else ""), params
 
 
 def order_clause(sort: str, descending: bool) -> str:

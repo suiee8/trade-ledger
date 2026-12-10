@@ -27,7 +27,7 @@ test("imports the sample file from the Import screen", async ({ page }) => {
   await page.getByRole("button", { name: /^Import (records|valid records)$/ }).click();
 
   await expect(page.locator(".import-status")).toContainText("from synthetic_preview.csv.");
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trades", exact: true })).toBeVisible();
 });
 
 test("MEXC import shows capabilities and unavailable performance accessibly", async ({ page }) => {
@@ -58,6 +58,8 @@ test("MEXC import shows capabilities and unavailable performance accessibly", as
   await expect(details).toContainText("truncated");
   await expect(details).toContainText("Exact duplicate rows");
   await details.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.locator(".selection-note")).toContainText("mexc_futures_order_history_normalized.csv");
+  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
   mkdirSync(SCREENSHOT_OUT, { recursive: true });
   for (const width of [1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 900 });

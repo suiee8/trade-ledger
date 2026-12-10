@@ -305,6 +305,7 @@ export const CommitSchema = z.object({
   ),
   assumptions: z.array(assumptionSchema),
   rejected_csv_path: z.string(),
+  selection_id: z.string().nullable().optional(),
 });
 
 export const ImportReviewSchema = CommitSchema.pick({

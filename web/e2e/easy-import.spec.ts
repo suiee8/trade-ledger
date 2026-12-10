@@ -33,7 +33,8 @@ test("the keyboard file picker reviews the template before saving", async ({ pag
   await checkAndImport(page);
   const notice = page.locator(".import-status");
   await expect(notice).toContainText("trade-ledger-template.csv");
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trades", exact: true })).toBeVisible();
+  await expect(page.locator(".selection-note")).toContainText("Showing trades from trade-ledger-template.csv.");
   await notice.getByRole("button", { name: "Details" }).click();
   const details = page.getByRole("dialog", { name: "Import details" });
   await expect(details).toContainText("0 rejected rows");
@@ -44,13 +45,14 @@ test("the keyboard file picker reviews the template before saving", async ({ pag
 
 test("perpetual fills can be reviewed with their detected or edited mapping", async ({ page }) => {
   await openImport(page);
-  await page.getByLabel("Trade file", { exact: true }).setInputFiles({
+  const futuresFile = {
     name: "export-trades.csv",
     mimeType: "text/csv",
     buffer: Buffer.from("id,created_at,side,instrument_type,underlying,price,qty,trade_type,status\n"
       + "1,2026-01-06T10:00:00.123Z,buy,perpetual_future,DEMO,100,1,trade,confirmed\n"
       + "2,2026-01-06T10:00:00.456Z,sell,perpetual_future,DEMO,110,1,trade,confirmed\n"),
-  });
+  };
+  await page.getByLabel("Trade file", { exact: true }).setInputFiles(futuresFile);
   await page.getByRole("button", { name: "Check import" }).click();
   await expect(page.getByRole("status")).toContainText("2 rows read · 1 trade ready · 0 rejected rows");
   await page.getByText("Column mapping", { exact: true }).click();
@@ -58,6 +60,15 @@ test("perpetual fills can be reviewed with their detected or edited mapping", as
   await expect(page.getByRole("button", { name: "Import records", exact: true })).toHaveCount(0);
   await checkAndImport(page);
   await expect(page.locator(".import-status")).toContainText("Imported 1 trade from export-trades.csv.");
+  await expect(page.locator(".selection-note")).toContainText("Showing trades from export-trades.csv.");
+  await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");
+
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await page.getByLabel("Trade file", { exact: true }).setInputFiles(futuresFile);
+  await checkAndImport(page);
+  await expect(page.locator(".import-status")).toContainText("1 already in the journal.");
+  await expect(page.locator(".selection-note")).toContainText("Showing trades from export-trades.csv.");
+  await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");
 });
 
 test("a file with unfamiliar headers can be mapped before saving", async ({ page }) => {

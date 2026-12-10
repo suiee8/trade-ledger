@@ -36,6 +36,7 @@ export function App() {
   useSmoothScroll();
   const hasImportNotice = useImportSession((state) => state.files.length > 0);
   const route = useUi((state) => state.route);
+  const importScope = useUi((state) => state.selection?.source === "import");
   const setRoute = useUi((state) => state.setRoute);
   const colorBlind = useUi((state) => state.colorBlind);
   const coachOpen = useUi((state) => state.coachOpen);
@@ -72,14 +73,14 @@ export function App() {
         onNavigate={setRoute}
         coachOpen={coachOpen}
         onToggleCoach={() => setCoachOpen(!coachOpen)}
-        filters={
+        filters={route === "trades" && importScope ? null : (
           <FilterSlot>
             <FilterBar options={options.data ?? EMPTY_OPTIONS} />
           </FilterSlot>
-        }
+        )}
         status={<HealthBadge state={health.state} onRecheck={health.refresh} />}
       >
-        {route === "dashboard" && hasImportNotice && <Suspense fallback={null}><ImportNotice /></Suspense>}
+        {(route === "dashboard" || (route === "trades" && importScope)) && hasImportNotice && <Suspense fallback={null}><ImportNotice /></Suspense>}
         <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
       </Shell>
       <CoachDrawer />

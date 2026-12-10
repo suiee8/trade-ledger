@@ -18,6 +18,7 @@ from trade_ledger.ingest.errors import IngestError
 from trade_ledger.ingest.options import Delimiter, ImportOptions
 from trade_ledger.ingest.schemas import CommitOut, PreviewOut, ReviewOut
 from trade_ledger.ingest.service import ImportService
+from trade_ledger.workspace.selection import SelectionStore
 
 router = APIRouter(prefix="/api", tags=["imports"])
 
@@ -101,7 +102,12 @@ def commit_import(
     preview_id: Annotated[str, Path(pattern=HEX_ID)],
     options: ImportOptions,
 ) -> CommitOut:
-    return _service(request).commit(preview_id, options)
+    selections: SelectionStore = request.app.state.selections
+    return _service(request).commit(
+        preview_id,
+        options,
+        select_trades=lambda keys: selections.add(keys, include_unpriced=True).selection_id,
+    )
 
 
 @router.get("/imports")
