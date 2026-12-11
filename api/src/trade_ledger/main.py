@@ -97,7 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type", "X-Ledger-Client"],
     )
 
-    store = Store(resolved.data_dir)
+    store = Store(resolved.data_dir, allow_sample_imports=resolved.allow_sample_imports)
     app.state.store = store
     app.state.security_log = SecurityLog(resolved.data_dir)
     if resolved.public:

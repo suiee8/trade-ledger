@@ -46,7 +46,7 @@ function Table({
   );
 }
 
-export function ActivityOnly({ data, compact = false }: { data: AvailabilityData; compact?: boolean }) {
+export function ActivityOnly({ data, heading }: { data: AvailabilityData; heading?: string }) {
   if (data.available || !data.activity) return null;
   const activity = data.activity;
   const seconds = activity.average_holding_seconds;
@@ -59,7 +59,7 @@ export function ActivityOnly({ data, compact = false }: { data: AvailabilityData
 
   return (
     <div className="dashboard">
-      {compact ? <header><h1 className="screen-title">Overview</h1></header> : <section className="glass panel unavailable-state" aria-labelledby="availability-title">
+      {heading ? <h2 className="panel-title">{heading}</h2> : <section className="glass panel unavailable-state" aria-labelledby="availability-title">
         <Illustration kind="unavailable" />
         <p className="eyebrow">Not available</p>
         <h1 id="availability-title" className="panel-title">

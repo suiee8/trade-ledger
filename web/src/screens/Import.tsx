@@ -1,13 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useDropzone } from "react-dropzone";
 
 import { ApiError } from "../lib/api";
 import { IMPORT_COLUMNS, IMPORT_TEMPLATE } from "../lib/import-format";
 import { useImportSession, type ImportedFile } from "../lib/import-session";
-import { dashboardQuery, useCommitImport, usePreviewImport, useReviewImport } from "../lib/queries";
+import { useCommitImport, usePreviewImport, useReviewImport } from "../lib/queries";
 import type { ImportReview, Preview } from "../lib/schemas";
-import { useFilters } from "../state/filters";
 import { useUi } from "../state/ui";
 
 const ACCEPT = {
@@ -28,7 +26,8 @@ const WARNING_LABELS: Record<string, string> = {
 
 type Options = Record<string, unknown>;
 type Mapping = Record<string, string | null>;
-type StagedFile = { file: File; preview: Preview };
+type CheckedImport = { result: ImportReview; options: Options };
+type StagedFile = { preview: Preview; checked?: CheckedImport };
 
 const ROW_TYPES = {
   round_trip: "Completed trade",
@@ -45,6 +44,11 @@ const FIELD_LABELS: Record<string, string> = {
   net_pnl: "Net P&L",
   gross_pnl: "Gross P&L",
 };
+
+const HIDDEN_MAPPING_FIELDS = new Set([
+  "unassigned", "confidence", "entry_clock", "exit_clock", "timeframe", "tags",
+  "swap", "setup", "session", "emotion",
+]);
 
 function fieldLabel(field: string) {
   return FIELD_LABELS[field] ?? field.replaceAll("_", " ");
@@ -111,8 +115,8 @@ function ImportReceipt({ entry, onSelect }: { entry: ImportedFile; onSelect: () 
   const { preview, result } = entry;
   const warnings = result.issues.filter(({ severity }) => severity !== "info");
   return (
-    <section className="import-file-details" aria-label={preview.filename}>
-      <h3>{preview.filename}</h3>
+    <section className="import-file-details" aria-label={result.filename}>
+      <h3>{result.filename}</h3>
       <p>{result.inserted.toLocaleString()} added · {result.already_present.toLocaleString()} already in journal · {result.rejected.toLocaleString()} rejected rows</p>
       {result.selection_id && <div className="row-actions">
         <button type="button" className="btn btn-quiet" onClick={onSelect}>View file trades</button>
@@ -156,8 +160,8 @@ export function ImportNotice() {
       </div>
       {details && (
         <ImportDialog title="Import details" drawer onClose={() => setDetails(false)}>
-          {files.map((entry, index) => (
-            <ImportReceipt key={`${entry.preview.preview_id}-${index}`} entry={entry} onSelect={() => {
+          {files.map((entry) => (
+            <ImportReceipt key={entry.result.import_id} entry={entry} onSelect={() => {
               setDetails(false);
               showFileTrades(entry);
             }} />
@@ -175,10 +179,10 @@ function ReviewFile({ staged, remaining, onImported, onSkip }: {
   onImported: (entry: ImportedFile) => void;
   onSkip: () => void;
 }) {
-  const { file, preview } = staged;
+  const { preview } = staged;
   const [options, setOptions] = useState<Options>({ timezone: preview.timezone });
   const [mapping, setMapping] = useState<Mapping>({});
-  const [review, setReview] = useState<{ result: ImportReview; options: Options } | null>(null);
+  const [review, setReview] = useState<CheckedImport | null>(staged.checked ?? null);
   const [error, setError] = useState<{ message: string; questions: string[] } | null>(null);
   const inspect = useReviewImport();
   const commit = useCommitImport();
@@ -194,10 +198,10 @@ function ReviewFile({ staged, remaining, onImported, onSkip }: {
     resetReview();
   }
 
-  function updateMapping(header: string, role: string) {
+  function updateMapping(header: string, role: string, detectedField: string | null) {
     setMapping((previous) => {
       const next = { ...previous };
-      if (role === "detected") delete next[header];
+      if (role && role === detectedField) delete next[header];
       else next[header] = role || null;
       return next;
     });
@@ -234,7 +238,7 @@ function ReviewFile({ staged, remaining, onImported, onSkip }: {
     setError(null);
     try {
       const result = await commit.mutateAsync({ previewId: preview.preview_id, options: review.options });
-      onImported({ file, preview, result, options: review.options });
+      onImported({ preview: { capabilities: preview.capabilities, warnings: preview.warnings }, result });
     } catch (failure) {
       setError({ message: importError(failure), questions: [] });
     }
@@ -245,109 +249,131 @@ function ReviewFile({ staged, remaining, onImported, onSkip }: {
   const roleOptions = [...new Set([
     ...preview.mapping_fields,
     ...preview.columns.flatMap(({ field }) => field === null ? [] : [field]),
-  ])];
+  ])].filter((field) => !HIDDEN_MAPPING_FIELDS.has(field));
+  const columnRoles = preview.columns.map(({ header, field }) =>
+    Object.hasOwn(mapping, header) ? mapping[header] : field,
+  );
+  const assignedRoles = new Set(columnRoles);
+  const ambiguousColumns = new Set(preview.questions.flatMap(({ id, options }) =>
+    id === "mapping_ambiguity" ? options : [],
+  ));
   const mappingUncertain = preview.questions.some(({ id }) =>
     ["mapping", "mapping_ambiguity", "side", "shape"].includes(id),
   );
   const missingSymbol = !preview.columns.some(({ field }) => field === "symbol");
   const suggestedType = preview.shape ? ROW_TYPES[preview.shape as keyof typeof ROW_TYPES] : undefined;
+  const rowType = ROW_TYPES[(options.shape ?? preview.shape) as keyof typeof ROW_TYPES];
+  const needsSettings = mappingUncertain || preview.date_ambiguous || missingSymbol
+    || preview.questions.some(({ id }) => id === "side_mode") || Boolean(error?.questions.length);
 
   return (
     <form className="glass panel import-review" onSubmit={(event) => void check(event)}>
       <header className="import-review-heading">
         <div>
           <h2 className="panel-title">{preview.filename}</h2>
-          <p className="muted">{preview.rows_profiled.toLocaleString()} rows · {preview.columns.length} columns{remaining > 0 ? ` · ${remaining} more files` : ""}</p>
+          {remaining > 0 && <p className="muted">{remaining} more {remaining === 1 ? "file" : "files"}</p>}
         </div>
         <button type="button" className="btn btn-quiet" disabled={busy} onClick={onSkip}>
           {remaining > 0 ? "Skip file" : "Cancel"}
         </button>
       </header>
 
-      <fieldset disabled={busy} className="import-review-fields">
-        <div className="control-row">
-          <label className="field">
-            <span>Each row is</span>
-            <select value={String(options.shape ?? "")} onChange={(event) => updateOption("shape", event.target.value)}>
-              <option value="">{suggestedType ? `Detected: ${suggestedType}` : "Auto-detect"}</option>
-              {Object.entries(ROW_TYPES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-            </select>
-          </label>
-          {((options.shape ?? preview.shape) === "orders") && (
+      <details className="import-review-section import-settings" open={needsSettings || undefined}>
+        <summary>Import settings{rowType ? ` · ${rowType}` : ""}</summary>
+        <fieldset disabled={busy} className="import-review-fields">
+          <div className="control-row">
             <label className="field">
-              <span>Buy and sell pairing</span>
-              <select value={String(options.side_mode ?? "")} onChange={(event) => updateOption("side_mode", event.target.value)}>
-                <option value="">Use explicit open / close actions</option>
-                <option value="netting">Net buys and sells per instrument</option>
+              <span>Each row is</span>
+              <select value={String(options.shape ?? "")} onChange={(event) => updateOption("shape", event.target.value)}>
+                <option value="">{suggestedType ? `Detected: ${suggestedType}` : "Auto-detect"}</option>
+                {Object.entries(ROW_TYPES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
               </select>
             </label>
-          )}
-        </div>
-
-        <details className="import-review-section" open={mappingUncertain || undefined}>
-          <summary>Column mapping</summary>
-          <div className="table-wrap" role="region" aria-label="Column mapping" tabIndex={0}>
-            <table className="mapping-table">
-              <thead><tr><th scope="col">File column</th><th scope="col">Sample</th><th scope="col">Trade field</th></tr></thead>
-              <tbody>{preview.columns.map(({ index, header, field }) => (
-                <tr key={index}>
-                  <th scope="row">{header}</th>
-                  <td className="import-cell-sample">{preview.sample_rows.find((row) => row[header])?.[header]?.slice(0, 80) || "—"}</td>
-                  <td>
-                    <select aria-label={`Role for ${header}`} value={Object.hasOwn(mapping, header) ? mapping[header] ?? "" : "detected"}
-                      onChange={(event) => updateMapping(header, event.target.value)}>
-                      <option value="detected">{field ? `Detected: ${fieldLabel(field)}` : "Unassigned"}</option>
-                      <option value="">Ignore column</option>
-                      {roleOptions.map((role) => <option value={role} key={role}>{fieldLabel(role)}</option>)}
-                    </select>
-                  </td>
-                </tr>
-              ))}</tbody>
-            </table>
+            {((options.shape ?? preview.shape) === "orders") && (
+              <label className="field">
+                <span>Buy and sell pairing</span>
+                <select value={String(options.side_mode ?? "")} onChange={(event) => updateOption("side_mode", event.target.value)}>
+                  <option value="">Use explicit open / close actions</option>
+                  <option value="netting">Net buys and sells per instrument</option>
+                </select>
+              </label>
+            )}
           </div>
-          <button type="button" className="btn btn-quiet" onClick={() => { setMapping({}); resetReview(); }}>
-            Reset mapping
-          </button>
-        </details>
 
-        <details className="import-review-section" open={preview.date_ambiguous || missingSymbol || undefined}>
-          <summary>Dates, currency, and defaults</summary>
-          <div className="import-settings-grid">
-            <label className="field">
-              <span>Date order</span>
-              <select value={String(options.date_format ?? "")} onChange={(event) => updateOption("date_format", event.target.value)}>
-                <option value="">Auto-detect</option><option value="dayfirst">Day first</option><option value="monthfirst">Month first</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>Decimal separator</span>
-              <select value={String(options.decimal ?? "")} onChange={(event) => updateOption("decimal", event.target.value)}>
-                <option value="">Auto-detect</option><option value="dot">Dot (1.25)</option><option value="comma">Comma (1,25)</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>Timezone for dates without an offset</span>
-              <input maxLength={64} value={String(options.timezone ?? "")} placeholder="UTC"
-                onChange={(event) => updateOption("timezone", event.target.value)} />
-            </label>
-            <label className="field">
-              <span>Instrument if missing</span>
-              <input maxLength={64} value={String(options.default_symbol ?? "")} placeholder="Optional"
-                onChange={(event) => updateOption("default_symbol", event.target.value)} />
-            </label>
-            <label className="field">
-              <span>Currency if missing</span>
-              <input maxLength={3} pattern="[A-Za-z]{3}" value={String(options.default_currency ?? "")} placeholder={preview.base_currency}
-                onChange={(event) => updateOption("default_currency", event.target.value.toUpperCase())} />
-            </label>
-            <label className="field">
-              <span>Account if missing</span>
-              <input maxLength={64} value={String(options.default_account ?? "")} placeholder="Default"
-                onChange={(event) => updateOption("default_account", event.target.value)} />
-            </label>
-          </div>
-        </details>
-      </fieldset>
+          <details className="import-review-section" open={mappingUncertain || undefined}>
+            <summary>Column mapping</summary>
+            <div className="table-wrap" role="region" aria-label="Column mapping" tabIndex={0}>
+              <table className="mapping-table">
+                <thead><tr><th scope="col">File column</th><th scope="col">Sample</th><th scope="col">Trade field</th></tr></thead>
+                <tbody>{preview.columns.map(({ index, header, field }, position) => {
+                  const selectedRole = columnRoles[position];
+                  const needsChoice = !selectedRole && !Object.hasOwn(mapping, header) && ambiguousColumns.has(header);
+                  return (
+                    <tr key={index}>
+                      <th scope="row">{header}</th>
+                      <td className="import-cell-sample">{preview.sample_rows.find((row) => row[header])?.[header]?.slice(0, 80) || "—"}</td>
+                      <td>
+                        <select aria-label={`Role for ${header}`} value={selectedRole ?? (needsChoice ? "choose" : "")}
+                          onChange={(event) => updateMapping(header, event.target.value, field)}>
+                          {needsChoice && <option value="choose" disabled>Choose a field</option>}
+                          <option value="">Ignore column</option>
+                          {field && HIDDEN_MAPPING_FIELDS.has(field) && (field === selectedRole || !assignedRoles.has(field)) && (
+                            <option value={field}>Keep detected mapping</option>
+                          )}
+                          {roleOptions.filter((role) => role === selectedRole || !assignedRoles.has(role)).map((role) => (
+                            <option value={role} key={role}>{role === field ? `Detected: ${fieldLabel(role)}` : fieldLabel(role)}</option>
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  );
+                })}</tbody>
+              </table>
+            </div>
+            <button type="button" className="btn btn-quiet" onClick={() => { setMapping({}); resetReview(); }}>
+              Reset mapping
+            </button>
+          </details>
+
+          <details className="import-review-section" open={preview.date_ambiguous || missingSymbol || undefined}>
+            <summary>Dates, currency, and defaults</summary>
+            <div className="import-settings-grid">
+              <label className="field">
+                <span>Date order</span>
+                <select value={String(options.date_format ?? "")} onChange={(event) => updateOption("date_format", event.target.value)}>
+                  <option value="">Auto-detect</option><option value="dayfirst">Day first</option><option value="monthfirst">Month first</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Decimal separator</span>
+                <select value={String(options.decimal ?? "")} onChange={(event) => updateOption("decimal", event.target.value)}>
+                  <option value="">Auto-detect</option><option value="dot">Dot (1.25)</option><option value="comma">Comma (1,25)</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Timezone for dates without an offset</span>
+                <input maxLength={64} value={String(options.timezone ?? "")} placeholder="UTC"
+                  onChange={(event) => updateOption("timezone", event.target.value)} />
+              </label>
+              <label className="field">
+                <span>Instrument if missing</span>
+                <input maxLength={64} value={String(options.default_symbol ?? "")} placeholder="Optional"
+                  onChange={(event) => updateOption("default_symbol", event.target.value)} />
+              </label>
+              <label className="field">
+                <span>Currency if missing</span>
+                <input maxLength={3} pattern="[A-Za-z]{3}" value={String(options.default_currency ?? "")} placeholder={preview.base_currency}
+                  onChange={(event) => updateOption("default_currency", event.target.value.toUpperCase())} />
+              </label>
+              <label className="field">
+                <span>Account if missing</span>
+                <input maxLength={64} value={String(options.default_account ?? "")} placeholder="Default"
+                  onChange={(event) => updateOption("default_account", event.target.value)} />
+              </label>
+            </div>
+          </details>
+        </fieldset>
+      </details>
 
       {error && <div className="import-review-result" role="alert">
         <p>{error.message}</p>
@@ -358,7 +384,7 @@ function ReviewFile({ staged, remaining, onImported, onSkip }: {
         {result.open_positions > 0 && <p>{result.open_positions.toLocaleString()} unmatched positions remain open.</p>}
         {result.activity_events > 0 && <p>{result.activity_events.toLocaleString()} order events ready.</p>}
         {!canSave && <p>Nothing is ready to import. Check the row type, mapping, and file contents.</p>}
-        {preview.adapter === "perpetual_fills" && <p>Trades are paired from confirmed fills. Review the currency and contract-size assumptions before relying on P&amp;L.</p>}
+        {preview.adapter === "perpetual_fills" && <p>Review the currency and contract sizes before relying on calculated P&amp;L.</p>}
         {result.issues.some(({ severity }) => severity !== "info") && (
           <details className="import-review-section">
             <summary>Review warnings</summary>
@@ -386,8 +412,8 @@ function ReviewFile({ staged, remaining, onImported, onSkip }: {
 
 export default function Import() {
   const read = usePreviewImport();
+  const inspect = useReviewImport();
   const setRoute = useUi((state) => state.setRoute);
-  const client = useQueryClient();
   const [guide, setGuide] = useState(false);
   const [error, setError] = useState("");
   const [staged, setStaged] = useState<StagedFile | null>(null);
@@ -408,13 +434,29 @@ export default function Import() {
         const preview = await read.mutateAsync({
           file, delimiter: delimiter || undefined, headerRow: header === "" ? undefined : Number(header),
         });
-        setStaged({ file, preview });
+        let checked: CheckedImport | undefined;
+        if (preview.adapter && !preview.questions.some(({ blocking }) => blocking)) {
+          const options = { timezone: preview.timezone };
+          try {
+            const result = await inspect.mutateAsync({ previewId: preview.preview_id, options });
+            checked = { result, options };
+          } catch {
+            // Keep the staged file available so the user can check or adjust its settings.
+          }
+        }
+        setStaged({ preview, checked });
       } else if (completed.current.length > 0) {
         const imported = completed.current;
         useImportSession.setState({ files: imported });
         completed.current = [];
-        if (imported.length === 1 && showFileTrades(imported[0]!)) return;
-        await client.fetchQuery(dashboardQuery(useFilters.getState().toParams())).catch(() => undefined);
+        if (imported.length === 1) {
+          if (showFileTrades(imported[0]!)) return;
+          if (imported[0]!.result.activity_events > 0) {
+            useUi.getState().setSelection(null);
+            setRoute("trades");
+            return;
+          }
+        }
         setRoute("dashboard");
       }
     } catch (failure) {
@@ -424,11 +466,12 @@ export default function Import() {
     }
   }
 
+  const busy = read.isPending || inspect.isPending;
   const dropzone = useDropzone({
     accept: ACCEPT,
     multiple: true,
     noKeyboard: true,
-    disabled: read.isPending || staged !== null,
+    disabled: busy || staged !== null,
     maxSize: 200 * 1024 * 1024,
     onDrop: (accepted, rejected) => {
       if (loading.current || staged) return;
@@ -460,8 +503,8 @@ export default function Import() {
       ) : (
         <>
           <button {...dropzone.getRootProps({ className: `dropzone glass${dropzone.isDragActive ? " is-active" : ""}`, role: "button" })}
-            type="button" disabled={read.isPending} aria-describedby="import-drop-formats">
-            {read.isPending ? "Reading file…" : dropzone.isDragActive ? "Release to read the files" : "Drop files here or choose files"}
+            type="button" disabled={busy} aria-describedby="import-drop-formats">
+            {busy ? "Checking file…" : dropzone.isDragActive ? "Release to read the files" : "Choose or drop trade files"}
           </button>
           <p id="import-drop-formats" className="import-formats muted">CSV, TSV, TXT, XLSX, XLS, or JSON. Up to 200 MB per file.</p>
           <div className="row-actions">

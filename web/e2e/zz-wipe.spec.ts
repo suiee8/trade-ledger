@@ -35,7 +35,8 @@ test("wipe needs the typed phrase, then removes every trade and file", async ({ 
 
   // The rest of the app shows its empty state.
   await page.getByRole("button", { name: "Dashboard", exact: true }).click();
-  await expect(page.getByText("Import a journal to see your edge.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import trades", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open Analytics" })).toHaveCount(0);
 });
 
 test("the server refuses a wipe without the exact phrase", async ({ request }) => {

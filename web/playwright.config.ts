@@ -37,6 +37,7 @@ export default defineConfig({
       // is offered as an extra "Test model" provider; no real AI provider is ever contacted.
       env: {
         LEDGER_DATA_DIR: dataDir,
+        TRADE_LEDGER_ALLOW_SAMPLE_IMPORTS: "true",
         LEDGER_LLM_SECRET_STORE: "memory",
         LEDGER_LLM_TEST_PROVIDER_URL: "http://127.0.0.1:11435/v1",
       },

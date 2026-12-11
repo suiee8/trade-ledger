@@ -33,6 +33,7 @@ from trade_ledger.security.events import SecurityLog
 from trade_ledger.security.sandbox import run_isolated_probe
 from trade_ledger.security.scanner import scan_file
 from trade_ledger.store.db import Store
+from trade_ledger.store.demo import DEMO_HASHES
 from trade_ledger.store.raw import write_raw
 
 
@@ -118,6 +119,8 @@ class ImportService:
         options: ImportOptions | None = None,
     ) -> PreviewOut:
         options = options or ImportOptions()
+        if sha256 in DEMO_HASHES and not self.store.allow_sample_imports:
+            raise IngestError("demo_file", "Choose your own trade export to start your journal.")
         scan_status = self._quarantine_checks(path, filename, options)
         timezone = self.store.get_setting("import_timezone")
         analysis = self._analyze(path, options.model_copy(update={"timezone": timezone}))
@@ -269,6 +272,8 @@ class ImportService:
         meta: dict[str, Any] = json.loads(meta_path.read_text(encoding="utf-8"))
         filename = str(meta["filename"])
         sha256 = str(meta["sha256"])
+        if sha256 in DEMO_HASHES and not self.store.allow_sample_imports:
+            raise IngestError("demo_file", "Choose your own trade export to start your journal.")
         options = options.model_copy(
             update={"delimiter": None, "header_row": None, **meta.get("layout", {})}
         )

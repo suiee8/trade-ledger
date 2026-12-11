@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, cleanup } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import Dashboard from "./Dashboard";
+import PerformanceOverview from "./PerformanceOverview";
 
 vi.mock("../lib/echarts", () => ({
   echarts: {
@@ -80,7 +80,7 @@ afterEach(() => {
 
 afterEach(() => cleanup());
 
-describe("Dashboard", () => {
+describe("Performance overview", () => {
   it("shows the headline numbers and the low-confidence caveat from the API", async () => {
     vi.stubGlobal(
       "fetch",
@@ -89,7 +89,7 @@ describe("Dashboard", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <Dashboard />
+        <PerformanceOverview />
       </QueryClientProvider>,
     );
     await waitFor(() => expect(screen.getByLabelText("Net P&L: +$120.95")).toBeTruthy());
@@ -116,7 +116,7 @@ describe("Dashboard", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <Dashboard />
+        <PerformanceOverview />
       </QueryClientProvider>,
     );
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());

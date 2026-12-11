@@ -8,7 +8,7 @@ test("the rail and trade drawer work from the keyboard alone", async ({
 }) => {
   await importSample(request);
   await page.goto("/");
-  await expect(page.locator(".kpi-strip")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import trades", exact: true })).toBeVisible();
 
   // Reach the Trades rail button with Tab, then activate it with Enter.
   const trades = page.getByRole("button", { name: "Trades", exact: true });

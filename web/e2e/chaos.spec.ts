@@ -21,6 +21,7 @@ test.beforeEach(async ({ request }) => {
 test("killing the API shows Offline, keeps the last data on screen, and recovers", async ({ page }) => {
   const errors = trackPageErrors(page);
   await page.goto("/");
+  await page.getByRole("button", { name: "Analytics", exact: true }).click();
   await expect(page.locator(".kpi-strip")).toBeVisible();
   await expect(badge(page)).toHaveCount(0);
 
@@ -40,6 +41,7 @@ test("killing the API shows Offline, keeps the last data on screen, and recovers
 test("stalled API calls time out into Offline instead of hanging the screen", async ({ page }) => {
   const errors = trackPageErrors(page);
   await page.goto("/");
+  await page.getByRole("button", { name: "Analytics", exact: true }).click();
   await expect(page.locator(".kpi-strip")).toBeVisible();
 
   await page.route(/\/health(\/ready)?$/, async (route) => {
@@ -86,7 +88,7 @@ test("an unreachable AI model shows AI unavailable while the app stays usable", 
   });
   await page.goto("/");
   await expect(badge(page)).toContainText("AI unavailable");
-  await expect(page.locator(".kpi-strip")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import trades", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -103,6 +105,7 @@ test("a different API version shows a mismatch warning", async ({ page }) => {
 test("a dropped Coach stream reports an error and a rerun recovers", async ({ page }) => {
   const errors = trackPageErrors(page);
   await page.goto("/");
+  await page.getByRole("button", { name: "Analytics", exact: true }).click();
   await expect(page.locator(".kpi-strip")).toBeVisible();
 
   await page.route("**/api/coach/stream**", (route) => route.abort("connectionreset"));

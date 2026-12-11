@@ -1,13 +1,15 @@
 import { lazy, Suspense, useEffect } from "react";
 import { useIsFetching } from "@tanstack/react-query";
 
+import { ActivityOnly } from "./components/Availability";
 import { CoachDrawer } from "./components/coach/CoachDrawer";
 import { FilterBar } from "./components/FilterBar";
 import { FilterSlot } from "./components/FilterSheet";
 import { HealthBadge } from "./components/HealthBadge";
 import { Shell } from "./components/Shell";
 import { useImportSession } from "./lib/import-session";
-import { useFilterOptions } from "./lib/queries";
+import { useAvailability, useFilterOptions, useJournalStatus } from "./lib/queries";
+import { ROUTE_LABELS } from "./routes";
 import { useHealth } from "./lib/useHealth";
 import { useSmoothScroll } from "./lib/useSmoothScroll";
 import { useUi, applyColorBlind } from "./state/ui";
@@ -26,10 +28,25 @@ const EMPTY_OPTIONS = { accounts: [], symbols: [], setups: [], sides: [] };
 
 function ScreenFallback() {
   return (
-    <div className="dashboard" aria-busy="true" aria-label="Loading screen">
+    <div className="dashboard" role="status" aria-busy="true" aria-label="Loading screen">
       <div className="glass panel skeleton skeleton-tall" />
     </div>
   );
+}
+
+function JournalActivity() {
+  const availability = useAvailability("");
+  if (availability.isPending) return <ScreenFallback />;
+  if (availability.isError) return (
+    <section className="glass panel" role="alert">
+      <p>Could not load order activity.</p>
+      <button type="button" className="btn" onClick={() => void availability.refetch()}>Try again</button>
+    </section>
+  );
+  return <>
+    <h1 className="screen-title">Trades</h1>
+    <ActivityOnly data={availability.data} heading="Order activity" />
+  </>;
 }
 
 export function App() {
@@ -37,12 +54,17 @@ export function App() {
   const hasImportNotice = useImportSession((state) => state.files.length > 0);
   const route = useUi((state) => state.route);
   const importScope = useUi((state) => state.selection?.source === "import");
+  const journal = useJournalStatus();
+  const hasTrades = (journal.data?.trades ?? 0) > 0;
+  const hasJournal = hasTrades || (journal.data?.activity_events ?? 0) > 0;
+  const needsJournal = route === "trades" || route === "analytics" || route === "behavior" || route === "simulator";
+  const showFilters = hasTrades && needsJournal && (route !== "trades" || !importScope);
   const setRoute = useUi((state) => state.setRoute);
   const colorBlind = useUi((state) => state.colorBlind);
   const coachOpen = useUi((state) => state.coachOpen);
   const setCoachOpen = useUi((state) => state.setCoachOpen);
   const health = useHealth();
-  const options = useFilterOptions();
+  const options = useFilterOptions(showFilters);
   const fetching = useIsFetching() > 0;
   useEffect(() => {
     applyColorBlind(colorBlind);
@@ -50,7 +72,21 @@ export function App() {
 
   const screen =
     route === "dashboard" ? (
-      <DashboardScreen />
+      <DashboardScreen hasJournal={hasJournal} />
+    ) : needsJournal && journal.isPending ? (
+      <ScreenFallback />
+    ) : needsJournal && journal.isError && !journal.data ? (
+      <section className="glass panel" role="alert">
+        <h1 className="screen-title">{ROUTE_LABELS[route]}</h1>
+        <p>Could not load your journal.</p>
+        <button className="btn" type="button" onClick={() => void journal.refetch()}>Try again</button>
+      </section>
+    ) : needsJournal && !hasJournal ? (
+      <section className="glass panel journal-welcome">
+        <h1 className="screen-title">{ROUTE_LABELS[route]}</h1>
+        <p>Import your trade history to use this section.</p>
+        <button className="btn btn-primary" type="button" onClick={() => setRoute("import")}>Import trades</button>
+      </section>
     ) : route === "analytics" ? (
       <AnalyticsScreen />
     ) : route === "behavior" ? (
@@ -60,7 +96,7 @@ export function App() {
     ) : route === "settings" ? (
       <SettingsScreen />
     ) : route === "trades" ? (
-      <TradesScreen />
+      hasTrades ? <TradesScreen /> : <JournalActivity />
     ) : (
       <ImportScreen />
     );
@@ -71,19 +107,20 @@ export function App() {
         route={route}
         busy={fetching || health.state.status === "loading"}
         onNavigate={setRoute}
-        coachOpen={coachOpen}
+        coachOpen={hasTrades && coachOpen}
+        showCoach={hasTrades}
         onToggleCoach={() => setCoachOpen(!coachOpen)}
-        filters={route === "trades" && importScope ? null : (
+        filters={showFilters && (
           <FilterSlot>
             <FilterBar options={options.data ?? EMPTY_OPTIONS} />
           </FilterSlot>
         )}
         status={<HealthBadge state={health.state} onRecheck={health.refresh} />}
       >
-        {(route === "dashboard" || (route === "trades" && importScope)) && hasImportNotice && <Suspense fallback={null}><ImportNotice /></Suspense>}
+        {(route === "dashboard" || (route === "trades" && (importScope || !hasTrades))) && hasImportNotice && <Suspense fallback={null}><ImportNotice /></Suspense>}
         <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
       </Shell>
-      <CoachDrawer />
+      {hasTrades && <CoachDrawer />}
     </>
   );
 }

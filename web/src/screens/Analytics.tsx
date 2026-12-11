@@ -6,6 +6,7 @@ import { EndingHistogram, MonteCarloFan } from "../components/charts/LineBands";
 import { Panel } from "../components/Panel";
 import { ActivityOnly } from "../components/Availability";
 import { useAvailability } from "../lib/queries";
+import PerformanceOverview from "./PerformanceOverview";
 import { DISCLAIMER, ScreenError, ScreenSkeleton } from "../components/ScreenStates";
 import { fmtInt, fmtMoney, fmtNumber, fmtPercent, fmtR, WEEKDAY_LABELS } from "../lib/format";
 import {
@@ -632,9 +633,10 @@ export default function Analytics() {
       <header>
         <h1 className="screen-title">Analytics</h1>
         <p className="lede">
-          {fmtInt(data.points.n)} trades. Every figure here comes from the same trades as the dashboard.
+          {fmtInt(data.points.n)} trades in the current selection.
         </p>
       </header>
+      <PerformanceOverview />
       <div className="bento">
         <SegmentExplorer params={params} />
         <Constellation points={data.points} />

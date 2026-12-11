@@ -7,6 +7,8 @@ import { fmtInt } from "../lib/format";
 import { useDeleteKey, useLlmStatus, useSaveKey, useSaveLlm, useTestLlm } from "../lib/llm";
 import {
   useDeleteTemplate,
+  useDemoImports,
+  useRemoveDemoImports,
   useRenameTemplate,
   useSaveSettings,
   useSettings,
@@ -496,6 +498,53 @@ function ExportAll({ settings }: { settings: SettingsData }) {
   );
 }
 
+function RemoveDemoTrades() {
+  const demos = useDemoImports();
+  const remove = useRemoveDemoImports();
+  const setSelection = useUi((state) => state.setSelection);
+  const [typed, setTyped] = useState("");
+  const records = demos.data ?? [];
+  const phrase = "remove demo trades";
+  return (
+    <Panel className="span-12" title="Remove demo trades">
+      {demos.isPending && <p role="status">Checking for bundled demo imports…</p>}
+      {demos.isError && <p role="alert">Could not check for demo imports. <button type="button" className="btn" onClick={() => void demos.refetch()}>Try again</button></p>}
+      {demos.isSuccess && records.length === 0 && <p>No verified demo imports found.</p>}
+      {records.length > 0 && (
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          if (typed !== phrase || remove.isPending) return;
+          remove.mutate({ confirm: typed, import_ids: records.map(({ id }) => id) }, {
+            onSuccess: () => {
+              setTyped("");
+              setSelection(null);
+            },
+          });
+        }}>
+          <ul>{records.map(({ id, filename, trades, activity_events }) =>
+            <li key={id}>{filename} · {fmtInt(trades)} trades · {fmtInt(activity_events)} events</li>,
+          )}</ul>
+          <p>This permanently removes the listed imports from the active journal. Trade Ledger saves a local database snapshot first.</p>
+          <div className="control-row">
+            <label className="field">
+              <span>Type <code>{phrase}</code> to confirm</span>
+              <input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" />
+            </label>
+            <button className="btn btn-danger" type="submit" disabled={typed !== phrase || remove.isPending}>
+              Remove demo trades
+            </button>
+          </div>
+        </form>
+      )}
+      {remove.isSuccess && <p role="status">
+        Removed {fmtInt(remove.data.imports)} demo imports and {fmtInt(remove.data.trades)} trades.
+        {remove.data.files_pending > 0 && <> {fmtInt(remove.data.files_pending)} local files could not be removed.</>}
+      </p>}
+      {remove.isError && <p role="alert">{remove.error.message}</p>}
+    </Panel>
+  );
+}
+
 function Wipe({ settings }: { settings: SettingsData }) {
   const wipe = useWipe();
   const resetFilters = useFilters((state) => state.reset);
@@ -581,6 +630,7 @@ export default function Settings() {
         <LanguageModel settings={settings} />
         <ExportAll settings={settings} />
         <Templates />
+        <RemoveDemoTrades />
         <Wipe settings={settings} />
       </div>
       <p className="footer">{DISCLAIMER}</p>

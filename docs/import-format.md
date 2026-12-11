@@ -4,7 +4,9 @@
 
 For another CSV layout, upload the file, choose what each row represents, and
 map its columns to Trade Ledger fields. Use **CSV layout options** before choosing
-a file if you need to set the separator or header record manually. A header
+a file if you need to set the separator or header record manually. Recognized broker
+exports are checked when you upload them. Open **Import settings** to adjust the
+detected row type, mapping, or defaults before saving. A header
 record of 0 treats every record as data. **Check import** shows the proposed
 trades, unmatched positions, and rejected rows before you save anything.
 

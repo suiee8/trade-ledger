@@ -1,4 +1,8 @@
+import os
+
 from fastapi.testclient import TestClient
+
+os.environ["TRADE_LEDGER_ALLOW_SAMPLE_IMPORTS"] = "true"
 
 # The API requires `X-Ledger-Client` on writes, as the web app sends. Patched at import time
 # so module-scoped fixtures that build clients get it too.

@@ -7,13 +7,12 @@ import io
 from datetime import date
 from typing import Annotated, Any, Literal
 
-import orjson
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from trade_ledger.csvsafe import neutralize_cell, neutralize_csv
 from trade_ledger.metrics.data import Filters
-from trade_ledger.metrics.engine import AnalysisEngine, Params
+from trade_ledger.metrics.engine import AnalysisEngine, Params, encode_metrics
 from trade_ledger.metrics.segments import DIMENSIONS
 from trade_ledger.metrics.simulator import Rules
 from trade_ledger.workspace.selection import SelectionStore
@@ -254,7 +253,7 @@ def explore(
     """Per-trade points (columnar), MAE/MFE, streaks, and fee drag for the Analytics screen."""
     filters = _query_filters(date_from, date_to, account, symbol, setup, side, tag)
     payload = _engine(request).explore(filters)
-    raw = orjson.dumps(payload, option=orjson.OPT_SERIALIZE_NUMPY)
+    raw = encode_metrics(payload)
     return Response(raw, media_type="application/json")
 
 
