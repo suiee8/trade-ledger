@@ -30,7 +30,7 @@ export default function Dashboard({ hasJournal }: { hasJournal: boolean }) {
         <ol>
           <li>Download a Trade History CSV from your exchange or broker.</li>
           <li>Upload the file and review the detected columns and record counts.</li>
-          <li>Confirm the import to open your trades and start exploring.</li>
+          <li>Confirm the import to open Analytics and review your results.</li>
         </ol>
       </section>
       <section aria-labelledby="journal-sections">

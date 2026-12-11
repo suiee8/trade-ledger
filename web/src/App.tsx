@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { useIsFetching } from "@tanstack/react-query";
 
 import { ActivityOnly } from "./components/Availability";
@@ -67,6 +67,9 @@ export function App() {
   const health = useHealth();
   const options = useFilterOptions(showFilters);
   const fetching = useIsFetching() > 0;
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [route]);
   useEffect(() => {
     applyColorBlind(colorBlind);
   }, [colorBlind]);

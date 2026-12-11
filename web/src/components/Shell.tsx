@@ -130,7 +130,7 @@ export function Shell({
           </button>
         ))}
       </nav>
-      <main className="main" id="content">
+      <main className="main" id="content" tabIndex={-1}>
         {shaderReady && (
           <div className="shell-ambient" aria-hidden="true">
             <Suspense fallback={<div className="aurora-layer" />}>

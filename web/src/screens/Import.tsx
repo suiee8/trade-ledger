@@ -148,12 +148,15 @@ export function ImportNotice() {
   const activity = files.reduce((total, file) => total + file.result.activity_events, 0);
   const succeeded = imported > 0 || activity > 0;
   const alreadyPresent = files.reduce((total, file) => total + file.result.already_present, 0);
+  const canViewTrades = succeeded || alreadyPresent > 0;
+  const singleFile = files.length === 1 ? files[0] : undefined;
   const rejected = files.reduce((total, file) => total + file.result.rejected, 0);
-  const filename = files.length === 1 ? files[0]!.result.filename : `${files.length} files`;
+  const filename = singleFile?.result.filename ?? `${files.length} files`;
   const needsPrices = files.some(({ preview }) => !preview.capabilities.has_price && !preview.capabilities.has_pnl);
   return (
     <>
       <div className={`import-status glass${succeeded ? " import-status-success" : ""}`}>
+        {succeeded && <span className="import-status-mark" aria-hidden="true">✓</span>}
         <p role="status">
           {succeeded && <strong>Import successful. </strong>}
           {imported > 0
@@ -165,8 +168,15 @@ export function ImportNotice() {
           {rejected > 0 && <> {rejected.toLocaleString()} rejected {rejected === 1 ? "row" : "rows"}.</>}
           {needsPrices && <> Profit numbers need prices or P&L. <a href={IMPORT_TEMPLATE} download>Download template</a>.</>}
         </p>
-        {succeeded && route !== "analytics" && (
+        {canViewTrades && route !== "analytics" && (
           <button type="button" className="btn btn-quiet" onClick={() => setRoute("analytics")}>View analytics</button>
+        )}
+        {canViewTrades && route !== "trades" && (
+          <button type="button" className="btn btn-quiet" onClick={() => {
+            if (singleFile && showFileTrades(singleFile)) return;
+            useUi.getState().setSelection(null);
+            setRoute("trades");
+          }}>{singleFile?.result.selection_id ? "View imported trades" : "Open Trades"}</button>
         )}
         <button type="button" className="btn btn-quiet" onClick={() => setDetails(true)}>Details</button>
         <button type="button" className="btn btn-quiet" onClick={() => useImportSession.setState({ files: [] })}>Dismiss</button>
@@ -466,12 +476,12 @@ export default function Import() {
         const hasTrades = imported.some(({ result }) => result.accepted > 0);
         const hasActivity = imported.some(({ result }) => result.activity_events > 0);
         const ui = useUi.getState();
-        if (hasTrades) void client.prefetchQuery(dashboardQuery(useFilters.getState().toParams()));
-        if (hasTrades && ui.coachOpen) ui.requestCoachRun();
-        if (imported.length === 1 && showFileTrades(imported[0]!)) return;
         if (hasTrades || hasActivity) {
           ui.setSelection(null);
-          setRoute("trades");
+          useFilters.getState().reset();
+          if (hasTrades) void client.prefetchQuery(dashboardQuery(""));
+          if (hasTrades && ui.coachOpen) ui.requestCoachRun();
+          setRoute("analytics");
           return;
         }
         setRoute("dashboard");

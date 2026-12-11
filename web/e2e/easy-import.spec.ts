@@ -30,6 +30,8 @@ test("the intro guides an empty journal from Import to personal analytics", asyn
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Trade Ledger", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Skip to content" }).press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
   await expect(page.locator(".kpi-strip")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Coach", exact: true })).toHaveCount(0);
   const rail = page.getByRole("navigation", { name: "Primary" });
@@ -49,12 +51,17 @@ test("the intro guides an empty journal from Import to personal analytics", asyn
   const analysis = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/dashboard" && response.ok());
   await checkAndImport(page);
   const notice = page.locator(".import-status-success");
+  await expect(notice).toBeInViewport();
+  await expect(notice.locator(".import-status-mark")).toHaveCSS("background-color", "rgb(61, 220, 151)");
   await expect(notice.getByRole("status")).toContainText("Import successful.");
   await expect(notice.getByText("Import successful.", { exact: true })).toHaveCSS("color", "rgb(61, 220, 151)");
+  await expect(rail.getByRole("button", { name: "Analytics", exact: true })).toHaveAttribute("aria-current", "page");
+  await analysis;
+  await expect(page.getByRole("region", { name: "Headline numbers" }).getByText("Net P&L", { exact: true })).toBeVisible();
+  await notice.getByRole("button", { name: "View imported trades" }).click();
   await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");
   await expect(page.locator(".selection-note")).toContainText("my-orders.csv");
   await expect(page.getByRole("complementary", { name: "Coach" })).toHaveCount(0);
-  await analysis;
   await notice.getByRole("button", { name: "View analytics" }).click();
   await expect(page.getByRole("region", { name: "Headline numbers" }).getByText("Net P&L", { exact: true })).toBeVisible();
   await notice.getByRole("button", { name: "Dismiss" }).click();
@@ -77,13 +84,16 @@ test("the keyboard file picker reviews the template before saving", async ({ pag
   await checkAndImport(page);
   const notice = page.locator(".import-status");
   await expect(notice).toContainText("trade-ledger-template.csv");
-  await expect(page.getByRole("heading", { name: "Trades", exact: true })).toBeVisible();
-  await expect(page.locator(".selection-note")).toContainText("Showing trades from trade-ledger-template.csv.");
+  await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
   await notice.getByRole("button", { name: "Details" }).click();
   const details = page.getByRole("dialog", { name: "Import details" });
   await expect(details).toContainText("0 rejected rows");
   await page.keyboard.press("Escape");
   await expect(details).toHaveCount(0);
+  await notice.getByRole("button", { name: "Details" }).click();
+  await details.getByRole("button", { name: "View file trades" }).click();
+  await expect(page.getByRole("heading", { name: "Trades", exact: true })).toBeVisible();
+  await expect(page.locator(".selection-note")).toContainText("Showing trades from trade-ledger-template.csv.");
   await expect(page.locator("html")).not.toHaveAttribute("data-import-csp-violation");
 });
 
@@ -118,6 +128,7 @@ test("perpetual fills can be reviewed with their detected or edited mapping", as
   await expect(page.getByRole("button", { name: "Import records", exact: true })).toHaveCount(0);
   await checkAndImport(page);
   await expect(page.locator(".import-status")).toContainText("Imported 1 trade from export-trades.csv.");
+  await page.getByRole("button", { name: "View imported trades" }).click();
   await expect(page.locator(".selection-note")).toContainText("Showing trades from export-trades.csv.");
   await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");
 
@@ -126,6 +137,7 @@ test("perpetual fills can be reviewed with their detected or edited mapping", as
   await page.getByRole("button", { name: "Import records", exact: true }).click();
   await expect(page.locator(".import-status")).toContainText("1 already in the journal.");
   await expect(page.locator(".import-status-success")).toHaveCount(0);
+  await page.getByRole("button", { name: "View imported trades" }).click();
   await expect(page.locator(".selection-note")).toContainText("Showing trades from export-trades.csv.");
   await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");
 });
@@ -167,6 +179,8 @@ test("reviews every file in a batch before saving it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "second.csv" })).toBeVisible();
   await checkAndImport(page);
   await expect(page.locator(".import-status")).toContainText("Imported 2 trades from 2 files.");
+  await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Open Trades" }).click();
   await expect(page.getByRole("table", { name: "Trades" })).toBeVisible();
 });
 
