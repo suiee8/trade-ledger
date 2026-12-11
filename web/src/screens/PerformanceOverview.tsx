@@ -31,7 +31,7 @@ const HIDDEN_CAVEATS = [
 
 function DashboardSkeleton() {
   return (
-    <div className="dashboard" aria-busy="true" aria-label="Loading performance overview">
+    <div className="dashboard" role="status" aria-busy="true" aria-label="Loading performance overview">
       <div className="kpi-strip">
         {Array.from({ length: 5 }, (_, index) => (
           <div key={index} className="glass kpi skeleton" />

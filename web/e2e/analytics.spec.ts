@@ -32,17 +32,21 @@ test.describe("Analytics", () => {
 
     // Segment explorer: pick a dimension and a measure, and the table follows.
     const explorer = page.getByRole("region", { name: "Segment explorer" });
-    await explorer.getByLabel("Group trades by").selectOption("setup");
+    await explorer.getByLabel("Group trades by").selectOption("side");
     await explorer.getByLabel("Measure").selectOption("win_rate");
-    await expect(explorer.getByRole("columnheader", { name: "Setup" })).toBeVisible();
+    await expect(explorer.getByRole("columnheader", { name: "Side" })).toBeVisible();
     await expect(explorer.locator("tbody tr").first()).toBeVisible();
     await expect(explorer.locator("canvas")).toBeVisible();
 
+    await page.locator(".chart-scatter").first().scrollIntoViewIfNeeded();
     await expect(page.locator(".chart-scatter canvas").first()).toBeVisible();
     const streaks = page.getByRole("region", { name: "Streaks", exact: true });
     await expect(streaks.getByText("Longest winning run")).toBeVisible();
 
     const fan = page.getByRole("region", { name: "Monte Carlo fan" });
+    const fanCharts = fan.locator(".chart");
+    await expect(fanCharts).toHaveCount(2);
+    for (const chart of await fanCharts.all()) await chart.scrollIntoViewIfNeeded();
     await expect(fan.locator("canvas")).toHaveCount(2);
     await expect(fan.getByText("Finish in profit", { exact: true })).toBeVisible();
     await expect(fan.getByText("Typical worst drawdown", { exact: true })).toBeVisible();
@@ -55,8 +59,8 @@ test.describe("Analytics", () => {
     await importSample(request);
     await openScreen(page, "Analytics", "Analytics");
     const chart = page.locator(".chart-scatter").first();
-    await expect(chart.locator("canvas")).toBeVisible();
     await chart.scrollIntoViewIfNeeded(); // the mouse works in viewport coordinates
+    await expect(chart.locator("canvas")).toBeVisible();
     await page.waitForTimeout(1200); // let the entrance animation finish before dragging
     const box = await chart.boundingBox();
     if (!box) throw new Error("The constellation has no size.");
@@ -108,6 +112,7 @@ test.describe("Behavior", () => {
     for (const title of ["Revenge timeline", "Tilt timeline", "Overtrading timeline"]) {
       const panel = page.getByRole("region", { name: title });
       await expect(panel).toBeVisible();
+      await panel.locator(".chart").scrollIntoViewIfNeeded();
       await expect(panel.locator("canvas")).toBeVisible();
     }
     const postLoss = page.getByRole("region", { name: "Performance after a loss" });
@@ -151,6 +156,7 @@ test.describe("Simulator", () => {
     await expect(page.getByText("Working out the interval")).toBeVisible();
     await expect(page.getByText(/with a 95% interval of/)).toBeVisible();
     await expect(page.getByText(/The interval (includes|excludes) zero/)).toBeVisible();
+    await page.locator(".chart-fan").scrollIntoViewIfNeeded();
     await expect(page.locator(".chart-fan canvas")).toBeVisible();
     await expect(page.getByLabel("Overfitting warning")).toContainText("High risk of overfitting");
 

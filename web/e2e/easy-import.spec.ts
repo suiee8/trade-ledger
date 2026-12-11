@@ -46,9 +46,19 @@ test("the intro guides an empty journal from Import to personal analytics", asyn
     buffer: Buffer.from("trade_id,symbol,side,entry_time,exit_time,qty,net_pnl\n"
       + "intro-check,PERSONAL,long,2026-01-06T10:00:00Z,2026-01-06T11:00:00Z,1,18\n"),
   });
+  const analysis = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/dashboard" && response.ok());
   await checkAndImport(page);
+  const notice = page.locator(".import-status-success");
+  await expect(notice.getByRole("status")).toContainText("Import successful.");
+  await expect(notice.getByText("Import successful.", { exact: true })).toHaveCSS("color", "rgb(61, 220, 151)");
   await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");
   await expect(page.locator(".selection-note")).toContainText("my-orders.csv");
+  await expect(page.getByRole("complementary", { name: "Coach" })).toHaveCount(0);
+  await analysis;
+  await notice.getByRole("button", { name: "View analytics" }).click();
+  await expect(page.getByRole("region", { name: "Headline numbers" }).getByText("Net P&L", { exact: true })).toBeVisible();
+  await notice.getByRole("button", { name: "Dismiss" }).click();
+  await expect(notice).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Trade Ledger", exact: true })).toBeVisible();
   await expect(page.locator(".kpi-strip")).toHaveCount(0);
@@ -115,6 +125,7 @@ test("perpetual fills can be reviewed with their detected or edited mapping", as
   await page.getByLabel("Trade file", { exact: true }).setInputFiles(futuresFile);
   await page.getByRole("button", { name: "Import records", exact: true }).click();
   await expect(page.locator(".import-status")).toContainText("1 already in the journal.");
+  await expect(page.locator(".import-status-success")).toHaveCount(0);
   await expect(page.locator(".selection-note")).toContainText("Showing trades from export-trades.csv.");
   await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");
 });
@@ -156,6 +167,7 @@ test("reviews every file in a batch before saving it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "second.csv" })).toBeVisible();
   await checkAndImport(page);
   await expect(page.locator(".import-status")).toContainText("Imported 2 trades from 2 files.");
+  await expect(page.getByRole("table", { name: "Trades" })).toBeVisible();
 });
 
 test("unsupported files and invalid rows give actionable feedback", async ({ page }) => {

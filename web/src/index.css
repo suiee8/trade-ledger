@@ -3794,6 +3794,15 @@ textarea:hover {
   overflow-wrap: anywhere;
 }
 
+.import-status-success {
+  border-color: color-mix(in srgb, var(--palette-profit) 55%, var(--palette-border));
+  background: color-mix(in srgb, var(--palette-profit) 14%, var(--palette-surface1));
+}
+
+.import-status-success strong {
+  color: var(--palette-profit);
+}
+
 .easy-import-dialog {
   width: min(42rem, calc(100% - 2 * var(--space-4)));
   max-height: calc(100% - 2 * var(--space-4));

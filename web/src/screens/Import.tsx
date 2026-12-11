@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useDropzone } from "react-dropzone";
 
 import { ApiError } from "../lib/api";
 import { IMPORT_COLUMNS, IMPORT_TEMPLATE } from "../lib/import-format";
 import { useImportSession, type ImportedFile } from "../lib/import-session";
-import { useCommitImport, usePreviewImport, useReviewImport } from "../lib/queries";
+import { dashboardQuery, useCommitImport, usePreviewImport, useReviewImport } from "../lib/queries";
 import type { ImportReview, Preview } from "../lib/schemas";
+import { useFilters } from "../state/filters";
 import { useUi } from "../state/ui";
 
 const ACCEPT = {
@@ -138,23 +140,34 @@ function ImportReceipt({ entry, onSelect }: { entry: ImportedFile; onSelect: () 
 
 export function ImportNotice() {
   const files = useImportSession((state) => state.files);
+  const route = useUi((state) => state.route);
+  const setRoute = useUi((state) => state.setRoute);
   const [details, setDetails] = useState(false);
   if (files.length === 0) return null;
   const imported = files.reduce((total, file) => total + file.result.inserted, 0);
+  const activity = files.reduce((total, file) => total + file.result.activity_events, 0);
+  const succeeded = imported > 0 || activity > 0;
   const alreadyPresent = files.reduce((total, file) => total + file.result.already_present, 0);
   const rejected = files.reduce((total, file) => total + file.result.rejected, 0);
   const filename = files.length === 1 ? files[0]!.result.filename : `${files.length} files`;
   const needsPrices = files.some(({ preview }) => !preview.capabilities.has_price && !preview.capabilities.has_pnl);
   return (
     <>
-      <div className="import-status glass">
+      <div className={`import-status glass${succeeded ? " import-status-success" : ""}`}>
         <p role="status">
-          {imported === 0 && alreadyPresent > 0
-            ? `No new trades from ${filename}. ${alreadyPresent.toLocaleString()} already in the journal.`
-            : `Imported ${imported.toLocaleString()} ${imported === 1 ? "trade" : "trades"} from ${filename}.`}
+          {succeeded && <strong>Import successful. </strong>}
+          {imported > 0
+            ? `Imported ${imported.toLocaleString()} ${imported === 1 ? "trade" : "trades"} from ${filename}.`
+            : activity > 0
+              ? `Imported ${activity.toLocaleString()} order ${activity === 1 ? "event" : "events"} from ${filename}.`
+              : `No new trades from ${filename}.`}
+          {alreadyPresent > 0 && <> {alreadyPresent.toLocaleString()} already in the journal.</>}
           {rejected > 0 && <> {rejected.toLocaleString()} rejected {rejected === 1 ? "row" : "rows"}.</>}
           {needsPrices && <> Profit numbers need prices or P&L. <a href={IMPORT_TEMPLATE} download>Download template</a>.</>}
         </p>
+        {succeeded && route !== "analytics" && (
+          <button type="button" className="btn btn-quiet" onClick={() => setRoute("analytics")}>View analytics</button>
+        )}
         <button type="button" className="btn btn-quiet" onClick={() => setDetails(true)}>Details</button>
         <button type="button" className="btn btn-quiet" onClick={() => useImportSession.setState({ files: [] })}>Dismiss</button>
       </div>
@@ -411,6 +424,7 @@ function ReviewFile({ staged, remaining, onImported, onSkip }: {
 }
 
 export default function Import() {
+  const client = useQueryClient();
   const read = usePreviewImport();
   const inspect = useReviewImport();
   const setRoute = useUi((state) => state.setRoute);
@@ -449,13 +463,16 @@ export default function Import() {
         const imported = completed.current;
         useImportSession.setState({ files: imported });
         completed.current = [];
-        if (imported.length === 1) {
-          if (showFileTrades(imported[0]!)) return;
-          if (imported[0]!.result.activity_events > 0) {
-            useUi.getState().setSelection(null);
-            setRoute("trades");
-            return;
-          }
+        const hasTrades = imported.some(({ result }) => result.accepted > 0);
+        const hasActivity = imported.some(({ result }) => result.activity_events > 0);
+        const ui = useUi.getState();
+        if (hasTrades) void client.prefetchQuery(dashboardQuery(useFilters.getState().toParams()));
+        if (hasTrades && ui.coachOpen) ui.requestCoachRun();
+        if (imported.length === 1 && showFileTrades(imported[0]!)) return;
+        if (hasTrades || hasActivity) {
+          ui.setSelection(null);
+          setRoute("trades");
+          return;
         }
         setRoute("dashboard");
       }

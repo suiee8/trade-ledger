@@ -623,26 +623,23 @@ export default function Analytics() {
       />
     );
   }
-  if (query.isPending || data === undefined) return <ScreenSkeleton label="Loading analytics" />;
   if (availability.data && !availability.data.available) {
     return <ActivityOnly data={availability.data} />;
   }
-  if (data.points.n === 0) return <AnalyticsEmpty />;
+  if (data?.points.n === 0) return <AnalyticsEmpty />;
   return (
     <div className="dashboard analytics-layout">
       <header>
         <h1 className="screen-title">Analytics</h1>
-        <p className="lede">
-          {fmtInt(data.points.n)} trades in the current selection.
-        </p>
+        {data && <p className="lede">{fmtInt(data.points.n)} trades in the current selection.</p>}
       </header>
       <PerformanceOverview />
-      <div className="bento">
+      {data ? <div className="bento">
         <SegmentExplorer params={params} />
         <Constellation points={data.points} />
         <Streaks data={data.streaks} />
         <FanPanel params={params} />
-      </div>
+      </div> : <ScreenSkeleton label="Loading trade explorer" />}
       <p className="footer">{DISCLAIMER}</p>
     </div>
   );

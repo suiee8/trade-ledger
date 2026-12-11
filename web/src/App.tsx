@@ -1,8 +1,7 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useIsFetching } from "@tanstack/react-query";
 
 import { ActivityOnly } from "./components/Availability";
-import { CoachDrawer } from "./components/coach/CoachDrawer";
 import { FilterBar } from "./components/FilterBar";
 import { FilterSlot } from "./components/FilterSheet";
 import { HealthBadge } from "./components/HealthBadge";
@@ -23,6 +22,7 @@ const TradesScreen = lazy(() => import("./screens/Trades"));
 const ImportScreen = lazy(() => import("./screens/Import"));
 
 const ImportNotice = lazy(() => import("./screens/Import").then((module) => ({ default: module.ImportNotice })));
+const CoachDrawer = lazy(() => import("./components/coach/CoachDrawer").then((module) => ({ default: module.CoachDrawer })));
 
 const EMPTY_OPTIONS = { accounts: [], symbols: [], setups: [], sides: [] };
 
@@ -62,6 +62,7 @@ export function App() {
   const setRoute = useUi((state) => state.setRoute);
   const colorBlind = useUi((state) => state.colorBlind);
   const coachOpen = useUi((state) => state.coachOpen);
+  const [coachVisited, setCoachVisited] = useState(false);
   const setCoachOpen = useUi((state) => state.setCoachOpen);
   const health = useHealth();
   const options = useFilterOptions(showFilters);
@@ -109,7 +110,10 @@ export function App() {
         onNavigate={setRoute}
         coachOpen={hasTrades && coachOpen}
         showCoach={hasTrades}
-        onToggleCoach={() => setCoachOpen(!coachOpen)}
+        onToggleCoach={() => {
+          setCoachVisited(true);
+          setCoachOpen(!coachOpen);
+        }}
         filters={showFilters && (
           <FilterSlot>
             <FilterBar options={options.data ?? EMPTY_OPTIONS} />
@@ -117,10 +121,12 @@ export function App() {
         )}
         status={<HealthBadge state={health.state} onRecheck={health.refresh} />}
       >
-        {(route === "dashboard" || (route === "trades" && (importScope || !hasTrades))) && hasImportNotice && <Suspense fallback={null}><ImportNotice /></Suspense>}
+        {(route === "dashboard" || route === "trades" || route === "analytics") && hasImportNotice && (
+          <Suspense fallback={null}><ImportNotice /></Suspense>
+        )}
         <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
       </Shell>
-      {hasTrades && <CoachDrawer />}
+      {hasTrades && (coachVisited || coachOpen) && <Suspense fallback={null}><CoachDrawer /></Suspense>}
     </>
   );
 }

@@ -82,7 +82,11 @@ export function Shell({
   const [shaderReady, setShaderReady] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setShaderReady(true), 0);
+    if (typeof window.requestIdleCallback === "function") {
+      const idle = window.requestIdleCallback(() => setShaderReady(true), { timeout: 800 });
+      return () => window.cancelIdleCallback(idle);
+    }
+    const timer = window.setTimeout(() => setShaderReady(true), 120);
     return () => window.clearTimeout(timer);
   }, []);
 
