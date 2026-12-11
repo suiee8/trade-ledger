@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { Panel } from "../components/Panel";
 import { DISCLAIMER, ScreenError, ScreenSkeleton } from "../components/ScreenStates";
-import { apiBase } from "../lib/api";
+import { journalUrl } from "../lib/api";
 import { fmtInt } from "../lib/format";
 import { useDeleteKey, useLlmStatus, useSaveKey, useSaveLlm, useTestLlm } from "../lib/llm";
 import {
@@ -491,7 +491,7 @@ function ExportAll({ settings }: { settings: SettingsData }) {
         {fmtInt(settings.data.trades)} trades, {fmtInt(settings.data.imports)} imports,{" "}
         {fmtInt(settings.data.templates)} templates.
       </p>
-      <a className="btn btn-primary" href={`${apiBase()}/api/export`} download>
+      <a className="btn btn-primary" href={journalUrl("/api/export")} download>
         Download everything
       </a>
     </Panel>
@@ -622,7 +622,7 @@ export default function Settings() {
     <div className="dashboard">
       <header>
         <h1 className="screen-title">Settings</h1>
-        <p className="lede">Everything here is stored on this computer.</p>
+        <p className="lede">Export anything you want to keep before closing this journal.</p>
       </header>
       <div className="bento">
         <Privacy settings={settings} />

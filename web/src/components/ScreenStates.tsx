@@ -44,7 +44,7 @@ export function ScreenError({
 
 export function ScreenSkeleton({ label }: { label: string }) {
   return (
-    <div className="dashboard" aria-busy="true" aria-label={label}>
+    <div className="dashboard" role="status" aria-busy="true" aria-label={label}>
       <div className="bento">
         <div className="glass panel span-12 skeleton skeleton-tall" />
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { echarts } from "./echarts";
 import type { EChartsOption } from "echarts";
+import type { echarts } from "./echarts";
 
 /**
  * Creates one ECharts instance per element, updates it when the option changes, resizes it with
@@ -11,20 +11,41 @@ export function useChart(option: EChartsOption, onChart?: (chart: echarts.EChart
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const onChartRef = useRef(onChart);
+  const optionRef = useRef(option);
   onChartRef.current = onChart;
+  optionRef.current = option;
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const chart = echarts.init(element, undefined, { renderer: "canvas" });
-    chartRef.current = chart;
-    onChartRef.current?.(chart);
-    const observer = new ResizeObserver(() => chart.resize());
-    observer.observe(element);
+    let disposed = false;
+    let resize: ResizeObserver | undefined;
+    async function mountChart(target: HTMLDivElement) {
+      const { echarts } = await import("./echarts");
+      if (disposed) return;
+      const chart = echarts.init(target, undefined, { renderer: "canvas" });
+      chartRef.current = chart;
+      chart.setOption(optionRef.current, { notMerge: true });
+      onChartRef.current?.(chart);
+      resize = new ResizeObserver(() => chart.resize());
+      resize.observe(target);
+    }
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      visibility.disconnect();
+      void mountChart(element).catch(() => {
+        if (!disposed) element.textContent = "Chart could not load.";
+      });
+    }, { rootMargin: "240px" });
+    visibility.observe(element);
     return () => {
-      observer.disconnect();
-      onChartRef.current?.(null);
-      chart.dispose();
+      disposed = true;
+      visibility.disconnect();
+      resize?.disconnect();
+      if (chartRef.current) {
+        onChartRef.current?.(null);
+        chartRef.current.dispose();
+      }
       chartRef.current = null;
     };
   }, []);

@@ -3794,6 +3794,27 @@ textarea:hover {
   overflow-wrap: anywhere;
 }
 
+.import-status-success {
+  border-color: color-mix(in srgb, var(--palette-profit) 55%, var(--palette-border));
+  background: color-mix(in srgb, var(--palette-profit) 14%, var(--palette-surface1));
+}
+
+.import-status-success strong {
+  color: var(--palette-profit);
+}
+
+.import-status-mark {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--palette-profit);
+  color: var(--palette-background);
+  font-weight: 700;
+}
+
 .easy-import-dialog {
   width: min(42rem, calc(100% - 2 * var(--space-4)));
   max-height: calc(100% - 2 * var(--space-4));

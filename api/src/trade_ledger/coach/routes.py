@@ -45,17 +45,17 @@ class ToolBody(BaseModel):
 
 
 def _coach(request: Request) -> CoachService:
-    service: CoachService = request.app.state.coach
+    service: CoachService = request.state.journal.coach
     return service
 
 
 def _tools(request: Request) -> ToolBox:
-    box: ToolBox = request.app.state.tools
+    box: ToolBox = request.state.journal.tools
     return box
 
 
 def _store(request: Request) -> Store:
-    store: Store = request.app.state.store
+    store: Store = request.state.journal.store
     return store
 
 
@@ -76,7 +76,7 @@ def select_finding_trades(request: Request, body: FindingSelectionBody) -> dict[
         raise HTTPException(
             status_code=404, detail="That finding is not in this data. Run the report again."
         )
-    selections: SelectionStore = request.app.state.selections
+    selections: SelectionStore = request.state.journal.selections
     selection = selections.add(keys)
     return {"selection_id": selection.selection_id, "count": len(keys)}
 

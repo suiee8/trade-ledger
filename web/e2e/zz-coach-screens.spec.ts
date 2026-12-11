@@ -47,7 +47,10 @@ async function setFilters(page: Page, change: () => Promise<void>) {
 
 async function openCoach(page: Page, change?: () => Promise<void>) {
   await page.goto("/");
-  if (change) await setFilters(page, change);
+  if (change) {
+    await page.getByRole("button", { name: "Analytics", exact: true }).click();
+    await setFilters(page, change);
+  }
   await page.getByRole("button", { name: "Coach", exact: true }).click();
   await expect(coach(page)).toBeVisible();
 }

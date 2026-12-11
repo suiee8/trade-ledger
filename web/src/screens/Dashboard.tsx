@@ -23,14 +23,14 @@ export default function Dashboard({ hasJournal }: { hasJournal: boolean }) {
             <button type="button" className="btn" onClick={() => setRoute("analytics")}>Open Analytics</button>
           </>}
         </div>
-        <p className="muted">Your journal is stored on this computer. Coach can use an AI provider when you configure and authorize one.</p>
+        <p className="muted">The site starts fresh each time you open or reload it. Export your journal in Settings to keep a copy.</p>
       </header>
       <section aria-labelledby="journal-steps" className="glass panel journal-start">
         <h2 id="journal-steps" className="panel-title">Get started</h2>
         <ol>
           <li>Download a Trade History CSV from your exchange or broker.</li>
           <li>Upload the file and review the detected columns and record counts.</li>
-          <li>Confirm the import to open your trades and start exploring.</li>
+          <li>Confirm the import to open Analytics and review your results.</li>
         </ol>
       </section>
       <section aria-labelledby="journal-sections">

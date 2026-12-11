@@ -8,7 +8,6 @@ import {
 import { useEffect } from "react";
 import { z } from "zod";
 
-import { useUi } from "../state/ui";
 import { apiFetch, jsonBody, requestJson } from "./api";
 import {
   CommitSchema,
@@ -202,8 +201,8 @@ export function useCommitImport() {
       requestJson(
         `/api/imports/${previewId}/commit`, CommitSchema, jsonBody(options), { timeoutMs: 120_000 },
       ),
-    onSuccess: (_result, { options }) => {
-      void client.invalidateQueries({ queryKey: ["journal-status"] });
+    onSuccess: () => {
+      const journal = client.invalidateQueries({ queryKey: ["journal-status"] });
       void client.invalidateQueries({ queryKey: ["dashboard"] });
       void client.invalidateQueries({ queryKey: ["trades-page"] });
       void client.invalidateQueries({ queryKey: ["filter-options"] });
@@ -214,8 +213,8 @@ export function useCommitImport() {
       void client.invalidateQueries({ queryKey: ["behavior-report"] });
       void client.invalidateQueries({ queryKey: ["timeline"] });
       void client.invalidateQueries({ queryKey: ["simulate"] });
-      const ui = useUi.getState();
-      if (!options.easy_import || ui.coachOpen) ui.requestCoachRun();
+      void client.invalidateQueries({ queryKey: ["settings"] });
+      return journal;
     },
   });
 }

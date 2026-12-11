@@ -36,6 +36,7 @@ for (const width of WIDTHS) {
       await expect(page.getByRole("button", { name: "Import trades", exact: true })).toBeVisible();
       await page.screenshot({ path: `${OUT}/dashboard-${width}.png`, fullPage: true });
       await page.getByRole("button", { name: "Open Analytics" }).click();
+      await page.locator('.chart-equity[role="img"]').scrollIntoViewIfNeeded();
       await expect(page.locator(".chart-equity canvas")).toBeVisible();
 
       await page.getByRole("button", { name: "Trades", exact: true }).click();

@@ -1,7 +1,7 @@
 import type { EChartsOption } from "echarts";
 import { useEffect, useMemo, useRef } from "react";
 
-import { echarts } from "../../lib/echarts";
+import type { echarts } from "../../lib/echarts";
 import { prefersReducedMotion } from "../../lib/theme";
 import { useChart } from "../../lib/useChart";
 import { useChartPalette } from "../../lib/useChartPalette";
@@ -128,6 +128,7 @@ export function BrushScatter({
 
   const ref = useChart(option, (chart) => {
     chartRef.current = chart;
+    chart?.dispatchAction(CURSOR);
     chart?.on("brushEnd", (event: unknown) => {
       const areas = (event as { areas?: { coordRange?: unknown }[] }).areas ?? [];
       const range = areas[0]?.coordRange as [[number, number], [number, number]] | undefined;

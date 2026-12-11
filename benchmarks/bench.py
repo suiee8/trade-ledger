@@ -312,7 +312,11 @@ def browser_measurements(size: int) -> dict[str, Any] | None:
         except OSError:
             pass
     scratch = Path(tempfile.mkdtemp(prefix="ledger-ui-"))
-    env = {**os.environ, "LEDGER_DATA_DIR": str(scratch / "data")}
+    env = {
+        **os.environ,
+        "LEDGER_DATA_DIR": str(scratch / "data"),
+        "TRADE_LEDGER_PERSIST_JOURNAL": "true",
+    }
     api = subprocess.Popen(
         [
             sys.executable,

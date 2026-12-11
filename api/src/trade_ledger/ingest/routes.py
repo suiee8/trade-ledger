@@ -27,7 +27,7 @@ CHUNK_BYTES = 1024 * 1024
 
 
 def _service(request: Request) -> ImportService:
-    service: ImportService = request.app.state.imports
+    service: ImportService = request.state.journal.imports
     return service
 
 
@@ -102,7 +102,7 @@ def commit_import(
     preview_id: Annotated[str, Path(pattern=HEX_ID)],
     options: ImportOptions,
 ) -> CommitOut:
-    selections: SelectionStore = request.app.state.selections
+    selections: SelectionStore = request.state.journal.selections
     return _service(request).commit(
         preview_id,
         options,

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export function ChartFallback({ sizeClass }: { sizeClass: string }) {
-  return <div className={`chart skeleton ${sizeClass}`} aria-busy="true" aria-label="Loading chart" />;
+  return <div className={`chart skeleton ${sizeClass}`} role="status" aria-busy="true" aria-label="Loading chart" />;
 }
 
 /** A glass card with a heading. The section is named by its title for screen readers. */

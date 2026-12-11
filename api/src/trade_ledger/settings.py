@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     session_idle_minutes: int = Field(default=30, ge=1, le=1440)
     # Opt-in read-only demo: every write is refused at the API layer.
     demo_readonly: bool = False
+    persist_journal: bool = False
     # Test and benchmark workspaces explicitly opt in to synthetic uploads.
     allow_sample_imports: bool = False
     # Optional malware scanner already installed on this computer: "off", "clamd", or "defender".
