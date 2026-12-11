@@ -42,7 +42,11 @@ test("MEXC import shows capabilities and unavailable performance accessibly", as
   await page.goto("/");
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles(MEXC_PATH);
-  await page.getByLabel("Buy and sell pairing").selectOption("netting");
+  const settings = page.getByText(/^Import settings/);
+  await expect(settings).toBeVisible();
+  const pairing = page.getByLabel("Buy and sell pairing");
+  if (!(await pairing.isVisible())) await settings.click();
+  await pairing.selectOption("netting");
   await page.getByRole("button", { name: "Check import", exact: true }).click();
   await page.getByRole("button", { name: /^Import (records|valid records)$/ }).click();
 
@@ -79,12 +83,13 @@ test("MEXC import shows capabilities and unavailable performance accessibly", as
   }
 });
 
-test("the dashboard renders headline numbers and the equity chart", async ({ page, request }) => {
+test("analytics renders headline numbers and the equity chart", async ({ page, request }) => {
   await importSample(request);
   await page.goto("/");
+  await page.getByRole("button", { name: "Analytics", exact: true }).click();
 
   await expect(page.locator(".kpi-strip")).toBeVisible();
-  await expect(page.getByText("Net P&L", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Headline numbers" }).getByText("Net P&L", { exact: true })).toBeVisible();
   for (const filter of ["account", "symbol", "side"]) {
     await expect(page.getByLabel(`Add ${filter} filter`).locator('option[value=""]')).toHaveText(filter);
   }
@@ -109,9 +114,10 @@ test("the trades table scrolls to the last loaded rows", async ({ page, request 
   await expect(last.locator(".cell").first()).toBeVisible();
 });
 
-test("a symbol filter changes the dashboard request and shows as a chip", async ({ page, request }) => {
+test("a symbol filter changes the analytics overview request and shows as a chip", async ({ page, request }) => {
   await importSample(request);
   await page.goto("/");
+  await page.getByRole("button", { name: "Analytics", exact: true }).click();
   await expect(page.locator(".kpi-strip")).toBeVisible();
 
   const [response] = await Promise.all([

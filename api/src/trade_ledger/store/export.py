@@ -67,13 +67,14 @@ def write_export(store: Store, destination: Path) -> dict[str, int]:
                 ),
             )
 
+            import_ids = {str(item['import_id']) for item in imports}
             files = 0
             for folder, kind, method in (
                 (store.raw_dir, "raw", zipfile.ZIP_STORED),
                 (store.rejected_dir, "rejected", zipfile.ZIP_DEFLATED),
             ):
                 for path in sorted(folder.iterdir()):
-                    if path.is_file():
+                    if path.is_file() and path.stem in import_ids:
                         archive.write(path, f"{kind}/{path.name}", compress_type=method)
                         files += 1
             counts["files"] = files

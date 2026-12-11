@@ -68,9 +68,19 @@ export function useAvailability(params: string) {
   });
 }
 
-export function useFilterOptions() {
+const JournalStatusSchema = z.object({ trades: z.number(), activity_events: z.number() });
+
+export function useJournalStatus() {
+  return useQuery({
+    queryKey: ["journal-status"],
+    queryFn: ({ signal }) => requestJson("/api/journal-status", JournalStatusSchema, { signal }),
+  });
+}
+
+export function useFilterOptions(enabled = true) {
   return useQuery({
     queryKey: ["filter-options"],
+    enabled,
     queryFn: ({ signal }) => requestJson("/api/filter-options", FilterOptionsSchema, { signal }),
     staleTime: 60_000,
   });
@@ -193,6 +203,7 @@ export function useCommitImport() {
         `/api/imports/${previewId}/commit`, CommitSchema, jsonBody(options), { timeoutMs: 120_000 },
       ),
     onSuccess: (_result, { options }) => {
+      void client.invalidateQueries({ queryKey: ["journal-status"] });
       void client.invalidateQueries({ queryKey: ["dashboard"] });
       void client.invalidateQueries({ queryKey: ["trades-page"] });
       void client.invalidateQueries({ queryKey: ["filter-options"] });

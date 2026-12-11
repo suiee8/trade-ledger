@@ -1,65 +1,51 @@
+import type { ReactNode } from "react";
+
+function NavIcon({ children }: { children: ReactNode }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
 export function IconOverview() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <rect x="14" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <rect x="3" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <rect x="14" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-export function IconTrades() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-export function IconImport() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <NavIcon>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M3 9h18m-10 0v11" />
+  </NavIcon>;
 }
 
 export function IconAnalytics() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 20V4m0 16h16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="9" cy="14" r="1.6" fill="currentColor" />
-      <circle cx="13" cy="9" r="1.6" fill="currentColor" />
-      <circle cx="17" cy="12" r="1.6" fill="currentColor" />
-    </svg>
-  );
+  return <NavIcon><path d="M4 4v16h16M8 15l4-5 3 2 5-6" /></NavIcon>;
 }
 
 export function IconBehavior() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 12h4l2.5-6 4 12 2.5-6H21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <NavIcon>
+    <path d="M5 10a7 7 0 0 1 12-4l2 2m0-4v4h-4M19 14a7 7 0 0 1-12 4l-2-2m0 4v-4h4" />
+  </NavIcon>;
 }
 
 export function IconSimulator() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="9" cy="7" r="2" fill="var(--palette-background)" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="15" cy="12" r="2" fill="var(--palette-background)" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="8" cy="17" r="2" fill="var(--palette-background)" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
+  return <NavIcon>
+    <path d="M9 3h6m-5 0v7l-5 8.5A1.6 1.6 0 0 0 6.4 21h11.2a1.6 1.6 0 0 0 1.4-2.5L14 10V3M8 15h8" />
+  </NavIcon>;
+}
+
+export function IconTrades() {
+  return <NavIcon>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M3 10h18M3 14.5h18M9 10v9" />
+  </NavIcon>;
+}
+
+export function IconImport() {
+  return <NavIcon><path d="M12 3v11m-4-4 4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" /></NavIcon>;
 }
 
 export function IconSettings() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
+  return <NavIcon>
+    <path d="M4 6h8m4 0h4M4 12h3m4 0h9M4 18h11m4 0h1" />
+    <circle cx="14" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" />
+  </NavIcon>;
 }

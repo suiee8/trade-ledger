@@ -23,6 +23,40 @@ async function checkAndImport(page: Page) {
   await page.getByRole("button", { name: "Import records", exact: true }).click();
 }
 
+test("the intro guides an empty journal from Import to personal analytics", async ({ page }) => {
+  await page.route("**/api/journal-status", (route) => route.fulfill({
+    json: { trades: 0, activity_events: 0 },
+  }));
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Trade Ledger", exact: true })).toBeVisible();
+  await expect(page.locator(".kpi-strip")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Coach", exact: true })).toHaveCount(0);
+  const rail = page.getByRole("navigation", { name: "Primary" });
+  for (const name of ["Trades", "Analytics", "Behavior", "Simulator"]) {
+    await rail.getByRole("button", { name, exact: true }).click();
+    await expect(page.getByText("Import your trade history to use this section.")).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Import trades", exact: true }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Import", exact: true })).toBeVisible();
+  await page.unroute("**/api/journal-status");
+  await page.getByLabel("Trade file", { exact: true }).setInputFiles({
+    name: "my-orders.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("trade_id,symbol,side,entry_time,exit_time,qty,net_pnl\n"
+      + "intro-check,PERSONAL,long,2026-01-06T10:00:00Z,2026-01-06T11:00:00Z,1,18\n"),
+  });
+  await checkAndImport(page);
+  await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");
+  await expect(page.locator(".selection-note")).toContainText("my-orders.csv");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Trade Ledger", exact: true })).toBeVisible();
+  await expect(page.locator(".kpi-strip")).toHaveCount(0);
+  await page.getByRole("button", { name: "Open Analytics", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Performance overview" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Headline numbers" }).getByText("Net P&L", { exact: true })).toBeVisible();
+});
+
 test("the keyboard file picker reviews the template before saving", async ({ page }) => {
   await openImport(page);
   const chooser = page.waitForEvent("filechooser", { timeout: 10_000 });
@@ -53,10 +87,24 @@ test("perpetual fills can be reviewed with their detected or edited mapping", as
       + "2,2026-01-06T10:00:00.456Z,sell,perpetual_future,DEMO,110,1,trade,confirmed\n"),
   };
   await page.getByLabel("Trade file", { exact: true }).setInputFiles(futuresFile);
-  await page.getByRole("button", { name: "Check import" }).click();
   await expect(page.getByRole("status")).toContainText("2 rows read · 1 trade ready · 0 rejected rows");
+  await page.getByText(/^Import settings/).click();
   await page.getByText("Column mapping", { exact: true }).click();
-  await page.getByRole("combobox", { name: "Role for instrument_type" }).selectOption("order_type");
+  const mapping = page.getByRole("region", { name: "Column mapping" });
+  const instrument = mapping.getByRole("combobox", { name: "Role for underlying" });
+  const tradeType = mapping.getByRole("combobox", { name: "Role for trade_type" });
+  await expect(instrument).toHaveValue("symbol");
+  await expect(tradeType.locator('option[value="symbol"]')).toHaveCount(0);
+  for (const role of ["unassigned", "confidence", "entry_clock", "exit_clock", "timeframe",
+    "tags", "swap", "setup", "session", "emotion"]) {
+    await expect(tradeType.locator(`option[value="${role}"]`)).toHaveCount(0);
+  }
+  await expect(mapping.getByText("Unassigned", { exact: true })).toHaveCount(0);
+  await instrument.selectOption("");
+  await tradeType.selectOption("symbol");
+  await expect(instrument.locator('option[value="symbol"]')).toHaveCount(0);
+  await tradeType.selectOption("");
+  await instrument.selectOption("symbol");
   await expect(page.getByRole("button", { name: "Import records", exact: true })).toHaveCount(0);
   await checkAndImport(page);
   await expect(page.locator(".import-status")).toContainText("Imported 1 trade from export-trades.csv.");
@@ -65,7 +113,7 @@ test("perpetual fills can be reviewed with their detected or edited mapping", as
 
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await page.getByLabel("Trade file", { exact: true }).setInputFiles(futuresFile);
-  await checkAndImport(page);
+  await page.getByRole("button", { name: "Import records", exact: true }).click();
   await expect(page.locator(".import-status")).toContainText("1 already in the journal.");
   await expect(page.locator(".selection-note")).toContainText("Showing trades from export-trades.csv.");
   await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");

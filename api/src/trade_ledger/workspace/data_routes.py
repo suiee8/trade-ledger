@@ -21,6 +21,7 @@ router = APIRouter(prefix="/api", tags=["settings"])
 
 # The exact text a person types to confirm a wipe. The server checks it too.
 WIPE_PHRASE = "delete all my data"
+DEMO_CONFIRMATION = "remove demo trades"
 STARTING_EQUITY_KEY = "starting_equity"
 PRIVACY_KEY = "privacy"
 LLM_NOTE = (
@@ -94,6 +95,54 @@ def _settings_out(store: Store) -> dict[str, Any]:
             "templates": len(store.list_templates()),
         },
         "wipe_phrase": WIPE_PHRASE,
+    }
+
+
+class DemoRemoval(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirm: str
+    import_ids: list[Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]]
+
+
+@router.get("/journal-status")
+def journal_status(request: Request) -> dict[str, int]:
+    return _store(request).journal_status()
+
+
+@router.get("/demo-imports")
+def demo_imports(request: Request) -> list[dict[str, Any]]:
+    return _store(request).demo_records()
+
+
+@router.post("/demo-imports/remove")
+def remove_demo_imports(request: Request, body: DemoRemoval) -> dict[str, Any]:
+    if body.confirm != DEMO_CONFIRMATION:
+        raise HTTPException(status_code=422, detail="Type 'remove demo trades' to confirm.")
+    store = _store(request)
+    removed = store.remove_demo(body.import_ids)
+    if removed is None:
+        raise HTTPException(status_code=409, detail="The list changed. Refresh before removing.")
+    failures = 0
+    if removed:
+        engine: AnalysisEngine = request.app.state.analysis
+        engine.reset()
+        selections: SelectionStore = request.app.state.selections
+        selections.clear()
+    for item in removed:
+        import_id = item["id"]
+        for path in (
+            store.raw_dir / f"{import_id}.parquet",
+            store.rejected_dir / f"{import_id}.csv",
+        ):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                failures += 1
+    return {
+        "imports": len(removed),
+        "trades": sum(row["trades"] for row in removed),
+        "files_pending": failures,
     }
 
 

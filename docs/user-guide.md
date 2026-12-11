@@ -11,7 +11,7 @@ pnpm bootstrap
 pnpm dev
 ```
 
-Open <http://127.0.0.1:5173>. For a demo, run `pnpm seed` before starting the servers. See [ingestion.md](./ingestion.md) for accepted file formats and mapping details.
+Open <http://127.0.0.1:5173>. Open **Import** to add your first trade history file. See [ingestion.md](./ingestion.md) for accepted file formats and mapping details.
 
 ## Local configuration
 

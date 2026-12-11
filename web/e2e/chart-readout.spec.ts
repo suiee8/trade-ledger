@@ -5,6 +5,7 @@ import { importSample } from "./helpers";
 test("calendar and weekday-hour cells show their details on hover and keyboard focus", async ({ page, request }) => {
   await importSample(request);
   await page.goto("/");
+  await page.getByRole("button", { name: "Analytics", exact: true }).click();
 
   for (const [heading, chart, populatedCell] of [
     ["P&L calendar", ".calendar", ".calendar-cell.has-trades"],
@@ -34,6 +35,7 @@ test.describe("touch chart readout", () => {
   test("tapping a weekday-hour cell shows its trade summary", async ({ page, request }) => {
     await importSample(request);
     await page.goto("/");
+    await page.getByRole("button", { name: "Analytics", exact: true }).click();
 
     const panel = page.getByRole("region", { name: "Weekday and hour", exact: true });
     const cell = panel.locator(".wh-cell:not(.is-empty)").first();

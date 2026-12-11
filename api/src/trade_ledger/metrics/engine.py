@@ -91,7 +91,11 @@ class AnalysisEngine:
     def availability(self, filters: Filters) -> dict[str, Any]:
         """Return P&L availability and non-P&L activity for the current selection."""
         version, prepared = self._prepared(filters)
-        if prepared.frame.height or not prepared.unpriced.height:
+        has_order_activity = False
+        if not prepared.frame.height and not prepared.unpriced.height:
+            journal = self.store.journal_status()
+            has_order_activity = journal["trades"] == 0 and journal["activity_events"] > 0
+        if prepared.frame.height or (not prepared.unpriced.height and not has_order_activity):
             return {
                 "available": True,
                 "has_pnl": prepared.frame.height > 0,

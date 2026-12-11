@@ -12,7 +12,7 @@ const SCREENS: Screen[] = [
     name: "dashboard",
     open: async (page) => {
       await page.goto("/");
-      await expect(page.locator(".chart-equity canvas")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Import trades", exact: true })).toBeVisible();
     },
   },
   {
@@ -96,7 +96,7 @@ for (const width of [1440, 390]) {
 
     for (const screen of SCREENS) {
       test(`${screen.name} has no WCAG 2.1 AA violations`, async ({ page, request }) => {
-        await importSample(request);
+        if (!["dashboard", "import", "settings"].includes(screen.name)) await importSample(request);
         await screen.open(page);
         await expectNoViolations(page);
       });

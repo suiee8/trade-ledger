@@ -32,19 +32,12 @@ export function FlipBrand() {
 const SOCIALS = [
   { label: "GitHub", letter: "G", href: "https://github.com/suiee8" },
   { label: "LinkedIn", letter: "L", href: "https://www.linkedin.com/in/madhvikpanchal" },
-  { label: "Email", letter: "M", href: "mailto:themadhvik@gmail.com" },
 ] as const;
 
 function SocialIcon({ label }: { label: (typeof SOCIALS)[number]["label"] }) {
   if (label === "LinkedIn") return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
       <path d="M3 8h4v13H3zm2-6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm5 6h4v1.7a4 4 0 0 1 7 2.7V21h-4v-7.4c0-2.6-3-2.5-3 0V21h-4z" />
-    </svg>
-  );
-  if (label === "Email") return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="m3 7 9 6 9-6" />
     </svg>
   );
   return (
@@ -64,8 +57,8 @@ export function SocialFooter() {
             className="shell-social-link"
             href={href}
             aria-label={label}
-            target={label === "Email" ? undefined : "_blank"}
-            rel={label === "Email" ? undefined : "noopener noreferrer"}
+            target="_blank"
+            rel="noopener noreferrer"
             style={{ "--social-delay": `${index * 80}ms` } as CSSProperties}
           >
             <span className="shell-social-tooltip" aria-hidden="true">{label}</span>

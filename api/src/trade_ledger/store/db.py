@@ -18,6 +18,7 @@ import polars as pl
 
 from trade_ledger.ingest.frames import TRADE_DTYPES, frame_from_trades
 from trade_ledger.ingest.trade import Trade
+from trade_ledger.store.demo import DEMO_HASHES
 
 DB_FILE: Final = "ledger.duckdb"
 LOSS_STREAK_FLAG: Final = 3
@@ -135,7 +136,7 @@ WITH params AS (
 ordered AS (
     SELECT t.*,
         CASE WHEN t.net_pnl IS NULL THEN NULL ELSE COALESCE(t.net_pnl_base, 0.0) END AS pnl_base
-    FROM trades t
+    FROM journal_trades t
 ),
 running AS (
     SELECT
@@ -224,8 +225,9 @@ def _first(rows: list[tuple[Any, ...]]) -> tuple[Any, ...] | None:
 
 
 class Store:
-    def __init__(self, data_dir: Path) -> None:
+    def __init__(self, data_dir: Path, *, allow_sample_imports: bool = False) -> None:
         self.data_dir = data_dir
+        self.allow_sample_imports = allow_sample_imports
         self.db_path = data_dir / DB_FILE
         self.backup_dir = data_dir / "backups"
         self.raw_dir = data_dir / "raw"
@@ -238,7 +240,91 @@ class Store:
         self.snapshot_database()
         self._conn.execute(SCHEMA)
         self._conn.execute(MIGRATIONS)
+        self._install_journal_views()
         self._conn.execute(TRADE_VIEW)
+
+    def _install_journal_views(self) -> None:
+        # These values are static digests from the bundled demo allowlist.
+        digests = ", ".join(f"'{digest}'" for digest in sorted(DEMO_HASHES))
+        predicate = "FALSE" if self.allow_sample_imports else f"sha256 IN ({digests})"
+        self._conn.execute(
+            f"CREATE OR REPLACE VIEW demo_imports AS SELECT * FROM imports WHERE {predicate}"
+        )
+        has_demos = self._conn.execute("SELECT 1 FROM demo_imports LIMIT 1").fetchone() is not None
+        # New demo imports are rejected in production. Empty and test journals can read
+        # their tables directly until the next startup.
+        demo_filter = (
+            "WHERE NOT EXISTS (SELECT 1 FROM demo_imports demo "
+            "WHERE demo.import_id = source.import_id)"
+            if has_demos
+            else ""
+        )
+        for table in ("trades", "activity_events", "imports"):
+            self._conn.execute(
+                f"CREATE OR REPLACE VIEW journal_{table} AS SELECT source.* FROM {table} source "
+                f"{demo_filter}"
+            )
+        self._conn.execute(
+            "CREATE OR REPLACE VIEW journal_coach_reports AS SELECT * FROM coach_reports "
+            "WHERE created_at >= COALESCE((SELECT CAST(value AS TIMESTAMP) FROM settings "
+            "WHERE key = 'coach_report_cutoff'), TIMESTAMP '1970-01-01')"
+        )
+        if has_demos:
+            cutoff = self._conn.execute(
+                "INSERT INTO settings VALUES ('coach_report_cutoff', "
+                "CAST(now() AT TIME ZONE 'UTC' AS VARCHAR)) "
+                "ON CONFLICT DO NOTHING RETURNING value"
+            ).fetchone()
+            if cutoff:
+                self._bump_version_locked()
+
+    def journal_status(self) -> dict[str, int]:
+        with self._lock:
+            counts = self._conn.execute(
+                "SELECT (SELECT count(*) FROM journal_trades), "
+                "(SELECT count(*) FROM journal_activity_events)"
+            ).fetchone()
+        if counts is None:
+            raise RuntimeError("Could not count journal records.")
+        return {"trades": int(counts[0]), "activity_events": int(counts[1])}
+
+    def _demo_records_locked(self) -> list[dict[str, Any]]:
+        rows = self._conn.execute(
+            "SELECT demo.import_id, demo.filename, "
+            "(SELECT count(*) FROM trades WHERE import_id = demo.import_id), "
+            "(SELECT count(*) FROM activity_events WHERE import_id = demo.import_id) "
+            "FROM demo_imports demo ORDER BY demo.import_id"
+        ).fetchall()
+        return [
+            {"id": row[0], "filename": row[1], "trades": row[2], "activity_events": row[3]}
+            for row in rows
+        ]
+
+    def demo_records(self) -> list[dict[str, Any]]:
+        with self._lock:
+            return self._demo_records_locked()
+
+    def remove_demo(self, import_ids: list[str]) -> list[dict[str, Any]] | None:
+        with self._lock:
+            records = self._demo_records_locked()
+            ids = [str(record["id"]) for record in records]
+            if sorted(import_ids) != ids:
+                return None
+            if not ids:
+                return []
+            self.snapshot_database()
+            self._conn.execute("BEGIN TRANSACTION")
+            try:
+                for table in ("trades", "activity_events", "imports"):
+                    self._conn.execute(
+                        f"DELETE FROM {table} WHERE list_contains(?, import_id)", [ids]
+                    )
+                self._bump_version_locked()
+                self._conn.execute("COMMIT")
+            except BaseException:
+                self._conn.execute("ROLLBACK")
+                raise
+        return records
 
     def snapshot_database(self) -> Path | None:
         if not self.db_path.is_file():
@@ -315,7 +401,7 @@ class Store:
 
     def count_trades(self) -> int:
         with self._lock:
-            row = _first(self._conn.execute("SELECT COUNT(*) FROM trades").fetchall())
+            row = _first(self._conn.execute("SELECT COUNT(*) FROM journal_trades").fetchall())
         return int(row[0]) if row else 0
 
     def insert_frame(self, import_id: str, accepted: pl.DataFrame, base: str) -> tuple[int, int]:
@@ -391,11 +477,11 @@ class Store:
         with self._lock:
             if import_id is None:
                 relation = self._conn.sql(
-                    "SELECT * FROM activity_events ORDER BY event_time, source_row"
+                    "SELECT * FROM journal_activity_events ORDER BY event_time, source_row"
                 )
             else:
                 relation = self._conn.sql(
-                    "SELECT * FROM activity_events WHERE import_id = ? "
+                    "SELECT * FROM journal_activity_events WHERE import_id = ? "
                     "ORDER BY event_time, source_row",
                     params=[import_id],
                 )
@@ -472,7 +558,7 @@ class Store:
         assignments = ", ".join(f"{name} = ?" for name in fields)
         with self._lock:
             found = self._conn.execute(
-                "SELECT COUNT(*) FROM trades WHERE trade_key = ?", [trade_key]
+                "SELECT COUNT(*) FROM journal_trades WHERE trade_key = ?", [trade_key]
             ).fetchall()
             if int(found[0][0]) == 0:
                 return False
@@ -492,7 +578,7 @@ class Store:
             raise ValueError(f"Cannot list values of '{column}'.")
         with self._lock:
             rows = self._conn.execute(
-                f"SELECT DISTINCT {column} FROM trades "
+                f"SELECT DISTINCT {column} FROM journal_trades "
                 f"WHERE {column} IS NOT NULL AND {column} <> '' "
                 f"ORDER BY {column}"
             ).fetchall()
@@ -585,7 +671,7 @@ class Store:
         with self._lock:
             row = _first(
                 self._conn.execute(
-                    "SELECT report_json FROM coach_reports WHERE dataset_version = ? "
+                    "SELECT report_json FROM journal_coach_reports WHERE dataset_version = ? "
                     "AND filter_key = ? AND params_key = ? ORDER BY created_at DESC LIMIT 1",
                     [dataset_version, filter_key, params_key],
                 ).fetchall()
@@ -597,7 +683,7 @@ class Store:
         with self._lock:
             row = _first(
                 self._conn.execute(
-                    "SELECT report_json FROM coach_reports WHERE filter_key = ? "
+                    "SELECT report_json FROM journal_coach_reports WHERE filter_key = ? "
                     "ORDER BY created_at DESC, report_id LIMIT 1",
                     [filter_key],
                 ).fetchall()
@@ -608,7 +694,7 @@ class Store:
         with self._lock:
             row = _first(
                 self._conn.execute(
-                    "SELECT report_json FROM coach_reports WHERE report_id = ?", [report_id]
+                    "SELECT report_json FROM journal_coach_reports WHERE report_id = ?", [report_id]
                 ).fetchall()
             )
         return str(row[0]) if row else None
@@ -616,7 +702,8 @@ class Store:
     def list_coach_reports(self, limit: int = 20) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT report_id, dataset_version, filter_key, created_at FROM coach_reports "
+                "SELECT report_id, dataset_version, filter_key, created_at "
+                "FROM journal_coach_reports "
                 "ORDER BY created_at DESC LIMIT ?",
                 [limit],
             ).fetchall()
@@ -712,6 +799,7 @@ class Store:
             self.snapshot_database()
             for table in (
                 "trades",
+                "activity_events",
                 "imports",
                 "saved_views",
                 "coach_reports",
@@ -752,7 +840,7 @@ class Store:
             row = _first(
                 self._conn.execute(
                     "SELECT import_id, filename, sha256, created_at, record_json "
-                    "FROM imports WHERE import_id = ?",
+                    "FROM journal_imports WHERE import_id = ?",
                     [import_id],
                 ).fetchall()
             )
@@ -771,7 +859,7 @@ class Store:
         with self._lock:
             rows = self._conn.execute(
                 "SELECT import_id, filename, sha256, created_at "
-                "FROM imports ORDER BY created_at DESC"
+                "FROM journal_imports ORDER BY created_at DESC"
             ).fetchall()
         return [
             {"import_id": r[0], "filename": r[1], "sha256": r[2], "created_at": r[3].isoformat()}

@@ -125,7 +125,10 @@ def get_import(request: Request, import_id: Annotated[str, Path(pattern=HEX_ID)]
 
 @router.get("/imports/{import_id}/rejected.csv")
 def rejected_csv(request: Request, import_id: Annotated[str, Path(pattern=HEX_ID)]) -> FileResponse:
-    path = _service(request).store.rejected_dir / f"{import_id}.csv"
+    store = _service(request).store
+    if store.get_import(import_id) is None:
+        raise IngestError("import_not_found", "No rejected-rows file for that import.", status=404)
+    path = store.rejected_dir / f"{import_id}.csv"
     if not path.exists():
         raise IngestError("import_not_found", "No rejected-rows file for that import.", status=404)
     return FileResponse(path, media_type="text/csv", filename=f"rejected-{import_id}.csv")

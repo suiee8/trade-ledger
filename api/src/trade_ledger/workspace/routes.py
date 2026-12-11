@@ -46,7 +46,7 @@ def _selection_where(
     request: Request, filters: Filters, selection_id: str | None
 ) -> tuple[str, list[Any]]:
     if selection_id is None:
-        return where_clause(filters)
+        return where_clause(filters, include_unpriced=True)
     selections: SelectionStore = request.app.state.selections
     found = selections.get(selection_id)
     if found is None:

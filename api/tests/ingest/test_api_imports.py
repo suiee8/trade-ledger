@@ -164,6 +164,66 @@ def test_review_explicit_csv_layout_prepares_records_without_saving(client: Test
     assert client.get("/api/trades").json()[0]["net_pnl"] == pytest.approx(12.5)
 
 
+def test_production_journal_hides_and_removes_verified_demo_only(tmp_path: Path) -> None:
+    sample = (SAMPLES / "synthetic_preview.csv").read_bytes()
+    settings = Settings(data_dir=tmp_path, allow_sample_imports=True)
+    with TestClient(create_app(settings), base_url="http://127.0.0.1") as test_client:
+        demo = _preview(test_client, "renamed.csv", sample)
+        seeded = _commit(test_client, demo["preview_id"]).json()
+        assert seeded["inserted"] == 1000
+        ordinary = (
+            b"trade_id,symbol,side,entry_time,exit_time,qty,net_pnl\n"
+            b"mine,EXAMPLE,long,2026-01-06T10:00:00Z,2026-01-06T11:00:00Z,1,15\n"
+        )
+        personal = _preview(test_client, "synthetic_preview.csv", ordinary)
+        imported = _commit(test_client, personal["preview_id"]).json()
+        assert imported["inserted"] == 1
+
+    with TestClient(
+        create_app(settings.model_copy(update={"allow_sample_imports": False})),
+        base_url="http://127.0.0.1",
+    ) as personal_client:
+        assert personal_client.get("/api/journal-status").json() == {
+            "trades": 1,
+            "activity_events": 0,
+        }
+        table = personal_client.get("/api/trades/page").json()
+        assert [row["symbol"] for row in table["rows"]] == ["EXAMPLE"]
+        assert personal_client.get("/api/dashboard").json()["report"]["sample"]["trades"] == 1
+        exported = personal_client.get("/api/export")
+        assert exported.status_code == 200
+        with zipfile.ZipFile(io.BytesIO(exported.content)) as archive:
+            assert [name for name in archive.namelist() if name.startswith("raw/")] == [
+                f"raw/{imported['import_id']}.parquet"
+            ]
+            trades = csv.DictReader(io.StringIO(archive.read("trades.csv").decode()))
+            assert [row["symbol"] for row in trades] == ["EXAMPLE"]
+        rejected = personal_client.post(
+            "/api/imports/preview",
+            params={"filename": "another-name.csv"},
+            content=sample,
+        )
+        assert rejected.json()["error"]["code"] == "demo_file"
+        records = personal_client.get("/api/demo-imports").json()
+        assert [(item["filename"], item["trades"]) for item in records] == [("renamed.csv", 1000)]
+        endpoint = "/api/demo-imports/remove"
+        assert (
+            personal_client.post(endpoint, json={"confirm": "", "import_ids": []}).status_code
+            == 422
+        )
+        confirm: dict[str, Any] = {"confirm": "remove demo trades", "import_ids": []}
+        assert personal_client.post(endpoint, json=confirm).status_code == 409
+        confirm["import_ids"] = [records[0]["id"]]
+        assert personal_client.post(endpoint, json=confirm).json() == {
+            "imports": 1,
+            "trades": 1000,
+            "files_pending": 0,
+        }
+        assert personal_client.get("/api/demo-imports").json() == []
+        assert personal_client.get("/api/journal-status").json()["trades"] == 1
+        assert not (tmp_path / "raw" / f"{seeded['import_id']}.parquet").exists()
+
+
 def test_commit_then_reimport_is_idempotent(client: TestClient) -> None:
     preview = _preview(client, "ibkr_executions.csv")
     first = _commit(client, preview["preview_id"], template_name="IBKR export")
@@ -195,7 +255,7 @@ def test_import_selection_shows_existing_trades_even_without_base_pnl(client: Te
 
     selection = {"selection": repeat["selection_id"]}
     journal = client.get("/api/trades/page").json()
-    assert [row["symbol"] for row in journal["rows"]] == ["OTHER"]
+    assert {row["symbol"] for row in journal["rows"]} == {"DEMO", "OTHER"}
     focused = client.get("/api/trades/page", params=selection).json()
     assert focused["total"] == 1
     row = focused["rows"][0]
@@ -709,6 +769,19 @@ def test_easy_orders_net_plain_buys_and_sells_and_keeps_duplicates(client: TestC
     assert outcomes["buy_sell"] == "netting"
     assert outcomes["duplicate_rows"] == "1"
     assert imported.json()["inserted"] == 2
+
+
+def test_one_open_order_has_activity_without_closed_trades(client: TestClient) -> None:
+    data = (
+        b"UID,Timestamp,Symbol,Side,Leverage,Order Type,"
+        b"Order Quantity,Filled Quantity,Order Value\n"
+        b"10000001,2026-01-06 10:00:00,AAPL,buy,1,LIMIT,2,2,200\n"
+    )
+    preview = _preview(client, "orders.csv", data)
+    imported = _commit(client, preview["preview_id"], easy_import="auto")
+    assert imported.status_code == 200, imported.text
+    assert client.get("/api/journal-status").json() == {"trades": 0, "activity_events": 1}
+    assert client.get("/api/availability").json()["activity"] is not None
 
 
 def test_easy_uses_saved_timezone_for_times_without_an_offset(client: TestClient) -> None:

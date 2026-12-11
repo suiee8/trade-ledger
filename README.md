@@ -2,12 +2,10 @@
 
 Trade Ledger is a local-first trading journal for reviewing completed trades. Import a journal, examine performance and behavior, and use the Coach to explain the evidence. All calculations run locally. The journal is for historical review and education.
 
-![Trade Ledger dashboard with 1,000 synthetic trades, the black navigation rail, headline metrics, and equity chart](docs/screenshots/overview.png)
-
 ## Features
 
 - **Import and reconcile.** Import CSV, TSV, text, XLSX, XLS, or JSON. Review detected columns, assumptions, capabilities, and rejected rows before committing. IBKR execution imports can pair fills using FIFO.
-- **Review a journal.** Filter by account, symbol, and side. The Dashboard shows headline metrics, equity, a P&L calendar, an edge radar, and a weekday-by-hour heatmap. Use Trades to inspect individual records and edit journal fields.
+- **Review a journal.** Filter by account, symbol, and side. The Dashboard explains the workflow and links to Import. Analytics shows headline metrics, equity, a P&L calendar, and a weekday-by-hour heatmap. Use Trades to inspect individual records and edit journal fields.
 - **Investigate results.** Analytics includes segment comparisons, Trade Constellation, MAE/MFE, streaks, fee drag, and a Monte Carlo fan. Behavior and Simulator cover trading patterns and what-if rules.
 - **Use Coach with or without AI.** The rules-based report runs locally. Optional AI explains computed tool results through a provider you configure and authorize.
 - **Keep and export your data.** The local DuckDB and Parquet store holds the journal and source records. Export a workspace ZIP from Settings or export a Coach report and print the HTML to PDF.
@@ -23,7 +21,7 @@ pnpm bootstrap
 pnpm dev
 ```
 
-Open <http://127.0.0.1:5173>. The launcher starts Vite on port 5173 and FastAPI on port 8000, both on `127.0.0.1`. For a demo, run `pnpm seed` before starting the servers to load 1,000 synthetic trades. For your own data, open **Import**, review the preview, and confirm the import.
+Open <http://127.0.0.1:5173>. The launcher starts Vite on port 5173 and FastAPI on port 8000, both on `127.0.0.1`. For your own data, open **Import**, review the preview, and confirm the import.
 
 The default setup works without an `.env` file. The development launcher uses fixed ports. See the [local configuration and troubleshooting guide](docs/user-guide.md#local-configuration) for settings and separate service commands.
 

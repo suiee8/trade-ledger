@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
 import { FlipBrand, LiquidFilter, SocialFooter } from "./ShellEffects";
-import { LiquidButton } from "./ui/liquid-button";
 import { ROUTE_LABELS, type Route } from "../routes";
 import {
   IconAnalytics,
@@ -21,6 +20,7 @@ type ShellProps = {
   busy: boolean;
   onNavigate: (route: Route) => void;
   coachOpen: boolean;
+  showCoach: boolean;
   onToggleCoach: () => void;
   filters: ReactNode;
   status: ReactNode;
@@ -73,6 +73,7 @@ export function Shell({
   busy,
   onNavigate,
   coachOpen,
+  showCoach,
   onToggleCoach,
   filters,
   status,
@@ -100,19 +101,20 @@ export function Shell({
         <div className="topbar-center">{filters}</div>
         <div className="topbar-end">
           {status}
-          <button
+          {showCoach && <button
             type="button"
             className={`coach-toggle${coachOpen ? " is-open" : ""}`}
             aria-pressed={coachOpen}
             onClick={onToggleCoach}
           >
             Coach
-          </button>
+          </button>}
         </div>
       </header>
       <nav className="rail" aria-label="Primary">
         {NAV.map((item) => (
-          <LiquidButton
+          <button
+            type="button"
             key={item.id}
             className="rail-button"
             aria-label={ROUTE_LABELS[item.id]}
@@ -121,7 +123,7 @@ export function Shell({
             onClick={() => onNavigate(item.id)}
           >
             {item.icon}
-          </LiquidButton>
+          </button>
         ))}
       </nav>
       <main className="main" id="content">

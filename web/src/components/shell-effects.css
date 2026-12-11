@@ -242,42 +242,41 @@ SOFTWARE.
   pointer-events: none;
 }
 
-/* Rail: the seven sections use the VengeanceUI liquid button (components/ui/liquid-button). White
-   ink fills the button under the pointer, and a ring bursts out on press. */
-.shell .rail-button.liquid-button {
+.shell .rail-button {
   width: var(--frame-control);
   height: var(--frame-control);
   flex: none;
   padding: 0;
-  border: 1.5px solid var(--liquid-border);
-  border-radius: 9999px;
+  border: 1px solid var(--white-12);
   background: transparent;
-  color: var(--liquid-text);
+  color: var(--palette-white);
   box-shadow: none;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
-.shell .rail-button.liquid-button:hover {
-  background: transparent;
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--shell-black) 38%, transparent);
+.shell .rail-button:is(:hover, :focus-visible) {
+  background: var(--white-12);
+  border-color: var(--white-24);
 }
 
-.shell .rail-button.liquid-button[data-pressed] {
-  transform: scale(0.96);
-  box-shadow: inset 0 2px 4px color-mix(in srgb, var(--shell-black) 5%, transparent);
-}
-
-/* The current section is the inverse: a white button whose ink is black. */
-.shell .rail-button.liquid-button[aria-current="page"] {
-  --liquid-fill: var(--shell-black);
-  --liquid-text: var(--shell-black);
-  --liquid-active-text: var(--palette-white);
+.shell .rail-button[aria-current="page"] {
   background: var(--palette-white);
+  color: var(--shell-black);
 }
 
-.shell .rail-button.liquid-button svg:not(.liquid-button-ink) {
+.shell .rail-button svg {
   width: 18px;
   height: 18px;
+  transition: transform 180ms ease-out;
+}
+
+.shell .rail-button:hover svg { transform: translateY(-1px); }
+.shell .rail-button:active svg { transform: scale(0.92); }
+
+@media (prefers-reduced-motion: reduce) {
+  .shell .rail-button,
+  .shell .rail-button svg { transition: none; }
+  .shell .rail-button:is(:hover, :active) svg { transform: none; }
 }
 
 .topbar :is(.coach-toggle, .health-badge, .filters-toggle, .filter-bar button) {

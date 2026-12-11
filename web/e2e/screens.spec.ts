@@ -33,8 +33,10 @@ for (const width of WIDTHS) {
       await page.screenshot({ path: `${OUT}/import-${width}.png`, fullPage: true });
 
       await page.getByRole("button", { name: "Dashboard", exact: true }).click();
-      await expect(page.locator(".chart-equity canvas")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Import trades", exact: true })).toBeVisible();
       await page.screenshot({ path: `${OUT}/dashboard-${width}.png`, fullPage: true });
+      await page.getByRole("button", { name: "Open Analytics" }).click();
+      await expect(page.locator(".chart-equity canvas")).toBeVisible();
 
       await page.getByRole("button", { name: "Trades", exact: true }).click();
       await expect(page.locator(".grid-body").first()).toBeVisible();
@@ -51,7 +53,8 @@ for (const width of WIDTHS) {
         route.fulfill({ status: 200, contentType: "application/json", body }),
       );
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: "Import a journal to see your edge." })).toBeVisible();
+      await page.getByRole("button", { name: "Analytics", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "No trades in this selection" })).toBeVisible();
       await page.screenshot({ path: `${OUT}/dashboard-empty-${width}.png`, fullPage: true });
     });
 
@@ -60,7 +63,8 @@ for (const width of WIDTHS) {
       // The request never completes, so the page stays on its loading skeleton.
       await page.route(DASHBOARD, () => undefined);
       await page.goto("/");
-      await expect(page.locator('[aria-label="Loading dashboard"]')).toBeVisible();
+      await page.getByRole("button", { name: "Analytics", exact: true }).click();
+      await expect(page.locator('[aria-label="Loading performance overview"]')).toBeVisible();
       await page.screenshot({ path: `${OUT}/dashboard-loading-${width}.png`, fullPage: true });
     });
 
@@ -80,7 +84,8 @@ for (const width of WIDTHS) {
         }),
       );
       await page.goto("/");
-      await expect(page.getByRole("alert")).toContainText("The dashboard could not load");
+      await page.getByRole("button", { name: "Analytics", exact: true }).click();
+      await expect(page.getByRole("alert")).toContainText("The performance overview could not load");
       await page.screenshot({ path: `${OUT}/dashboard-error-${width}.png`, fullPage: true });
     });
   });

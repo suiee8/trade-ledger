@@ -467,3 +467,27 @@ export function useWipe() {
     onSuccess: () => client.invalidateQueries(),
   });
 }
+
+const DemoImportsSchema = z.array(z.object({
+  id: z.string(), filename: z.string(), trades: z.number(), activity_events: z.number(),
+}));
+const DemoRemovalSchema = z.object({
+  imports: z.number(), trades: z.number(), files_pending: z.number(),
+});
+
+export function useDemoImports() {
+  return useQuery({
+    queryKey: ["demo-imports"],
+    queryFn: ({ signal }) => requestJson("/api/demo-imports", DemoImportsSchema, { signal }),
+  });
+}
+
+export function useRemoveDemoImports() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { confirm: string; import_ids: string[] }) =>
+      requestJson("/api/demo-imports/remove", DemoRemovalSchema, jsonBody(body)),
+    onSuccess: () => client.invalidateQueries(),
+    onError: () => { void client.invalidateQueries({ queryKey: ["demo-imports"] }); },
+  });
+}

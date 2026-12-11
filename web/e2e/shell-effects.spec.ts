@@ -76,6 +76,21 @@ test("the cursor stays browser-managed across the page, Coach, and form controls
   await expect(page.getByRole("combobox", { name: "Default timezone for imports" })).toHaveCSS("cursor", "default");
 });
 
+test("primary navigation shows page icons and respects reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const rail = page.getByRole("navigation", { name: "Primary" });
+  for (const name of ["Dashboard", "Analytics", "Behavior", "Simulator", "Trades", "Import", "Settings"]) {
+    await expect(rail.getByRole("button", { name, exact: true }).locator("svg")).toHaveCount(1);
+  }
+  const importButton = rail.getByRole("button", { name: "Import", exact: true });
+  await importButton.focus();
+  await importButton.press("Enter");
+  await expect(importButton).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "Import", exact: true })).toBeVisible();
+  await expect(importButton.locator("svg")).toHaveCSS("transition-duration", "0s");
+});
+
 test("the black shell animates on click and the footer opens the requested contacts", async ({ page }) => {
   await page.goto("/");
   const rail = page.getByRole("navigation", { name: "Primary" });
@@ -83,7 +98,8 @@ test("the black shell animates on click and the footer opens the requested conta
   await expect(rail).toHaveCSS("background-color", "rgb(0, 0, 0)");
   await expect(top).toHaveCSS("background-color", "rgb(0, 0, 0)");
   await expect(page.locator(".shell-flip-brand > span").first()).toHaveCSS("animation-name", "shell-brand-flip");
-  await expect(rail.locator("[data-liquid-button]")).toHaveCount(7);
+  await expect(rail.getByRole("button")).toHaveCount(7);
+  await expect(rail.getByRole("button", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
   const coachButton = top.getByRole("button", { name: "Coach" });
   expect(await coachButton.evaluate((element: HTMLButtonElement) => {
     element.click();
@@ -93,7 +109,6 @@ test("the black shell animates on click and the footer opens the requested conta
   const socials = page.getByRole("navigation", { name: "Social links" });
   await expect(socials.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/suiee8");
   await expect(socials.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", "https://www.linkedin.com/in/madhvikpanchal");
-  await expect(socials.getByRole("link", { name: "Email" })).toHaveAttribute("href", "mailto:themadhvik@gmail.com");
   await socials.getByRole("link", { name: "LinkedIn" }).focus();
   await expect.poll(() => socials.locator(".shell-social-card").first().evaluate(
     (card) => new DOMMatrix(getComputedStyle(card).transform).m11,
