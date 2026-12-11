@@ -59,7 +59,7 @@ _METRICS_JSON = TypeAdapter(Any, config=ConfigDict(ser_json_inf_nan="null"))
 
 def _numpy_json_value(value: Any) -> Any:
     if isinstance(value, (np.ndarray, np.generic)):
-        return value.tolist()
+        return cast(Any, value.tolist())
     raise TypeError(f"Cannot serialize {type(value).__name__}")
 
 
