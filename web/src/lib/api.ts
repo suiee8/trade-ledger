@@ -18,6 +18,29 @@ export function apiBase(): string {
   return import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 }
 
+// Kept in the page's memory. A reload or another tab starts a different journal.
+const WORKSPACE_HEADER = "X-Ledger-Workspace";
+const workspace = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+  (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+/** For native downloads and EventSource, which cannot carry application headers. */
+export function journalUrl(path: string): string {
+  const url = new URL(`${apiBase()}${path}`);
+  url.searchParams.set("workspace", workspace);
+  return url.href;
+}
+
+export function endJournalSession(): void {
+  void fetch(`${apiBase()}/api/journal-session`, {
+    method: "DELETE",
+    headers: { "X-Ledger-Client": "web", [WORKSPACE_HEADER]: workspace },
+    credentials: "include",
+    keepalive: true,
+  }).catch(() => {
+    // The API expires idle journals if the tab loses its connection before leaving.
+  });
+}
+
 type FetchPolicy = {
   probe?: boolean;
   attempts?: number;
@@ -88,6 +111,7 @@ export async function apiFetch(
     try {
       const headers = new Headers(init?.headers);
       headers.set("X-Ledger-Client", "web");
+      headers.set(WORKSPACE_HEADER, workspace);
       const response = await fetch(`${apiBase()}${path}`, {
         ...init,
         headers,

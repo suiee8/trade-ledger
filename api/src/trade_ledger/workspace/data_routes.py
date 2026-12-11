@@ -70,7 +70,7 @@ class WipeBody(BaseModel):
 
 
 def _store(request: Request) -> Store:
-    store: Store = request.app.state.store
+    store: Store = request.state.journal.store
     return store
 
 
@@ -125,9 +125,9 @@ def remove_demo_imports(request: Request, body: DemoRemoval) -> dict[str, Any]:
         raise HTTPException(status_code=409, detail="The list changed. Refresh before removing.")
     failures = 0
     if removed:
-        engine: AnalysisEngine = request.app.state.analysis
+        engine: AnalysisEngine = request.state.journal.analysis
         engine.reset()
-        selections: SelectionStore = request.app.state.selections
+        selections: SelectionStore = request.state.journal.selections
         selections.clear()
     for item in removed:
         import_id = item["id"]
@@ -212,12 +212,12 @@ def wipe_everything(request: Request, body: WipeBody) -> dict[str, Any]:
             status_code=422, detail=f'To wipe everything, send the phrase "{WIPE_PHRASE}".'
         )
     removed = _store(request).wipe()
-    engine: AnalysisEngine = request.app.state.analysis
+    engine: AnalysisEngine = request.state.journal.analysis
     engine.reset()
-    selections: SelectionStore = request.app.state.selections
+    selections: SelectionStore = request.state.journal.selections
     selections.clear()
     # Saved AI provider keys live in the system keychain, outside the data folder. Remove them too.
-    llm: Any = request.app.state.llm
+    llm: Any = request.state.journal.llm
     keys = 0
     for provider in llm.providers:
         try:

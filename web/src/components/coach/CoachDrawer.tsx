@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
-import { apiBase } from "../../lib/api";
+import { journalUrl } from "../../lib/api";
 import { useCoachRun, type CoachRun } from "../../lib/coach";
 import type { CoachFinding, CoachReport, Evidence } from "../../lib/schemas";
 import { useSelectFinding } from "../../lib/insights";
@@ -383,12 +383,12 @@ export function CoachDrawer({ onAgentSignal }: { onAgentSignal?: AgentSignal }) 
             </button>
             {reportId && (
               <>
-                <a className="btn btn-quiet" href={`${apiBase()}/api/coach/reports/${reportId}/export?format=md`} download>
+                <a className="btn btn-quiet" href={journalUrl(`/api/coach/reports/${reportId}/export?format=md`)} download>
                   Markdown
                 </a>
                 <a
                   className="btn btn-quiet"
-                  href={`${apiBase()}/api/coach/reports/${reportId}/export?format=html`}
+                  href={journalUrl(`/api/coach/reports/${reportId}/export?format=html`)}
                   target="_blank"
                   rel="noreferrer"
                 >

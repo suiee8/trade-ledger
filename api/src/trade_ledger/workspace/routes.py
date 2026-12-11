@@ -38,7 +38,7 @@ class ViewIn(BaseModel):
 
 
 def _store(request: Request) -> Store:
-    store: Store = request.app.state.store
+    store: Store = request.state.journal.store
     return store
 
 
@@ -47,7 +47,7 @@ def _selection_where(
 ) -> tuple[str, list[Any]]:
     if selection_id is None:
         return where_clause(filters, include_unpriced=True)
-    selections: SelectionStore = request.app.state.selections
+    selections: SelectionStore = request.state.journal.selections
     found = selections.get(selection_id)
     if found is None:
         raise HTTPException(status_code=404, detail="That trade selection has expired.")

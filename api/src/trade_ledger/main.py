@@ -1,25 +1,21 @@
+import asyncio
 import logging
 from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.gzip import GZipMiddleware
 
 from trade_ledger import __version__
 from trade_ledger.coach.routes import router as coach_router
-from trade_ledger.coach.service import CoachService
-from trade_ledger.coach.tools import ToolBox
 from trade_ledger.ingest.errors import IngestError
 from trade_ledger.ingest.routes import router as imports_router
-from trade_ledger.ingest.service import ImportService
-from trade_ledger.llm.coach import LLMCoach
 from trade_ledger.llm.routes import router as llm_router
-from trade_ledger.llm.secrets import make_secrets
 from trade_ledger.logging_setup import configure_api_logger
-from trade_ledger.metrics.engine import AnalysisEngine
 from trade_ledger.metrics.routes import router as analysis_router
 from trade_ledger.middleware import (
     AccessControlMiddleware,
@@ -34,10 +30,9 @@ from trade_ledger.security.events import SecurityLog
 from trade_ledger.security.perms import restrict_data_dir
 from trade_ledger.security.routes import router as auth_router
 from trade_ledger.settings import Settings, get_settings
-from trade_ledger.store.db import Store
 from trade_ledger.workspace.data_routes import router as data_router
 from trade_ledger.workspace.routes import router as workspace_router
-from trade_ledger.workspace.selection import SelectionStore
+from trade_ledger.workspace.session import Journal, JournalManager, JournalMiddleware
 
 MEGABYTE = 1024 * 1024
 
@@ -46,11 +41,22 @@ MEGABYTE = 1024 * 1024
 async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
     logger: logging.Logger = configure_api_logger(app.state.settings.data_dir)
     logger.info("API process started")
+    manager: JournalManager = app.state.journals
+
+    async def expire_journals() -> None:
+        while True:
+            await asyncio.sleep(60)
+            await run_in_threadpool(manager.expire)
+
+    cleanup = None if manager.settings.persist_journal else asyncio.create_task(expire_journals())
     try:
         yield
     finally:
-        store: Store = app.state.store
-        store.close()
+        if cleanup is not None:
+            cleanup.cancel()
+            with suppress(asyncio.CancelledError):
+                await cleanup
+        manager.close()
         app.state.security_log.close()
         logger.info("API process stopped")
 
@@ -78,9 +84,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = resolved
     app.state.sessions = SessionStore(resolved.session_idle_minutes * 60)
     app.state.login_throttle = LoginThrottle()
+    app.state.security_log = SecurityLog(resolved.data_dir)
+    if resolved.public:
+        restrict_data_dir(resolved.data_dir)
+    manager = JournalManager(resolved, app.state.security_log)
+    app.state.journals = manager
+    if resolved.persist_journal:
+        for name, value in vars(manager.default).items():
+            if not name.startswith("_"):
+                setattr(app.state, name, value)
 
     # Innermost first. A request passes CORS, gzip, the login and read-only gate, the body limit,
     # then the host/origin/method/header guard, the rate limit, and finally the response headers.
+    app.add_middleware(JournalMiddleware, manager=manager)
     app.add_middleware(
         AccessControlMiddleware,
         public=resolved.public,
@@ -94,43 +110,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=resolved.cors_origin_list,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type", "X-Ledger-Client"],
+        allow_headers=["Authorization", "Content-Type", "X-Ledger-Client", "X-Ledger-Workspace"],
     )
 
-    store = Store(resolved.data_dir, allow_sample_imports=resolved.allow_sample_imports)
-    app.state.store = store
-    app.state.security_log = SecurityLog(resolved.data_dir)
-    if resolved.public:
-        restrict_data_dir(resolved.data_dir)
-    app.state.analysis = AnalysisEngine(store)
-    app.state.selections = SelectionStore()
-    app.state.coach = CoachService(store, app.state.analysis)
-    app.state.tools = ToolBox(store, app.state.analysis, app.state.coach)
-    app.state.llm = LLMCoach(
-        store,
-        app.state.analysis,
-        app.state.coach,
-        app.state.tools,
-        make_secrets(resolved.llm_secret_store),
-        test_provider_url=resolved.llm_test_provider_url,
-    )
     app.include_router(analysis_router)
     app.include_router(coach_router)
     app.include_router(workspace_router)
     app.include_router(data_router)
     app.include_router(llm_router)
-    app.state.imports = ImportService(
-        store,
-        default_timezone=resolved.default_timezone,
-        max_upload_bytes=resolved.max_upload_mb * MEGABYTE,
-        scanner=resolved.scanner,
-        isolate_parsing=resolved.parse_isolation,
-        parse_timeout_seconds=resolved.parse_timeout_seconds,
-        parse_memory_mb=resolved.parse_memory_mb,
-        security_log=app.state.security_log,
-    )
     app.include_router(imports_router)
     app.include_router(auth_router)
+
+    @app.delete("/api/journal-session", status_code=204)
+    def end_persistent_journal_session() -> Response:
+        # Temporary sessions end in the middleware. Closing a page never deletes a saved journal.
+        return Response(status_code=204)
 
     @app.exception_handler(IngestError)
     async def ingest_error(_: Request, exc: IngestError) -> JSONResponse:
@@ -174,8 +168,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok", "service": "trade-ledger", "version": __version__}
 
     @app.get("/health/ready")
-    def health_ready(response: Response) -> dict[str, object]:
-        checks: dict[str, object] = app.state.store.health_check()
+    def health_ready(request: Request, response: Response) -> dict[str, object]:
+        journal: Journal = request.state.journal
+        checks = journal.store.health_check()
         core_ready = (
             checks["database"] == "ok"
             and checks["data_dir_writable"] is True
@@ -184,11 +179,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not core_ready:
             ai_status = "unknown"
         else:
-            config = app.state.llm.config()
-            if config.provider in app.state.llm.providers:
+            config = journal.llm.config()
+            if config.provider in journal.llm.providers:
                 ai_status = (
                     "unavailable"
-                    if app.state.llm.provider_unavailable(config.provider)
+                    if journal.llm.provider_unavailable(config.provider)
                     else "configured"
                 )
             else:

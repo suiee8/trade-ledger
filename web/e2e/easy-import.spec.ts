@@ -23,6 +23,31 @@ async function checkAndImport(page: Page) {
   await page.getByRole("button", { name: "Import records", exact: true }).click();
 }
 
+test("a second tab and a reload start with empty journals", async ({ page, context }) => {
+  test.skip(process.env.TRADE_LEDGER_PERSIST_JOURNAL !== "false", "Requires temporary journals");
+  await openImport(page);
+  await page.getByLabel("Trade file", { exact: true }).setInputFiles({
+    name: "session-trades.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("trade_id,symbol,side,entry_time,exit_time,qty,net_pnl\n"
+      + "session-check,PERSONAL,long,2026-01-06T10:00:00Z,2026-01-06T11:00:00Z,1,18\n"),
+  });
+  await checkAndImport(page);
+  const headline = page.getByRole("region", { name: "Headline numbers" });
+  await expect(headline.getByText("1 trades", { exact: true })).toBeVisible();
+
+  const secondTab = await context.newPage();
+  await secondTab.goto("/");
+  await secondTab.getByRole("button", { name: "Trades", exact: true }).click();
+  await expect(secondTab.getByText("Import your trade history to use this section.")).toBeVisible();
+  await expect(headline).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Analytics", exact: true }).click();
+  await expect(page.getByText("Import your trade history to use this section.")).toBeVisible();
+  await expect(page.locator(".import-status")).toHaveCount(0);
+});
+
 test("the intro guides an empty journal from Import to personal analytics", async ({ page }) => {
   await page.route("**/api/journal-status", (route) => route.fulfill({
     json: { trades: 0, activity_events: 0 },

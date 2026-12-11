@@ -60,7 +60,7 @@ class AskIn(BaseModel):
 
 
 def _llm(request: Request) -> LLMCoach:
-    coach: LLMCoach = request.app.state.llm
+    coach: LLMCoach = request.state.journal.llm
     return coach
 
 

@@ -37,7 +37,9 @@ Choose **Import** and select a CSV, TSV, text, XLSX, XLS, or JSON export. The ap
 
 When trades are already in the journal, the Import screen shows an **A trade file is already uploaded** card with the symbols and accounts on file and an **Open dashboard** button. Importing another file adds only trades that are not already present.
 
-Uploads are limited to 200 MB by default. Archives are accepted only as XLSX files and are rejected if they contain unsafe paths, too many files, excessive expanded size, or an unusually high compression ratio. Imported files and the local database remain on this computer.
+Uploads are limited to 200 MB by default. Archives are accepted only as XLSX files and are rejected if they contain unsafe paths, too many files, excessive expanded size, or an unusually high compression ratio.
+
+Each page load opens a separate, empty journal. Use **Settings → Export everything** before reloading or closing the page to keep a copy. Imports are processed in a temporary workspace. If the page cannot notify the API when it closes, the API removes the workspace after two hours of inactivity. An operator can explicitly opt into a saved local journal with `TRADE_LEDGER_PERSIST_JOURNAL=true`.
 
 Missing prices, fees, stops, and P&L stay unavailable; the app never substitutes zero. If a file has no P&L, activity counts and symbol/time summaries are still shown, while P&L-dependent metrics and the Coach verdict are marked unavailable/cannot be assessed. Notional is not treated as P&L.
 

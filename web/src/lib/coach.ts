@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { apiBase, requestJson } from "./api";
+import { journalUrl, requestJson } from "./api";
 import { CoachReportSchema, type CoachReport } from "./schemas";
 
 export const COACH_STEPS = [
@@ -78,7 +78,9 @@ export function useCoachRun(params: string, trigger: number, enabled: boolean): 
     setSteps(initialSteps());
     setError(null);
     const query = [params, force ? "force=true" : ""].filter(Boolean).join("&");
-    const stream = new EventSource(`${apiBase()}/api/coach/stream${query ? `?${query}` : ""}`);
+    const stream = new EventSource(journalUrl(`/api/coach/stream${query ? `?${query}` : ""}`), {
+      withCredentials: true,
+    });
     let finished = false;
     let opened = false;
     stream.addEventListener("open", () => {

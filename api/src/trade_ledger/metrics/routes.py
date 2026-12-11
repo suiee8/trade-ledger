@@ -93,7 +93,7 @@ class SelectionBody(BaseModel):
 
 
 def _engine(request: Request) -> AnalysisEngine:
-    engine: AnalysisEngine = request.app.state.analysis
+    engine: AnalysisEngine = request.state.journal.analysis
     return engine
 
 
@@ -278,7 +278,7 @@ def create_selection(request: Request, body: SelectionBody) -> dict[str, Any]:
     """Turn a brushed range on a chart into a set of trades the Trades table can show."""
     bounds = [(bound.field, bound.low, bound.high) for bound in body.bounds]
     keys = _engine(request).select_trades(body.filters.to_filters(), bounds)
-    selections: SelectionStore = request.app.state.selections
+    selections: SelectionStore = request.state.journal.selections
     selection = selections.add(keys)
     return {"selection_id": selection.selection_id, "count": len(keys)}
 

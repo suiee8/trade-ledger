@@ -14,6 +14,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { App } from "./App";
 import { AuthGate } from "./components/AuthGate";
+import { endJournalSession } from "./lib/api";
+
+window.addEventListener("pagehide", endJournalSession);
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) window.location.reload();
+});
 
 const queryClient = new QueryClient({
   defaultOptions: {
