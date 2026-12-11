@@ -15,8 +15,8 @@ from dataclasses import asdict, dataclass
 from typing import Any, Final, cast
 
 import numpy as np
-import orjson
 import polars as pl
+from pydantic import ConfigDict, TypeAdapter
 
 from trade_ledger.metrics import explore, timelines
 from trade_ledger.metrics.behavior import analyze_behavior
@@ -52,6 +52,19 @@ KELLY_WARNING: Final = (
     "Kelly is shown as an upper bound on the fraction of equity to risk. It assumes the "
     "measured edge is real and stable. Do not size positions from it."
 )
+
+
+_METRICS_JSON = TypeAdapter(Any, config=ConfigDict(ser_json_inf_nan="null"))
+
+
+def _numpy_json_value(value: Any) -> Any:
+    if isinstance(value, (np.ndarray, np.generic)):
+        return value.tolist()
+    raise TypeError(f"Cannot serialize {type(value).__name__}")
+
+
+def encode_metrics(payload: dict[str, Any]) -> bytes:
+    return _METRICS_JSON.dump_json(payload, fallback=_numpy_json_value)
 
 
 @dataclass(frozen=True)
@@ -407,7 +420,7 @@ class AnalysisEngine:
     def dashboard_bytes(self, filters: Filters) -> tuple[str, bytes, bytes]:
         """(etag, json, gzipped json) for the dashboard, cached by dataset version and filters.
 
-        The payload is serialized once with orjson and compressed once at a low level, so a
+        The payload is serialized once and compressed once at a low level, so a
         repeat request is a dictionary lookup and a socket write. NaN becomes null.
         """
         etag = self.dashboard_etag(filters)
@@ -417,7 +430,7 @@ class AnalysisEngine:
                 self._wire.move_to_end(etag)
                 return etag, hit[0], hit[1]
         payload = self.dashboard(filters)
-        raw = orjson.dumps(payload, option=orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NON_STR_KEYS)
+        raw = encode_metrics(payload)
         packed = gzip.compress(raw, compresslevel=GZIP_LEVEL)
         with self._lock:
             self._wire[etag] = (raw, packed)
