@@ -252,7 +252,7 @@ class Store:
         exists = self._conn.execute(
             "SELECT 1 FROM information_schema.tables WHERE table_schema='main' "
             "AND table_name='schema_version'"
-        ).fetchone()
+        ).fetchall()
         versions = (
             [
                 row[0]
@@ -290,7 +290,7 @@ class Store:
         self._conn.execute(
             f"CREATE OR REPLACE VIEW demo_imports AS SELECT * FROM imports WHERE {predicate}"
         )
-        has_demos = self._conn.execute("SELECT 1 FROM demo_imports LIMIT 1").fetchone() is not None
+        has_demos = bool(self._conn.execute("SELECT 1 FROM demo_imports LIMIT 1").fetchall())
         # New demo imports are rejected in production. Empty and test journals can read
         # their tables directly until the next startup.
         demo_filter = (
@@ -314,16 +314,18 @@ class Store:
                 "INSERT INTO settings VALUES ('coach_report_cutoff', "
                 "CAST(now() AT TIME ZONE 'UTC' AS VARCHAR)) "
                 "ON CONFLICT DO NOTHING RETURNING value"
-            ).fetchone()
+            ).fetchall()
             if cutoff:
                 self._bump_version_locked()
 
     def journal_status(self) -> dict[str, int]:
         with self._lock:
-            counts = self._conn.execute(
-                "SELECT (SELECT count(*) FROM journal_trades), "
-                "(SELECT count(*) FROM journal_activity_events)"
-            ).fetchone()
+            counts = _first(
+                self._conn.execute(
+                    "SELECT (SELECT count(*) FROM journal_trades), "
+                    "(SELECT count(*) FROM journal_activity_events)"
+                ).fetchall()
+            )
         if counts is None:
             raise RuntimeError("Could not count journal records.")
         return {"trades": int(counts[0]), "activity_events": int(counts[1])}
@@ -397,7 +399,7 @@ class Store:
         """Check database access, data-folder write access, and available disk space."""
         try:
             with self._lock:
-                self._conn.execute("SELECT 1").fetchone()
+                self._conn.execute("SELECT 1").fetchall()
         except duckdb.Error as exc:
             message = str(exc).lower()
             error = "database_locked" if "lock" in message else "database_unavailable"

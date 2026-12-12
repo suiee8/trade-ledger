@@ -78,3 +78,15 @@ def test_provider_circuit_opens_after_three_failures_and_closes_after_cooldown(
     fail[0] = False
     assert llm.complete(provider, [], Deadline(30)) == Reply("ok")
     assert not llm.provider_unavailable("zai")
+
+
+@pytest.mark.parametrize("probe", ["health_check", "journal_status"])
+def test_export_after_status_probe(tmp_path: Path, probe: str) -> None:
+    from trade_ledger.store.export import write_export
+
+    store = Store(tmp_path)
+    try:
+        getattr(store, probe)()
+        assert write_export(store, tmp_path / "snapshot.zip")["trades"] == 0
+    finally:
+        store.close()

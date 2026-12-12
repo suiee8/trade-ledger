@@ -191,7 +191,7 @@ def delete_template(
 
 @router.get("/export")
 def export_all(request: Request) -> FileResponse:
-    """A zip with every trade, import, view, template, report, setting, and original file."""
+    """Export journal data, settings and normalized source records in one archive."""
     store = _store(request)
     path = store.staging_dir / f"export-{uuid.uuid4().hex}.zip"
     write_export(store, path)

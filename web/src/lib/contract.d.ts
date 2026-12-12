@@ -535,7 +535,7 @@ export interface paths {
         };
         /**
          * Export All
-         * @description A zip with every trade, import, view, template, report, setting, and original file.
+         * @description Export journal data, settings and normalized source records in one archive.
          */
         get: operations["export_all_api_export_get"];
         put?: never;

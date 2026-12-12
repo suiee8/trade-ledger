@@ -19,7 +19,7 @@ def _json(value: Any) -> str:
 
 
 def write_export(store: Store, destination: Path) -> dict[str, int]:
-    """Write trades, imports, views, templates, Coach reports, settings, and the original files.
+    """Write journal data, settings and normalized source records to a zip file.
 
     Returns how many of each were written. Nothing here leaves the computer.
     """
