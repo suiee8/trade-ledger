@@ -24,13 +24,13 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M4 login UI | partial | AuthGate.tsx and google.spec.ts. Settings sign-out retry, 401 expiry and axe passed at both widths. Official artwork and current branding review pending |
 | M4 configuration and guide | partial | settings.py, .env.example, google-signin-setup.md. Verify current redirect requirements with Google |
 | M4 mock and browser tests | done-tested | test_google.py 11 passed, google.spec.ts 2 passed including axe in Chromium |
-| M5 screen audit and navigation | partial | Navigation.tsx, App.tsx, routes.ts, navigation.spec.ts passed. All 17 a11y.spec.ts cases passed across desktop and mobile. Reviewed route focus, screen states, noUnused settings and console/TODO searches. Fixed PageDown listener race in smooth-scroll.spec.ts, 4/4 repeated runs passed. Final browser regression pending |
+| M5 screen audit and navigation | done-tested | Navigation.tsx, App.tsx, routes.ts, navigation.spec.ts passed. All 17 a11y.spec.ts cases passed across desktop and mobile. Reviewed route focus, screen states, noUnused settings and console/TODO searches. Fixed PageDown listener race in smooth-scroll.spec.ts, 4/4 repeated runs passed. Final Chromium suite passed |
 | M5 product polish | done-tested | Diagnostics.tsx, Settings.tsx, Dashboard.tsx, data_routes.py, test_diagnostics_allowlist, synthetic screenshots. Added retention disclosure, fixed import locale, scheduled deletions with Undo, VITE_SITE_ORIGIN for preview URL. 14 targeted Chromium cases passed including scheduling, Undo, sign-out and templates |
 | M5 types and coverage | done-tested | added api-contract.mjs and client.ts, pnpm api:contract passed, coverage:core 83.67% against 75% (220 passed, 1 skipped). Auth and diagnostics use generated GET types. 67 web tests passed, selected frontend line coverage 93.44% against 75% |
 | M5 documentation and ADRs | done-untested | README, user-guide.md, faq.md, architecture.md, ADR 0015–0017, SECURITY.md verified, CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT and templates added |
 | M6 deployment kit | partial | Dockerfile, compose.yaml, deploy/Caddyfile and README. Docker build lint, Compose config, API smoke 200/401 and Caddy validation passed. Local Caddy TLS and redirect passed. Combined Compose start failed copying API layers on VFS before startup. Verify on a larger Docker host, then test external certificates and Windows |
 | M6 CI gates | partial | .github/workflows/ci.yml, Dependabot and brand check. Added browser, contract, coverage, Windows Job Object test, temporary journal and Docker gates. Hosted CI and branch protection pending |
-| M6 fresh clone and full verification | partial | bootstrap passed, fixed scripts/dev.mjs port shadowing, fresh dev health and web 200. Fresh bootstrap and both dev endpoints passed at 7e757f7. Fresh b9d7bb2 pnpm check passed, 67 web and 460 API, 1 Windows-only skip. Export and dropped-stream tests each passed twice on an isolated API after fixes. Latest checkout pnpm check passed with 462 API and 67 web, only the Windows job skipped. Final browser rerun pending |
+| M6 fresh clone and local verification | done-tested | bootstrap passed, fixed scripts/dev.mjs port shadowing, fresh dev health and web 200. Fresh bootstrap and both dev endpoints passed at 7e757f7. Fresh b9d7bb2 pnpm check passed, 67 web and 460 API, 1 Windows-only skip. Export and dropped-stream tests each passed twice on an isolated API after fixes. Latest checkout pnpm check passed with 462 API and 67 web, only the Windows job skipped. Final pnpm test:e2e passed 112, 0 failed or flaky. The one conditional temporary journal case passed separately |
 | M6 Lighthouse | done-tested | Shell.tsx skips unused graphics modules on touch, shell-effects.css uses the static wordmark. Production HTTPS via deploy/Caddyfile scored 91/100, 91/100, 94/100. See security.md for measurements |
 | M6 conditional version and changelog | not started | release blocked. Version unchanged until all gates pass |
 
@@ -41,3 +41,15 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 - Two cold Coach timing assertions failed under concurrent browser load. Both passed in the fresh checkout without changing the thresholds, metrics or Coach logic. The scanner-enabled run used a test-only signature, not current antivirus definitions.
 - See [release checklist](release-checklist.md) for the external steps, test environments and release conditions. Version remains 0.1.0.
 - The next full run identified two intermittent issues. A partial DuckDB fetch blocked exports after a status check. Both probe regression cases reproduced the issue and now pass. chaos.spec.ts now blocks worker interception in the simulated outage suite and waits for an actual failed stream request. Four isolated repeat cases passed.
+
+## Final local result at 9c4eff2
+
+| Gate | Result |
+|---|---|
+| pnpm check | 462 API passed (+30 from baseline) with only test_windows_worker_job skipped on Linux. 67 web passed (+3). Both cold Coach tests and the 10,613-trade benchmark met the original limits when run serially. |
+| Browser | 112 passed, no failures or retries reported. The additional temporary-mode test passed separately, covering all 113 cases. Chromium, synthetic records, mock Google and mock AI. |
+| Build and contracts | ESLint, strict TypeScript, Ruff with S rules, Pyright, brand, OpenAPI comparison, frontend coverage and production build passed. Rebuilt without the E2E API override. Vite reported third-party annotation and chunk-size warnings. |
+| Security | 117 of 118 security cases passed including ClamAV test signature. The Windows-only case needs Windows. pip-audit, pnpm audit and redacted Gitleaks scans clean. Full passive ZAP baseline outstanding. |
+| Operations | Latest Compose config and both Docker build checks clean. Local Caddy HTTPS works. Combined runtime, public TLS, keychain, live AV and Google approval remain unverified. CI configuration is local until the owner publishes it. |
+
+No Critical finding was confirmed. Original High findings and control boundaries are tracked in [production readiness](production-readiness.md). The next release review must address the partial rows and [manual steps](release-checklist.md) before setting 1.0.0.

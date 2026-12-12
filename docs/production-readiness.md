@@ -28,7 +28,7 @@ Public release is blocked. Severity reflects potential impact and exposure in th
 | A09 Logging | V7.1–7.4 | security/events.py, test redaction and failures |
 | A10 SSRF | V12.6, V13.1 | llm/ provider destinations, verify redirects and allow-list |
 
-## Follow-up review at c321c8b
+## Follow-up review through 9c4eff2
 
 | Original High finding | Resolution and evidence | Remaining boundary |
 |---|---|---|
