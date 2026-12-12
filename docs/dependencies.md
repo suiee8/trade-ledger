@@ -157,3 +157,8 @@ uv run --directory api python -c "from importlib.metadata import distributions; 
 ## Single-owner login
 
 Authlib 1.9.11 (BSD-3-Clause) handles authorization code, PKCE and OIDC validation. Its JOSE implementation joserfc 1.8.0 (BSD-3-Clause) also signs test tokens. HTTPX2 (BSD-3-Clause), previously a dev dependency, is needed by this Authlib release for async exchanges. No paid service or browser SDK is required by this implementation.
+
+## Development verification
+
+- openapi-typescript 7.10.1 (MIT) generates declarations from the local FastAPI schema. The transport keeps the existing session and retry policy.
+- pytest-cov 7.1.0 (MIT) and coverage.py 7.18.0 (Apache-2.0) report branch-independent statement coverage of import, security and store modules in the core test run.

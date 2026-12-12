@@ -1,3 +1,4 @@
+import { Diagnostics } from "../components/Diagnostics";
 import { useEffect, useState } from "react";
 
 import { Panel } from "../components/Panel";
@@ -630,6 +631,7 @@ export default function Settings() {
         <LanguageModel settings={settings} />
         <ExportAll settings={settings} />
         <Templates />
+        <Diagnostics />
         <RemoveDemoTrades />
         <Wipe settings={settings} />
       </div>

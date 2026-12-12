@@ -5,8 +5,9 @@ import { defineConfig } from "vitest/config";
 import { VitePWA } from "vite-plugin-pwa";
 
 // Vite's dev server injects an inline React Refresh preamble, so only the dev server may allow inline scripts.
+const apiOrigin = new URL(process.env.VITE_API_URL || "http://127.0.0.1:8000").origin;
 const contentSecurityPolicy = (scriptSrc: string) =>
-  `default-src 'self'; script-src ${scriptSrc}; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 ws://127.0.0.1:5173 ws://localhost:5173; img-src 'self' data: blob:; style-src ${scriptSrc}; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`;
+  `default-src 'self'; script-src ${scriptSrc}; connect-src 'self' ${apiOrigin} http://localhost:8000 ws://127.0.0.1:5173 ws://localhost:5173; img-src 'self' data: blob:; style-src ${scriptSrc}; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`;
 
 const securityHeaders = (scriptSrc: string) => ({
   "Content-Security-Policy": contentSecurityPolicy(scriptSrc),

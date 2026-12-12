@@ -1,3 +1,4 @@
+import { IMPORT_TEMPLATE } from "../lib/import-format";
 import { IconAnalytics, IconBehavior, IconSimulator, IconTrades } from "../components/icons";
 import { useUi } from "../state/ui";
 
@@ -18,6 +19,7 @@ export default function Dashboard({ hasJournal }: { hasJournal: boolean }) {
         <p className="lede">Understand your trading from your own records. Import a trade history, review the results, and see which habits shape your performance.</p>
         <div className="row-actions">
           <button type="button" className="btn btn-primary" onClick={() => setRoute("import")}>Import trades</button>
+          {!hasJournal && <a className="btn" href={IMPORT_TEMPLATE} download>Download template</a>}
           {hasJournal && <>
             <button type="button" className="btn" onClick={() => setRoute("trades")}>View trades</button>
             <button type="button" className="btn" onClick={() => setRoute("analytics")}>Open Analytics</button>

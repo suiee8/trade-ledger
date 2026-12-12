@@ -24,10 +24,10 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M4 login UI | partial | AuthGate.tsx and google.spec.ts. Official artwork, current branding review and logout failure UI pending |
 | M4 configuration and guide | partial | settings.py, .env.example, google-signin-setup.md. Verify current redirect requirements with Google |
 | M4 mock and browser tests | done-tested | test_google.py 11 passed, google.spec.ts 2 passed including axe in Chromium |
-| M5 screen audit and navigation | not started | pending verification |
-| M5 product polish | not started | pending verification |
-| M5 types and coverage | not started | pending verification |
-| M5 documentation and ADRs | not started | pending verification |
+| M5 screen audit and navigation | partial | Navigation.tsx, App.tsx, routes.ts, navigation.spec.ts passed. Full per-screen state, focus, consistency and dead-code audit pending |
+| M5 product polish | partial | Diagnostics.tsx, Settings.tsx, Dashboard.tsx, data_routes.py, test_diagnostics_allowlist, synthetic screenshots. Review formatting, destructive undo and social preview deployment URL |
+| M5 types and coverage | partial | added api-contract.mjs and client.ts, pnpm api:contract passed, coverage:core 83.67% against 75% (220 passed, 1 skipped). Extend typed client use beyond diagnostics and add frontend coverage |
+| M5 documentation and ADRs | done-untested | README, user-guide.md, faq.md, architecture.md, ADR 0015–0017, SECURITY.md verified, CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT and templates added |
 | M6 deployment kit | not started | pending verification |
 | M6 CI gates | not started | pending verification |
 | M6 fresh clone and full verification | not started | pending verification |

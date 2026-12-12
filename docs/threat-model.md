@@ -49,7 +49,7 @@ This document describes the local journal's assets, trust boundaries, controls, 
 
 - **Compromised machine.** Malware running as the user can read `.ledger-data` and the keychain.
 - **Parser zero-days.** The worker limits damage but is not a sandbox. Third-party parsers may have unknown flaws.
-- **Social engineering.** A user can be talked into importing a file, enabling public mode with a weak password, or exposing the port.
+- **Social engineering.** A user can be talked into importing a file, allowing an unintended Google owner, or exposing the port.
 - **Scanner gaps.** Without ClamAV or Defender no malware scan happens; signature scanners miss new samples.
 - **Windows permissions.** Folder restriction on Windows is documented, not enforced automatically.
 - **Accepted dependency findings** are listed with their exceptions in `docs/security.md`.

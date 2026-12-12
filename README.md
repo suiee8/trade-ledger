@@ -12,7 +12,9 @@ Trade Ledger is a local-first trading journal for reviewing completed trades. Im
 
 ## Get started
 
-**Requirements:** Node.js 22+, pnpm 12.18.0, Python 3.12, and [uv](https://docs.astral.sh/uv/).
+**Requirements:** Node.js 22+, pnpm 12.23.0, Python 3.12, and [uv](https://docs.astral.sh/uv/).
+
+Linux also requires libseccomp2 for file imports. Keep the API on loopback for local use. The default journal is temporary and a reload starts a new one. Export first or configure LEDGER_PERSIST_JOURNAL=true. Public single-owner mode needs [Google setup](docs/google-signin-setup.md) and remains under [release review](docs/production-ledger.md). See the [FAQ](docs/faq.md).
 
 Run these commands from the repository root in PowerShell or a terminal:
 
@@ -61,3 +63,10 @@ See the [validation report](docs/test-report.txt) for dated results and [CI](.gi
 | Report a vulnerability privately | [Security policy](SECURITY.md) |
 
 The project is licensed under the [MIT License](LICENSE).
+
+## Synthetic example
+
+The bundled 1,000-trade sample produced these screens in a disposable test journal.
+
+![Analytics with synthetic equity and drawdown](docs/screenshots/sample-analytics.png)
+![Trades from synthetic data](docs/screenshots/sample-trades.png)

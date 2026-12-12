@@ -28,3 +28,4 @@ benchmarks/out/
 web/test-results/
 web/playwright-report/
 
+api/.coverage

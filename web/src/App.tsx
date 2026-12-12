@@ -6,6 +6,7 @@ import { FilterBar } from "./components/FilterBar";
 import { FilterSlot } from "./components/FilterSheet";
 import { HealthBadge } from "./components/HealthBadge";
 import { Shell } from "./components/Shell";
+import { Information, Navigation, ScreenBoundary } from "./components/Navigation";
 import { useImportSession } from "./lib/import-session";
 import { useAvailability, useFilterOptions, useJournalStatus } from "./lib/queries";
 import { ROUTE_LABELS } from "./routes";
@@ -75,7 +76,9 @@ export function App() {
   }, [colorBlind]);
 
   const screen =
-    route === "dashboard" ? (
+    route === "missing" || route === "privacy" ? (
+      <Information missing={route === "missing"} />
+    ) : route === "dashboard" ? (
       <DashboardScreen hasJournal={hasJournal} />
     ) : needsJournal && journal.isPending ? (
       <ScreenFallback />
@@ -127,7 +130,8 @@ export function App() {
         {(route === "dashboard" || route === "trades" || route === "analytics") && hasImportNotice && (
           <Suspense fallback={null}><ImportNotice /></Suspense>
         )}
-        <Suspense fallback={<ScreenFallback />}>{screen}</Suspense>
+        <Navigation route={route} />
+        <ScreenBoundary key={route}><Suspense fallback={<ScreenFallback />}>{screen}</Suspense></ScreenBoundary>
       </Shell>
       {hasTrades && (coachVisited || coachOpen) && <Suspense fallback={null}><CoachDrawer /></Suspense>}
     </>

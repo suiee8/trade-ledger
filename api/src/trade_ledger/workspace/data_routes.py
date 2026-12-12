@@ -228,3 +228,26 @@ def wipe_everything(request: Request, body: WipeBody) -> dict[str, Any]:
             continue
     removed["api_keys"] = keys
     return {"wiped": True, "removed": removed}
+
+
+class DiagnosticsOut(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    version: str
+    database_bytes: int
+    schema_version: int
+    database: str
+
+
+@router.get("/diagnostics", response_model=DiagnosticsOut)
+def diagnostics(request: Request) -> dict[str, str | int]:
+    """Only explicitly allowed non-journal fields can be exported."""
+    from trade_ledger import __version__
+    from trade_ledger.store.db import SCHEMA_STEPS
+
+    store = _store(request)
+    return {
+        "version": __version__,
+        "database_bytes": store.db_path.stat().st_size,
+        "schema_version": len(SCHEMA_STEPS),
+        "database": str(store.health_check()["database"]),
+    }

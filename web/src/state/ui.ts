@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { migrateLegacyStorage } from "../lib/storageMigration";
-import type { Route } from "../routes";
+import { routeFromPath, type Route } from "../routes";
 
 migrateLegacyStorage();
 
@@ -111,7 +111,7 @@ interface UiStore {
 }
 
 export const useUi = create<UiStore>()((set, get) => ({
-  route: "dashboard",
+  route: routeFromPath(globalThis.location?.pathname ?? "/"),
   colorBlind: readColorBlind(),
   columns: readColumns(),
   selectedTradeKey: null,
@@ -134,7 +134,12 @@ export const useUi = create<UiStore>()((set, get) => ({
   },
   requestCoachRun: () => set({ coachOpen: true, coachRunToken: get().coachRunToken + 1 }),
   highlightTrade: (key) => set({ highlightTradeKey: key }),
-  setRoute: (route) => set({ route, selectedTradeKey: null, highlightTradeKey: null }),
+  setRoute: (route) => {
+    if (globalThis.location && routeFromPath(location.pathname) !== route) {
+      history.pushState(null, "", route === "dashboard" ? "/" : "/" + route);
+    }
+    set({ route, selectedTradeKey: null, highlightTradeKey: null });
+  },
   toggleColorBlind: () => {
     const next = !get().colorBlind;
     try {

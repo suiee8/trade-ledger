@@ -3,10 +3,13 @@
 ```mermaid
 flowchart LR
   Browser["React + TypeScript PWA<br/>127.0.0.1:5173"] -->|"JSON and Coach stream"| API["FastAPI service<br/>127.0.0.1:8000"]
+  API --> Gate["Public session gate"] --> Google["Google OIDC"]
+  Ingest --> Worker["Restricted worker"] --> Stage["Private JSON rows"]
+  DB --> Upgrades["Version history and snapshots"]
   API --> Ingest["Content-based ingestion<br/>profile, infer, map, validate"]
   Ingest --> ImportReview["Import review<br/>roles, confidence, capabilities"]
   ImportReview --> Browser
-  Ingest --> Raw["Original uploads<br/>Parquet on local disk"]
+  Ingest --> Raw["Parsed source rows<br/>Parquet on local disk"]
   Ingest --> DB[("Canonical trades<br/>DuckDB and allow-listed views")]
   DB --> Metrics["Deterministic metrics<br/>statistics and simulations"]
   Metrics --> Coach["Rules-based Coach<br/>evidence and report"]
@@ -27,13 +30,13 @@ flowchart LR
 ## Boundaries
 
 - The browser talks to a FastAPI process on `127.0.0.1`. Default CORS allows the local Vite origins.
-- Raw uploads and the DuckDB database stay on the user's machine. The browser does not send files to a hosted service.
+- The API stores parsed rows and DuckDB on its host. A public deployment receives uploads over HTTPS.
 - Deterministic Python code owns parsing, normalization, arithmetic, confidence intervals, simulations, and report evidence.
 - Import inference uses file structure and content; broker layouts are optional hints. Missing financial values remain unavailable rather than being represented as zero.
 - An optional Coach can call seven typed read tools (`get_metrics`, `compare_segments`, `find_leaks`, `find_strengths`, `get_trade`, `list_trades`, `simulate_rule`) to explain tool results. It never becomes the source of a number; unsupported figures are withheld.
 - Provider keys are stored in the OS keychain. External model calls require explicit consent; aggregate-only data is the default.
 - CSV cells are neutralized after serialization, including negative numeric-looking cells. JSON numeric values stay numeric.
-- ZIP exports are assembled locally and contain the selected data and original uploads.
+- ZIP exports are assembled locally and contain the selected data and parsed rows.
 - The current provider catalog has no Ollama adapter. Installing Ollama does not connect it to this build.
 - Coach tools use typed arguments against application-owned queries. Journal field edits run through explicit user actions in the web app.
 

@@ -5,7 +5,9 @@ export type Route =
   | "simulator"
   | "trades"
   | "import"
-  | "settings";
+  | "settings"
+  | "privacy"
+  | "missing";
 
 export const ROUTE_LABELS: Record<Route, string> = {
   dashboard: "Dashboard",
@@ -15,4 +17,11 @@ export const ROUTE_LABELS: Record<Route, string> = {
   trades: "Trades",
   import: "Import",
   settings: "Settings",
+  privacy: "Privacy",
+  missing: "Page not found",
 };
+
+export function routeFromPath(path: string): Route {
+  const name = path.replace(/^\//, "").replace(/\/$/, "") || "dashboard";
+  return Object.hasOwn(ROUTE_LABELS, name) ? name as Route : "missing";
+}

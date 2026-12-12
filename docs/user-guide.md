@@ -76,3 +76,7 @@ Keep exports in a secure location: they contain financial and behavioral journal
 ## Important notice
 
 Trade Ledger is an organizational and educational tool. It is not financial, investment, tax, or legal advice, and its historical calculations do not predict future results. Verify imported data and consult a qualified professional for decisions.
+
+## Navigate and troubleshoot
+
+Press Ctrl+K or ⌘+K, type a screen name and press Enter. Escape closes the palette. Links such as /settings and /privacy open a screen directly. A link never carries your trades. Settings → About shows the version and build. Diagnostics exports only version, database status, database file size and schema version. See the [FAQ](faq.md) for retention and import troubleshooting.

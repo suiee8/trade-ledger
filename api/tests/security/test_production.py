@@ -67,3 +67,13 @@ def test_redacted_event(tmp_path: Path) -> None:
     line = (tmp_path / "logs/security.log").read_text()
     assert "private" not in line
     assert json.loads(line)["path"] == "/api/auth"
+
+
+def test_diagnostics_allowlist(tmp_path: Path) -> None:
+    app = create_app(Settings.model_validate({"data_dir": tmp_path}))
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        report = client.get("/api/diagnostics").json()
+        assert set(report) == {"version", "database", "database_bytes", "schema_version"}
+        assert report["database"] == "ok"
+        assert report["schema_version"] == 2
+        assert str(tmp_path) not in json.dumps(report)
