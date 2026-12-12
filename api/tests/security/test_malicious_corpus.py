@@ -11,6 +11,8 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from trade_ledger.main import create_app
 from trade_ledger.settings import Settings
@@ -171,3 +173,44 @@ def test_mutated_valid_files_never_raise_an_unhandled_exception(client: TestClie
             mutated[rng.randrange(len(mutated))] = rng.randrange(256)
         _upload(client, "mutated.csv", bytes(mutated))
     assert client.get("/health").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "xml",
+    [
+        b'<!DOCTYPE x [<!ENTITY a SYSTEM "file:///nonexistent">]><x>&a;</x>',
+        b'<!DOCTYPE x [<!ENTITY a "ha"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;">]><x>&b;</x>',
+        b"<workbook>",
+    ],
+)
+def test_unsafe_xml(client: TestClient, xml: bytes) -> None:
+    _refused(client, "unsafe.xlsx", _zip({"xl/workbook.xml": xml}), "unsafe_xml")
+
+
+def test_truncated_and_nested_inputs(client: TestClient) -> None:
+    _refused(client, "broken.xlsx", _zip({"xl/workbook.xml": b"<workbook/>"})[:-20])
+    _refused(client, "nested.json", b"[" * 35 + b"0" + b"]" * 35, "json_too_deep")
+    _refused(client, "large.csv", SAFE_CSV + b"x" * 33000 + b",long,1\n", "cell_too_long")
+
+
+def test_original_discarded(tmp_path: Path) -> None:
+    with TestClient(
+        create_app(Settings.model_validate({"data_dir": tmp_path, "persist_journal": True})),
+        base_url="http://127.0.0.1",
+    ) as session:
+        result = _upload(session, "safe.csv", SAFE_CSV)
+        assert result.status_code == 200
+        assert result.json()["scan"] == "not_scanned"
+        staged = list(tmp_path.rglob("*.bin"))
+        assert len(staged) == 1
+        assert SAFE_CSV not in staged[0].read_bytes()
+        assert b'["AAPL","long","1"]' in staged[0].read_bytes()
+
+
+@given(
+    blob=st.binary(max_size=4096),
+    suffix=st.sampled_from(["csv", "xlsx", "json", "xls", "tsv", "txt"]),
+)
+@settings(max_examples=12, deadline=None)
+def test_fuzz_upload(client: TestClient, blob: bytes, suffix: str) -> None:
+    _upload(client, "input." + suffix, blob)

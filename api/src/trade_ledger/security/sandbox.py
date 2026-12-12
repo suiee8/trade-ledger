@@ -9,8 +9,11 @@ import sys
 from pathlib import Path
 from typing import Any, cast
 
+from pydantic import TypeAdapter
+
+from trade_ledger.ingest.analysis import Analysis
 from trade_ledger.ingest.errors import IngestError
-from trade_ledger.settings import ENV_PREFIXES
+from trade_ledger.ingest.options import ImportOptions
 
 
 def run_isolated_probe(
@@ -20,24 +23,33 @@ def run_isolated_probe(
     timezone: str,
     timeout_seconds: int,
     memory_mb: int,
-    layout: str = "{}",
-) -> None:
-    """Raise IngestError when the worker rejects, crashes, or times out. Returns when it is safe."""
+    options: ImportOptions,
+    output: Path | None = None,
+    template: dict[str, str | None] | None = None,
+) -> Analysis:
+    """Return typed inference results without loading the raw upload in the API."""
     environment = {
-        key: value for key, value in os.environ.items() if not key.upper().startswith(ENV_PREFIXES)
+        k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR", "LANG", "TZ") if k in os.environ
     }
     environment.update({"OPENBLAS_NUM_THREADS": "1", "POLARS_MAX_THREADS": "2"})
     command = [
         sys.executable,
+        "-I",
         "-m",
         "trade_ledger.security.worker",
-        str(path),
-        filename,
-        timezone,
         str(memory_mb),
         str(timeout_seconds),
-        layout,
     ]
+    payload = json.dumps(
+        {
+            "path": str(path),
+            "filename": filename,
+            "timezone": timezone,
+            "output": str(output) if output else None,
+            "template": template,
+            "options": options.model_dump(mode="json"),
+        }
+    ).encode()
     try:
         completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
             command,
@@ -45,7 +57,7 @@ def run_isolated_probe(
             timeout=timeout_seconds,
             check=False,
             env=environment,
-            stdin=subprocess.DEVNULL,
+            input=payload,
         )
     except subprocess.TimeoutExpired as exc:
         raise IngestError(
@@ -53,6 +65,8 @@ def run_isolated_probe(
         ) from exc
     except OSError as exc:
         raise IngestError("parse_failed", "The file could not be read.") from exc
+    if completed.returncode:
+        raise IngestError("parse_failed", "The reader stopped before finishing.")
     lines = [line for line in completed.stdout.decode("utf-8", "replace").splitlines() if line]
     try:
         parsed: object = json.loads(lines[-1])
@@ -70,3 +84,11 @@ def run_isolated_probe(
             str(result.get("message", "The file could not be read.")),
             status=status if isinstance(status, int) else 422,
         )
+
+    try:
+        analysis = TypeAdapter(Analysis).validate_json(result["analysis"])
+    except (ValueError, KeyError, TypeError) as exc:
+        raise IngestError("parse_failed", "Invalid reader response.") from exc
+    analysis.source.path = path
+    analysis.source.staged = True
+    return analysis

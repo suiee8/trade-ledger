@@ -10,12 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from trade_ledger.atomic import atomic_path
-from trade_ledger.ingest.analysis import Analysis, analyze
+from trade_ledger.ingest.analysis import Analysis
 from trade_ledger.ingest.canonical import ALL_FIELDS
 from trade_ledger.ingest.easy import check_rows, confidence_fields, defaults, record_assumptions
 from trade_ledger.ingest.errors import IngestError
 from trade_ledger.ingest.export import rejected_csv
-from trade_ledger.ingest.fileio import validate_extension_and_content
 from trade_ledger.ingest.options import ImportOptions
 from trade_ledger.ingest.quality import build_issues
 from trade_ledger.ingest.run import RunOutcome, run_import
@@ -59,7 +58,6 @@ class ImportService:
         max_upload_bytes: int,
         *,
         scanner: str = "off",
-        isolate_parsing: bool = True,
         parse_timeout_seconds: int = 60,
         parse_memory_mb: int = 4096,
         security_log: SecurityLog | None = None,
@@ -68,7 +66,6 @@ class ImportService:
         self.default_timezone = default_timezone
         self.max_upload_bytes = max_upload_bytes
         self.scanner = scanner
-        self.isolate_parsing = isolate_parsing
         self.parse_timeout_seconds = parse_timeout_seconds
         self.parse_memory_mb = parse_memory_mb
         self.security_log = security_log
@@ -77,34 +74,26 @@ class ImportService:
         if self.security_log is not None:
             self.security_log.record("rejected_upload", path="/api/imports", reason=reason)
 
-    def _quarantine_checks(self, path: Path, filename: str, options: ImportOptions) -> str:
-        """Validate, scan, and parse the staged file in a child process. Returns the scan status."""
-        try:
-            validate_extension_and_content(path, filename)
-            scan = scan_file(path, self.scanner)
-            if scan.status == "infected":
-                raise IngestError("malware_detected", "The scanner flagged this file.", status=422)
-            if self.isolate_parsing:
-                run_isolated_probe(
-                    path,
-                    filename,
-                    timezone=self.default_timezone,
-                    timeout_seconds=self.parse_timeout_seconds,
-                    memory_mb=self.parse_memory_mb,
-                    layout=options.model_dump_json(include={"delimiter", "header_row"}),
-                )
-        except IngestError as exc:
-            self._refuse(exc.code)
-            raise
-        return scan.status
+    def _analyze(self, path: Path, options: ImportOptions, filename: str = "") -> Analysis:
+        def run(output: Path | None, template: dict[str, str | None] | None = None) -> Analysis:
+            return run_isolated_probe(
+                path,
+                filename,
+                timezone=self.default_timezone,
+                timeout_seconds=self.parse_timeout_seconds,
+                memory_mb=self.parse_memory_mb,
+                options=options,
+                output=output,
+                template=template,
+            )
 
-    def _analyze(self, path: Path, options: ImportOptions) -> Analysis:
-        return analyze(
-            path,
-            options,
-            default_timezone=self.default_timezone,
-            template_lookup=self.store.get_template,
-        )
+        if filename:
+            with atomic_path(path) as output:
+                analysis = run(output)
+        else:
+            analysis = run(None)
+        template = self.store.get_template(analysis.fingerprint)
+        return run(None, template) if template else analysis
 
     def staged_path(self, preview_id: str) -> Path:
         return self.store.staging_dir / f"{preview_id}.bin"
@@ -121,9 +110,17 @@ class ImportService:
         options = options or ImportOptions()
         if sha256 in DEMO_HASHES and not self.store.allow_sample_imports:
             raise IngestError("demo_file", "Choose your own trade export to start your journal.")
-        scan_status = self._quarantine_checks(path, filename, options)
-        timezone = self.store.get_setting("import_timezone")
-        analysis = self._analyze(path, options.model_copy(update={"timezone": timezone}))
+        try:
+            scan_status = scan_file(path, self.scanner).status
+            if scan_status == "infected":
+                raise IngestError("malware_detected", "The scanner flagged this file.", status=422)
+            timezone = self.store.get_setting("import_timezone")
+            analysis = self._analyze(
+                path, options.model_copy(update={"timezone": timezone}), filename
+            )
+        except IngestError as exc:
+            self._refuse(exc.code)
+            raise
         meta = {
             "filename": filename,
             "sha256": sha256,

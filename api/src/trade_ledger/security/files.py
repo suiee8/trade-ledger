@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import re
 import stat
+import struct
 import zipfile
 from pathlib import Path, PurePosixPath
-from typing import Final
+from typing import Any, Final
+
+import olefile  # pyright: ignore[reportMissingTypeStubs]
+from defusedxml import ElementTree as safe_xml  # pyright: ignore[reportMissingTypeStubs]
 
 from trade_ledger.ingest.errors import IngestError
 
@@ -59,9 +63,6 @@ FORBIDDEN_PARTS: Final[tuple[tuple[str, str, str], ...]] = (
 
 DDE_TEXT: Final = re.compile(
     rb"(?i)(?:^|[,;\t\"|\r\n])[ \t]*[=+\-@][ \t]*(?:cmd|powershell|mshta|msexcel|dde\w*)[ \t]*\|"
-)
-DDE_XML: Final = re.compile(
-    rb"(?i)<f[^>]{0,200}>[ \t]*(?:cmd|powershell|mshta|msexcel|dde\w*)[ \t]*\||<ddeLink"
 )
 OLE_BAD_MARKERS: Final[tuple[tuple[bytes, str, str], ...]] = (
     (
@@ -136,6 +137,33 @@ def check_ole_workbook(path: Path) -> None:
         if scan_file(path, marker):
             raise IngestError(code, message)
 
+    try:
+        document: Any = olefile.OleFileIO(str(path))
+        with document as book:
+            streams: list[list[str]] = book.listdir()
+            if any(len(parts) != 1 for parts in streams):
+                raise IngestError("embedded_object", "Nested XLS storage is not accepted.")
+            name = next(parts[0] for parts in streams if parts[0].lower() in {"workbook", "book"})
+            data: bytes = book.openstream(name).read()
+            offset = 0
+            while offset < len(data):
+                kind, size = struct.unpack_from("<HH", data, offset)
+                offset += 4
+                body = data[offset : offset + size]
+                if len(body) != size:
+                    raise ValueError
+                offset += size
+                if kind in (0x2F, 0xD3, 0x5D, 0x1B8) or (kind == 0x85 and body[5] in (1, 6)):
+                    raise IngestError(
+                        "active_content", "Active or encrypted XLS content is refused."
+                    )
+                if kind == 0x1AE and body[2:4] != b"\x01\x04":
+                    raise IngestError("external_link", "External XLS references are refused.")
+    except IngestError:
+        raise
+    except Exception as exc:
+        raise IngestError("bad_workbook", "Invalid XLS workbook.") from exc
+
 
 def _is_symlink(info: zipfile.ZipInfo) -> bool:
     mode = info.external_attr >> 16
@@ -153,7 +181,9 @@ def check_archive(path: Path) -> None:
                 content_types = archive.read("[Content_Types].xml")[:1_000_000].lower()
                 if b"macroenabled" in content_types or b"vbaproject" in content_types:
                     raise IngestError("macro_enabled", "Workbooks with macros are not accepted.")
-            _check_sheets_for_dde(archive, infos)
+            if len(names) != len(infos):
+                raise IngestError("bad_archive", "Duplicate workbook parts.")
+            _check_xml(archive, infos)
     except zipfile.BadZipFile as exc:
         raise IngestError(
             "bad_archive", "The file looks like a zip archive but cannot be read."
@@ -209,14 +239,30 @@ def _check_members(archive: zipfile.ZipFile, infos: list[zipfile.ZipInfo]) -> No
             raise IngestError("archive_nested", "The archive contains another archive.")
 
 
-def _check_sheets_for_dde(archive: zipfile.ZipFile, infos: list[zipfile.ZipInfo]) -> None:
+def _check_xml(archive: zipfile.ZipFile, infos: list[zipfile.ZipInfo]) -> None:
     for info in infos:
-        if not info.filename.lower().startswith("xl/worksheets/") or info.is_dir():
+        if not info.filename.lower().endswith((".xml", ".rels")):
             continue
-        tail = b""
-        with archive.open(info) as member:
-            while chunk := member.read(SCAN_CHUNK):
-                window = tail + chunk
-                if DDE_XML.search(window):
-                    raise IngestError("dde_formula", "The workbook contains a DDE command formula.")
-                tail = window[-SCAN_OVERLAP:]
+        try:
+            with archive.open(info) as member:
+                events: Any = safe_xml.iterparse(
+                    member, forbid_dtd=True, forbid_entities=True, forbid_external=True
+                )  # pyright: ignore
+                for _, node in events:
+                    tag = str(node.tag).rsplit("}", 1)[-1].lower()
+                    if tag in {"ddelink", "oleobject", "externallink", "olelink"} or (
+                        tag == "relationship" and str(node.get("TargetMode")).lower() == "external"
+                    ):
+                        raise IngestError("external_link", "External workbook content is refused.")
+                    if tag in {"f", "definedname"} and "|" in (node.text or ""):
+                        raise IngestError("dde_formula", "Command formulas are refused.")
+                    if tag == "override" and any(
+                        term in str(node.get("ContentType")).lower()
+                        for term in ("macroenabled", "vbaproject", "macrosheet")
+                    ):
+                        raise IngestError("macro_enabled", "Macros are refused.")
+                    node.clear()
+        except IngestError:
+            raise
+        except Exception as exc:
+            raise IngestError("unsafe_xml", "Invalid or unsafe workbook XML.") from exc

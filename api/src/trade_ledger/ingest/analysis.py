@@ -96,10 +96,18 @@ class Source:
     headers: tuple[str, ...]
     memory_rows: list[list[str]] | None  # all rows for XLSX, XLS, and JSON
     line_ending: str = "unknown"
+    staged: bool = False
     ignored_records: set[int] = field(default_factory=set[int])
 
     def iter_records(self) -> Iterator[tuple[int, list[str]]]:
         """Yield (record number, cells) for every record below the header."""
+        if self.staged:
+            with self.path.open("rb") as stream:
+                next(stream)
+                for number, line in enumerate(stream, 1):
+                    if number > self.header_record and number not in self.ignored_records:
+                        yield number, json.loads(line)
+            return
         if self.memory_rows is not None:
             for number, row in enumerate(self.memory_rows, start=1):
                 if number > self.header_record and number not in self.ignored_records:
@@ -199,7 +207,7 @@ def _infer_shape(fields: set[str], side_values: list[str] | None = None) -> str 
     return None
 
 
-def _open_source(path: Path, options: ImportOptions) -> Source:
+def open_source(path: Path, options: ImportOptions) -> Source:
     kind = detect_kind(path)
     encoding = ""
     head = ""
@@ -472,10 +480,11 @@ def analyze(
     options: ImportOptions,
     *,
     default_timezone: str = "UTC",
+    prepared: Source | None = None,
     template_lookup: TemplateLookup | None = None,
 ) -> Analysis:
     """Profile source rows once, then decide mappings, layout, and import assumptions."""
-    source = _open_source(path, options)
+    source = prepared or open_source(path, options)
     unique = unique_names(list(source.headers))
     source.headers = unique
     headers = list(unique)

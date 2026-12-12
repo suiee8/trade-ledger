@@ -147,3 +147,9 @@ uv run --directory api python -c "from importlib.metadata import distributions; 
 | --- | --- | --- | --- |
 | hypothesis | 6.170.15 | MPL-2.0 | Property tests. Development only. Not shipped. |
 | sortedcontainers | 2.4.0 | Apache-2.0 | Installed with Hypothesis. Development only. |
+
+## Upload worker
+
+- defusedxml 0.7.1 (PSF license) rejects DTDs, entity expansion and external XML references before workbook decoding.
+- olefile 0.47 (BSD) inspects legacy XLS compound storage and BIFF records before decoding.
+- Linux requires the system libseccomp.so.2 (LGPL-2.1), e.g. Debian libseccomp2. Worker startup fails closed without it. Windows uses the operating system Job Object API.

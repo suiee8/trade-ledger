@@ -216,6 +216,7 @@ def load_json_rows(path: Path, encoding: str) -> list[list[str]]:
     text = path.read_bytes().decode(encoding, errors="replace")
     try:
         payload: Any = json.loads(text)
+        _check_depth(payload)
     except json.JSONDecodeError as exc:
         raise IngestError("bad_json", f"Invalid JSON at line {exc.lineno}: {exc.msg}.") from exc
     except RecursionError as exc:
@@ -243,3 +244,14 @@ def unique_names(names: list[str]) -> tuple[str, ...]:
         seen[name] = count
         result.append(name if count == 1 else f"{name} ({count})")
     return tuple(result)
+
+
+def _check_depth(value: object, depth: int = 0) -> None:
+    if depth > 32:
+        raise IngestError("json_too_deep", "The JSON is nested too deeply.")
+    if isinstance(value, list):
+        for item in cast(list[object], value):
+            _check_depth(item, depth + 1)
+    elif isinstance(value, dict):
+        for item in cast(dict[str, object], value).values():
+            _check_depth(item, depth + 1)

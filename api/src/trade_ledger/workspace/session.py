@@ -59,7 +59,6 @@ class Journal:
             default_timezone=settings.default_timezone,
             max_upload_bytes=settings.max_upload_mb * 1024 * 1024,
             scanner=settings.scanner,
-            isolate_parsing=settings.parse_isolation,
             parse_timeout_seconds=settings.parse_timeout_seconds,
             parse_memory_mb=settings.parse_memory_mb,
             security_log=security_log,

@@ -294,6 +294,7 @@ function ReviewFile({ staged, remaining, onImported, onSkip }: {
       <header className="import-review-heading">
         <div>
           <h2 className="panel-title">{preview.filename}</h2>
+          <p className="muted">Malware scan · {preview.scan === "clean" ? "No threats detected" : "Not scanned"}</p>
           {remaining > 0 && <p className="muted">{remaining} more {remaining === 1 ? "file" : "files"}</p>}
         </div>
         <button type="button" className="btn btn-quiet" disabled={busy} onClick={onSkip}>

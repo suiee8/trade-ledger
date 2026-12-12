@@ -247,6 +247,7 @@ const columnProfileSchema = z.object({
 });
 
 export const PreviewSchema = z.object({
+  scan: z.enum(["clean", "not_scanned"]).optional(),
   preview_id: z.string(),
   filename: z.string(),
   sha256: z.string(),

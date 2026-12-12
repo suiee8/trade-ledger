@@ -11,38 +11,40 @@ import sys
 from pathlib import Path
 
 
-def _limit(memory_mb: int, cpu_seconds: int) -> None:
-    if sys.platform == "win32":
-        return
-    try:
-        import resource  # POSIX only
-    except ImportError:
-        return
-    limit = memory_mb * 1024 * 1024
-    try:
-        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))  # pyright: ignore[reportAttributeAccessIssue,reportUnknownMemberType]
-        resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds + 2))  # pyright: ignore[reportAttributeAccessIssue,reportUnknownMemberType]
-    except (ValueError, OSError):
-        return
-
-
 def _report(payload: dict[str, object]) -> None:
     sys.stdout.write("\n" + json.dumps(payload) + "\n")
     sys.stdout.flush()
 
 
 def main(argv: list[str]) -> int:
-    path, filename, timezone, memory_mb, cpu_seconds = argv[1:6]
-    _limit(int(memory_mb), int(cpu_seconds))
-    from trade_ledger.ingest.analysis import analyze
+    from trade_ledger.security.restrictions import restrict
+
+    restrict(int(argv[1]), int(argv[2]))
+    from pydantic import TypeAdapter
+
+    from trade_ledger.ingest.analysis import Analysis, analyze
     from trade_ledger.ingest.errors import IngestError
     from trade_ledger.ingest.fileio import validate_extension_and_content
     from trade_ledger.ingest.options import ImportOptions
+    from trade_ledger.ingest.staging import convert, read_source
 
     try:
-        validate_extension_and_content(Path(path), filename)
-        options = ImportOptions.model_validate_json(argv[6] if len(argv) > 6 else "{}")
-        analyze(Path(path), options, default_timezone=timezone, template_lookup=None)
+        request = json.load(sys.stdin)
+        path = Path(request["path"])
+        options = ImportOptions.model_validate(request["options"])
+        if request["output"]:
+            validate_extension_and_content(path, request["filename"])
+            output = Path(request["output"])
+            convert(path, output, options)
+            path = output
+        result = analyze(
+            path,
+            options,
+            prepared=read_source(path),
+            default_timezone=request["timezone"],
+            template_lookup=lambda _: request["template"],
+        )
+        _report({"ok": True, "analysis": TypeAdapter(Analysis).dump_json(result).decode()})
     except IngestError as exc:
         _report({"ok": False, "code": exc.code, "message": exc.message, "status": exc.status})
         return 0
@@ -52,7 +54,6 @@ def main(argv: list[str]) -> int:
     except Exception:  # noqa: BLE001 - any parser failure must become a structured error
         _report({"ok": False, "code": "parse_failed", "message": "The file could not be read."})
         return 0
-    _report({"ok": True})
     return 0
 
 

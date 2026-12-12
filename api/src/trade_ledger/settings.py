@@ -57,7 +57,6 @@ class Settings(BaseSettings):
     # Optional malware scanner already installed on this computer: "off", "clamd", or "defender".
     scanner: Literal["off", "clamd", "defender"] = "off"
     # Untrusted files are read in a child process with these limits.
-    parse_isolation: bool = True
     parse_timeout_seconds: int = Field(default=60, ge=1, le=600)
     parse_memory_mb: int = Field(default=4096, ge=256, le=32768)
 
@@ -79,7 +78,9 @@ class Settings(BaseSettings):
             target_key = f"{environment.env_prefix}{field_name}"
             if not environment.case_sensitive:
                 current_key, legacy_key, target_key = (
-                    current_key.lower(), legacy_key.lower(), target_key.lower()
+                    current_key.lower(),
+                    legacy_key.lower(),
+                    target_key.lower(),
                 )
 
             if variables.get(current_key) is not None:
