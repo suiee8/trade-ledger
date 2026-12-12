@@ -21,15 +21,15 @@ router = APIRouter(prefix="/api", tags=["analysis"])
 
 
 class FiltersIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=512)
 
     date_from: date | None = None
     date_to: date | None = None
-    accounts: list[str] = Field(default_factory=list[str])
-    symbols: list[str] = Field(default_factory=list[str])
-    setups: list[str] = Field(default_factory=list[str])
-    sides: list[str] = Field(default_factory=list[str])
-    tag: str | None = None
+    accounts: list[str] = Field(default_factory=list[str], max_length=1000)
+    symbols: list[str] = Field(default_factory=list[str], max_length=1000)
+    setups: list[str] = Field(default_factory=list[str], max_length=1000)
+    sides: list[str] = Field(default_factory=list[str], max_length=1000)
+    tag: str | None = Field(default=None, max_length=300)
 
     def to_filters(self) -> Filters:
         return Filters(
@@ -44,14 +44,14 @@ class FiltersIn(BaseModel):
 
 
 class RulesIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=512)
 
     daily_loss_cap: float | None = Field(default=None, gt=0)
     max_trades_per_day: int | None = Field(default=None, ge=1)
     stop_after_losses: int | None = Field(default=None, ge=1)
-    exclude_symbols: list[str] = Field(default_factory=list[str])
+    exclude_symbols: list[str] = Field(default_factory=list[str], max_length=1000)
     exclude_hours: list[int] = Field(default_factory=list[int])
-    exclude_setups: list[str] = Field(default_factory=list[str])
+    exclude_setups: list[str] = Field(default_factory=list[str], max_length=1000)
     cap_risk_per_trade: float | None = Field(default=None, gt=0)
 
     def to_rules(self) -> Rules:
@@ -67,7 +67,7 @@ class RulesIn(BaseModel):
 
 
 class SimulateBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=512)
 
     filters: FiltersIn = Field(default_factory=FiltersIn)
     rules: RulesIn
@@ -78,7 +78,7 @@ class SimulateBody(BaseModel):
 
 
 class AxisBound(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=512)
 
     field: Literal["t", "pnl", "r", "mae", "mfe", "hold"]
     low: float | None = None
@@ -86,7 +86,7 @@ class AxisBound(BaseModel):
 
 
 class SelectionBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=512)
 
     filters: FiltersIn = Field(default_factory=FiltersIn)
     bounds: list[AxisBound] = Field(min_length=1, max_length=2)
@@ -106,7 +106,7 @@ def metrics(
     symbol: Annotated[list[str] | None, Query()] = None,
     setup: Annotated[list[str] | None, Query()] = None,
     side: Annotated[list[str] | None, Query()] = None,
-    tag: str | None = None,
+    tag: Annotated[str | None, Query(max_length=300)] = None,
     bootstrap: Annotated[int, Query(ge=100, le=10000)] = 1000,
     paths: Annotated[int, Query(ge=500, le=20000)] = 5000,
 ) -> dict[str, Any]:
@@ -134,7 +134,7 @@ def segments(
     symbol: Annotated[list[str] | None, Query()] = None,
     setup: Annotated[list[str] | None, Query()] = None,
     side: Annotated[list[str] | None, Query()] = None,
-    tag: str | None = None,
+    tag: Annotated[str | None, Query(max_length=300)] = None,
 ) -> dict[str, Any]:
     if by not in DIMENSIONS:
         raise HTTPException(status_code=422, detail=f"by must be one of {', '.join(DIMENSIONS)}.")
@@ -161,7 +161,7 @@ def export_segments(
     symbol: Annotated[list[str] | None, Query()] = None,
     setup: Annotated[list[str] | None, Query()] = None,
     side: Annotated[list[str] | None, Query()] = None,
-    tag: str | None = None,
+    tag: Annotated[str | None, Query(max_length=300)] = None,
 ) -> Response:
     """Export segments as CSV with formula cells neutralized."""
     if by not in DIMENSIONS:
@@ -248,7 +248,7 @@ def explore(
     symbol: Annotated[list[str] | None, Query()] = None,
     setup: Annotated[list[str] | None, Query()] = None,
     side: Annotated[list[str] | None, Query()] = None,
-    tag: str | None = None,
+    tag: Annotated[str | None, Query(max_length=300)] = None,
 ) -> Response:
     """Per-trade points (columnar), MAE/MFE, streaks, and fee drag for the Analytics screen."""
     filters = _query_filters(date_from, date_to, account, symbol, setup, side, tag)
@@ -266,7 +266,7 @@ def behavior_timeline(
     symbol: Annotated[list[str] | None, Query()] = None,
     setup: Annotated[list[str] | None, Query()] = None,
     side: Annotated[list[str] | None, Query()] = None,
-    tag: str | None = None,
+    tag: Annotated[str | None, Query(max_length=300)] = None,
 ) -> dict[str, Any]:
     """Daily revenge, tilt, and overtrading counts, and performance after a loss."""
     filters = _query_filters(date_from, date_to, account, symbol, setup, side, tag)
@@ -292,7 +292,7 @@ def dashboard(
     symbol: Annotated[list[str] | None, Query()] = None,
     setup: Annotated[list[str] | None, Query()] = None,
     side: Annotated[list[str] | None, Query()] = None,
-    tag: str | None = None,
+    tag: Annotated[str | None, Query(max_length=300)] = None,
 ) -> Response:
     filters = Filters(
         date_from=date_from,
@@ -330,7 +330,7 @@ def availability(
     symbol: Annotated[list[str] | None, Query()] = None,
     setup: Annotated[list[str] | None, Query()] = None,
     side: Annotated[list[str] | None, Query()] = None,
-    tag: str | None = None,
+    tag: Annotated[str | None, Query(max_length=300)] = None,
 ) -> dict[str, Any]:
     filters = Filters(
         date_from=date_from,

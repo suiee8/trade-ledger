@@ -98,3 +98,12 @@ review date.
 - `api/tests/security/test_request_attacks.py`: spoofed Host and Origin, missing client header, rate limiting, path traversal, SQL injection strings in every filter and sort, and error bodies that never show internals.
 - `web/e2e/zz-security.spec.ts`: hostile symbols render as text, the web app sends `X-Ledger-Client`, strict page headers, and forged requests are refused.
 - Known limits: `style-src` keeps `'unsafe-inline'` because charts and React inline styles need it. The dev server also allows inline scripts for the Vite refresh preamble; The configured Vite preview server uses a stricter script policy. Production hosting must serve the corresponding headers.
+
+## Production audit, 2026-12-12
+
+- Ruff including S rules passed. Pyright passed. The request, rollback, access and store run passed 43 tests. The final targeted API and provider run passed 17 tests with overlap.
+- pip-audit against frozen uv export reported no known vulnerabilities before M4. pnpm audit reported one low and one moderate, no high or critical. Repeat against release lockfiles.
+- Gitleaks 8.24.3 initially reported two generic keys in historical test fixtures (security canary 80611dc1 and mock LLM key b73679a5). Only those fingerprints are excepted in .gitleaksignore. Repeat scan of 78 commits reported no leaks.
+- The stable ZAP image exceeded the Docker filesystem. The smaller ZAP 2.17.1 Automation Framework passive check succeeded on local /health and /api/auth/status with disposable data. This covers only two responses. Full baseline spider, production UI, TLS and authenticated routes remain unverified.
+- Production preview CSP excludes inline scripts and styles. The development server still permits inline React refresh and CSS injection. Check charts and virtualized tables in a production browser before release.
+- Schema versions 1 and 2 establish the initial schema and legacy upgrades. Store startup snapshots pending migrations and applies them in one transaction. Invalid or future histories block startup. Backups contain private journal data and need the same protection as live data.

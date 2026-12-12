@@ -219,6 +219,9 @@ ALTER TABLE trades ADD COLUMN IF NOT EXISTS action VARCHAR;
 """
 
 
+SCHEMA_STEPS: Final = (SCHEMA, MIGRATIONS)
+
+
 def _first(rows: list[tuple[Any, ...]]) -> tuple[Any, ...] | None:
     """First row of a fully fetched result. Fully fetching keeps the connection usable."""
     return rows[0] if rows else None
@@ -237,11 +240,48 @@ class Store:
             folder.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._conn = duckdb.connect(str(self.db_path))
-        self.snapshot_database()
-        self._conn.execute(SCHEMA)
-        self._conn.execute(MIGRATIONS)
+        try:
+            self._migrate()
+        except BaseException:
+            self._conn.close()
+            raise
         self._install_journal_views()
         self._conn.execute(TRADE_VIEW)
+
+    def _migrate(self) -> None:
+        exists = self._conn.execute(
+            "SELECT 1 FROM information_schema.tables WHERE table_schema='main' "
+            "AND table_name='schema_version'"
+        ).fetchone()
+        versions = (
+            [
+                row[0]
+                for row in self._conn.execute(
+                    "SELECT version FROM schema_version ORDER BY version"
+                ).fetchall()
+            ]
+            if exists
+            else []
+        )
+        if versions != list(range(1, len(versions) + 1)) or len(versions) > len(SCHEMA_STEPS):
+            raise RuntimeError("Unsupported journal schema. Check the application version.")
+        if len(versions) == len(SCHEMA_STEPS):
+            return
+        self.snapshot_database()
+        self._conn.execute("BEGIN TRANSACTION")
+        try:
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS schema_version "
+                "(version INTEGER PRIMARY KEY, applied_at TIMESTAMP DEFAULT current_timestamp)"
+            )
+            for version, sql in enumerate(SCHEMA_STEPS, 1):
+                if version > len(versions):
+                    self._conn.execute(sql)
+                    self._conn.execute("INSERT INTO schema_version(version) VALUES (?)", [version])
+            self._conn.execute("COMMIT")
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
 
     def _install_journal_views(self) -> None:
         # These values are static digests from the bundled demo allowlist.

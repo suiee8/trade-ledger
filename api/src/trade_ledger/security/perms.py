@@ -10,7 +10,6 @@ def restrict_data_dir(data_dir: Path) -> None:
     """POSIX: mode 700. On Windows see the icacls command in docs/security.md."""
     if os.name != "posix":
         return
-    try:
-        data_dir.chmod(0o700)
-    except OSError:
-        return
+    if data_dir.is_symlink() or data_dir.stat().st_uid != os.geteuid():
+        raise PermissionError("Use a private journal directory owned by this account.")
+    data_dir.chmod(0o700)

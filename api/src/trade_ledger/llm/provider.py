@@ -81,6 +81,7 @@ class Provider:
             headers=headers,
             timeout=httpx.Timeout(timeout, connect=min(timeout, 10.0)),
             transport=self.transport,
+            follow_redirects=False,
             trust_env=False,  # never route journal data through a system proxy
         )
 

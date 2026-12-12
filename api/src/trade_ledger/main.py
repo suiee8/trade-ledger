@@ -84,9 +84,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = resolved
     app.state.sessions = SessionStore(resolved.session_idle_minutes * 60)
     app.state.login_throttle = LoginThrottle()
+    resolved.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    restrict_data_dir(resolved.data_dir)
     app.state.security_log = SecurityLog(resolved.data_dir)
-    if resolved.public:
-        restrict_data_dir(resolved.data_dir)
     manager = JournalManager(resolved, app.state.security_log)
     app.state.journals = manager
     if resolved.persist_journal:

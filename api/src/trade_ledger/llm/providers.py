@@ -84,7 +84,16 @@ TEST_PROVIDER: Final = "test"
 def test_provider(base_url: str) -> ProviderInfo:
     """A scripted model for the browser tests. Only registered when the test setting is present,
     and only on this computer."""
-    host = urlsplit(base_url).hostname or ""
+    parsed = urlsplit(base_url)
+    if (
+        parsed.scheme not in ("http", "https")
+        or parsed.username is not None
+        or parsed.query
+        or parsed.fragment
+        or "\\" in base_url
+    ):
+        raise ValueError("Invalid test provider URL.")
+    host = parsed.hostname or ""
     if host not in ("127.0.0.1", "localhost", "::1"):
         raise ValueError("The test provider must run on this computer.")
     return ProviderInfo(

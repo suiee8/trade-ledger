@@ -12,18 +12,18 @@ Delimiter = Literal[",", ";", "\t", "|"]
 
 
 class ImportOptions(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=32767)
 
     # Raw header text -> canonical field name, or null to ignore the column.
-    mapping: dict[str, str | None] = Field(default_factory=dict)
+    mapping: dict[str, str | None] = Field(default_factory=dict, max_length=1000)
     # Exact source symbol -> user-confirmed replacement. No automatic symbol repair is done.
-    symbol_aliases: dict[str, str] = Field(default_factory=dict)
+    symbol_aliases: dict[str, str] = Field(default_factory=dict, max_length=1000)
     shape: Shape | None = None
     side_mode: Literal["netting"] | None = None
     easy_import: Literal["auto", "confirm"] | None = None
     delimiter: Delimiter | None = None
     # One-based CSV record number. Zero means the file has no header.
-    header_row: int | None = Field(default=None, ge=0)
+    header_row: int | None = Field(default=None, ge=0, le=5000000)
     # Answers the slash-date question. "dayfirst" reads 01/06 as 1 June.
     date_format: Literal["dayfirst", "monthfirst"] | None = None
     decimal: Literal["dot", "comma"] | None = None
@@ -33,9 +33,9 @@ class ImportOptions(BaseModel):
     default_currency: str | None = Field(default=None, min_length=3, max_length=3)
     base_currency: str = Field(default="USD", min_length=3, max_length=3)
     # Currency code -> units of base currency per one unit of that currency.
-    fx_rates: dict[str, float] = Field(default_factory=dict)
+    fx_rates: dict[str, float] = Field(default_factory=dict, max_length=1000)
     # Symbol -> contract size (units per lot or per contract).
-    contract_sizes: dict[str, float] = Field(default_factory=dict)
+    contract_sizes: dict[str, float] = Field(default_factory=dict, max_length=1000)
     starting_equity: float | None = Field(default=None, ge=0)
     template_name: str | None = Field(default=None, min_length=1, max_length=80)
 

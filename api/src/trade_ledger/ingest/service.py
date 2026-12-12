@@ -121,6 +121,8 @@ class ImportService:
         except IngestError as exc:
             self._refuse(exc.code)
             raise
+        if self.security_log:
+            self.security_log.record("upload_preview", path="/api/imports", reason=scan_status)
         meta = {
             "filename": filename,
             "sha256": sha256,

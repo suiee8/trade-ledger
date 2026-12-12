@@ -13,11 +13,11 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M2 worker isolation | partial | added restrictions.py and sandbox.py, test_worker_limits.py passed Linux. Windows Job Object untested, native network isolation outside Linux and restricted deployment pending |
 | M2 scanner disclosure | partial | verified security/scanner.py, added Import.tsx disclosure, test_original_discarded. Live scanner and browser check pending |
 | M2 malicious corpus | done-tested | extended test_malicious_corpus.py including test_fuzz_upload, EICAR skipped without scanner |
-| M3 global gate and limits | not started | pending verification |
-| M3 SQL paths SSRF and browser controls | not started | pending verification |
-| M3 migrations and data safety | not started | pending verification |
-| M3 logging and redaction | not started | pending verification |
-| M3 audits and CI | not started | pending verification |
+| M3 global gate and limits | partial | fixed middleware.py, metrics/routes.py, ingest/options.py. test_production.py, test_api_hardening.py. Finish model bounds and streamed response review |
+| M3 SQL paths SSRF and browser controls | partial | verified test_request_attacks.py, test_llm_coach.py, fixed llm/provider.py and vite.config.ts. Production browser CSP and full static sink review pending |
+| M3 migrations and data safety | partial | added store/db.py schema_version, test_migration_replay_and_rollback, test_resilience.py. Windows ACL and full export review pending |
+| M3 logging and redaction | partial | security/events.py JSON, test_redacted_event and test_rate_limit_returns_429_and_is_logged. General API log formatting pending |
+| M3 audits and CI | partial | security.md, .gitleaksignore, .github/workflows/ci.yml. Full ZAP baseline and release rerun pending |
 | M4 owner binding | not started | pending verification |
 | M4 OIDC and PKCE | not started | pending verification |
 | M4 sessions | not started | pending verification |

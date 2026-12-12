@@ -26,7 +26,7 @@ READ_ONLY_POST = (
     "/api/coach/ask",
     "/api/coach/ai/summary",
 )
-PUBLIC_PATHS = frozenset({"/health", "/health/ready", "/api/auth/status", "/api/auth/login"})
+PUBLIC_PATHS = frozenset({"/health", "/api/auth/status", "/api/auth/login"})
 
 
 _HOST_PATTERN = re.compile(r"(?P<host>\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::\d{1,5})?")
@@ -174,7 +174,26 @@ class AccessControlMiddleware:
                 _note(scope, "rejected_write", "read_only_mode")
                 await _reject(send, 403, "read_only", "This demo is read-only.")
                 return
-        await self.app(scope, receive, send)
+        if self.public and method not in SAFE_METHODS and not _header(scope, b"origin"):
+            _note(scope, "rejected_origin", "missing_origin")
+            await _reject(send, 403, "missing_origin", "Request refused.")
+            return
+        refused = False
+
+        async def bounded(message: Message) -> None:
+            nonlocal refused
+            if message["type"] == "http.response.start":
+                headers = dict(message.get("headers", []))
+                if (
+                    headers.get(b"content-type", b"").startswith(b"application/json")
+                    and int(headers.get(b"content-length", b"0")) > 32 * 1024 * 1024
+                ):
+                    refused = True
+                    await _reject(send, 413, "response_limit", "Narrow the selection and retry.")
+            if not refused:
+                await send(message)
+
+        await self.app(scope, receive, bounded)
 
 
 class SecurityHeadersMiddleware:
@@ -185,6 +204,7 @@ class SecurityHeadersMiddleware:
                 b"content-security-policy",
                 b"default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
             ),
+            (b"cache-control", b"no-store"),
             (b"x-content-type-options", b"nosniff"),
             (b"x-frame-options", b"DENY"),
             (b"referrer-policy", b"no-referrer"),
@@ -339,7 +359,7 @@ class RequestPolicyMiddleware:
 
         path = str(scope.get("path", ""))
         method = str(scope.get("method", "GET"))
-        if path in {"/health", "/health/ready"}:
+        if path == "/health":
             await self.app(scope, receive, send)
             return
 
@@ -359,7 +379,7 @@ class RequestPolicyMiddleware:
 
         is_heavy = method == "POST" and (
             path in self.HEAVY_PATHS
-            or (path.startswith("/api/imports/") and path.endswith("/commit"))
+            or (path.startswith("/api/imports/") and path.endswith(("/commit", "/review")))
         )
         acquired = False
         if is_heavy:

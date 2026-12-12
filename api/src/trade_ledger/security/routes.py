@@ -6,7 +6,7 @@ import math
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from trade_ledger.security.auth import (
     SESSION_COOKIE,
@@ -20,6 +20,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 class LoginIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
     password: str = Field(min_length=1, max_length=1024)
 
 

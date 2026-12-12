@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from logging.handlers import RotatingFileHandler
@@ -30,7 +31,7 @@ class SecurityLog:
             backupCount=LOG_BACKUPS,
             encoding="utf-8",
         )
-        self._handler.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
+        self._handler.setFormatter(logging.Formatter("%(message)s"))
         self._logger.addHandler(self._handler)
 
     def record(
@@ -43,17 +44,25 @@ class SecurityLog:
         reason: str | None = None,
     ) -> None:
         """Only these fields exist. The path keeps two segments so ids and keys never appear."""
-        short_path = "/".join((path or "").split("/")[:3])
-        parts = [f"event={_clean(event)}"]
+        short_path = (path or "").split("?")[0].split("/")[:3]
+        route = (
+            "/".join(short_path)
+            if short_path[-1]
+            in {"auth", "imports", "trades", "coach", "health", "settings", "metrics"}
+            else "other"
+        )
+        from datetime import UTC, datetime
+
+        parts = {"event": _clean(event), "timestamp": datetime.now(UTC).isoformat()}
         for name, value in (
             ("client", client),
             ("method", method),
-            ("path", short_path or None),
+            ("path", route),
             ("reason", reason),
         ):
             if value:
-                parts.append(f"{name}={_clean(value)}")
-        self._logger.info(" ".join(parts))
+                parts[name] = _clean(value)
+        self._logger.info(json.dumps(parts))
 
     def close(self) -> None:
         self._handler.close()
