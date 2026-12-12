@@ -26,7 +26,7 @@ READ_ONLY_POST = (
     "/api/coach/ask",
     "/api/coach/ai/summary",
 )
-PUBLIC_PATHS = frozenset({"/health", "/api/auth/status", "/api/auth/login"})
+PUBLIC_PATHS = frozenset({"/health", "/api/auth/status", "/api/auth/login", "/api/auth/callback"})
 
 
 _HOST_PATTERN = re.compile(r"(?P<host>\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::\d{1,5})?")

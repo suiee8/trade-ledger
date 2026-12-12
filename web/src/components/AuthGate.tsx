@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { apiFetch, requestJson, subscribeAuthRequired } from "../lib/api";
+import { FlipBrand } from "./ShellEffects";
+import { apiBase, apiFetch, requestJson, subscribeAuthRequired } from "../lib/api";
 
 const statusSchema = z.object({
   public: z.boolean(),
@@ -12,62 +13,22 @@ const statusSchema = z.object({
 
 const STATUS_KEY = ["auth", "status"] as const;
 
-function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
-  const [password, setPassword] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage(null);
-    try {
-      const response = await apiFetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
-      });
-      if (response.ok) {
-        setPassword("");
-        onSignedIn();
-        return;
-      }
-      setMessage(
-        response.status === 429
-          ? "Too many attempts. Wait a moment and try again."
-          : "Incorrect password.",
-      );
-    } catch {
-      setMessage("Could not reach the API.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
+function LoginScreen({ offline }: { offline: boolean }) {
+  const reason = new URLSearchParams(location.search).get("signin");
   return (
-    <main className="dashboard" aria-labelledby="login-title">
-      <form className="glass panel field" onSubmit={(event) => void submit(event)} style={{ maxWidth: 380, margin: "12vh auto 0" }}>
-        <h1 id="login-title" className="panel-title">
-          Sign in
-        </h1>
-        <label htmlFor="ledger-password">Password</label>
-        <input
-          id="ledger-password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-        />
-        {message ? (
-          <small role="alert" data-testid="login-error">
-            {message}
-          </small>
-        ) : null}
-        <button type="submit" className="btn btn-primary" disabled={busy || password === ""}>
-          {busy ? "Signing in" : "Sign in"}
-        </button>
-      </form>
+    <main className="signin-page">
+      <section className="glass panel signin-card" aria-labelledby="login-title">
+        <FlipBrand />
+        <h1 id="login-title" className="screen-title">{offline ? "Journal unavailable" : "Sign in to your journal"}</h1>
+        {offline ? <>
+          <p>We couldn’t check your session. Check the API connection and try again.</p>
+          <button type="button" className="btn" onClick={() => location.reload()}>Try again</button>
+        </> : <>
+          <p>Only the journal owner can sign in. Google verifies your email and receives no trade records.</p>
+          {reason && <p role="alert">{reason === "denied" ? "This Google account is not allowed" : "Sign-in didn’t finish. Please try again."}</p>}
+          <a className="btn" href={apiBase() + "/api/auth/login"}>Sign in with Google</a>
+        </>}
+      </section>
     </main>
   );
 }
@@ -81,18 +42,28 @@ export function AuthGate({ children }: { children: ReactNode }) {
   });
 
   useEffect(
-    () => subscribeAuthRequired(() => void client.invalidateQueries({ queryKey: STATUS_KEY })),
+    () => subscribeAuthRequired(() => {
+      client.clear();
+      client.setQueryData(STATUS_KEY, { public: true, authenticated: false, read_only: false });
+      void client.invalidateQueries({ queryKey: STATUS_KEY });
+    }),
     [client],
   );
 
-  // If the status route is unreachable, show the app; its own offline handling explains the problem.
-  const needsLogin = status.data?.public === true && !status.data.authenticated;
   if (status.isPending) return null;
-  if (needsLogin) {
-    return <LoginScreen onSignedIn={() => void client.invalidateQueries()} />;
+  if (status.isError || !status.data.authenticated) {
+    return <LoginScreen offline={status.isError} />;
+  }
+  async function signOut() {
+    const response = await apiFetch("/api/auth/logout", { method: "POST" });
+    if (response.ok) {
+      client.clear();
+      location.replace("/");
+    }
   }
   return (
     <>
+      {status.data.public && <button type="button" className="btn btn-quiet" onClick={() => void signOut()}>Sign out</button>}
       {status.data?.read_only ? (
         <div role="status" className="glass" data-testid="read-only-banner" style={{ padding: "6px 16px", textAlign: "center" }}>
           Read-only demo. Changes are turned off.

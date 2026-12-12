@@ -3966,3 +3966,21 @@ textarea:hover {
 .journal-sections p {
   margin-block-end: 0;
 }
+
+.signin-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--space-4);
+  background: var(--wash-royal-radial);
+}
+.signin-card {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-5);
+  max-width: 28rem;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+}
+.signin-card .screen-title { font-size: var(--text-2xl); }
+.signin-card .btn { text-decoration: none; }

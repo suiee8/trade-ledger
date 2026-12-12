@@ -168,7 +168,11 @@ def test_docs_are_on_locally_and_off_in_public_mode(tmp_path: Path) -> None:
         {
             "data_dir": str(tmp_path / "b"),
             "public": True,
-            "password_hash": "scrypt$16384$8$1$AAAA$AAAA",
+            "google_client_id": "test-client",
+            "google_client_secret": "mock",
+            "session_secret": "x" * 32,
+            "auth_allowed_emails": "owner@example.com",
+            "google_redirect_uri": "https://ledger.example/api/auth/callback",
             "cors_origins": "https://ledger.example",
         }
     )

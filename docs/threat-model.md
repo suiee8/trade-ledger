@@ -42,7 +42,7 @@ This document describes the local journal's assets, trust boundaries, controls, 
 | Injection | Parameterised SQL with allow-listed identifiers; no `innerHTML`; sanitised Coach output; escaped exports |
 | Spreadsheet formula injection | Leading apostrophe on risky cells in every export |
 | Information leaks | Generic error bodies, no stack traces, paths or versions; security log holds no trade data or keys |
-| Public access | `LEDGER_PUBLIC=1` adds scrypt login, HttpOnly Secure SameSite=Strict cookie, lockout backoff, idle timeout, docs off |
+| Public access | `LEDGER_PUBLIC=1` adds Google OIDC, HttpOnly Secure SameSite=Lax cookie, rate limits, idle and absolute expiry, docs off |
 | Supply chain | Frozen lockfiles, blocked install scripts, Dependabot, SHA-pinned Actions, pip-audit, pnpm audit, gitleaks |
 
 ## Residual risks
@@ -65,8 +65,8 @@ For a containerized deployment, apply these controls in the hosting configuratio
 - [ ] Pin the base image by digest.
 - [ ] Container health check against `/health`.
 - [ ] No inbound ports except the reverse proxy; the API stays on an internal network.
-- [ ] TLS at the proxy; set `LEDGER_PUBLIC=1`, `LEDGER_PASSWORD_HASH` and an explicit `LEDGER_CORS_ORIGINS`.
+- [ ] TLS at the proxy; set `LEDGER_PUBLIC=1`, Google owner settings and an explicit `LEDGER_CORS_ORIGINS`.
 
 ## Production boundary
 
-Nothing is unbypassable. Session IDs, OIDC transaction state and the owner binding are assets alongside the journal. A stolen cookie can exercise owner privileges until invalidation. A compromised dependency or local account may read the data even when access checks pass. A scanner can miss new formats. Keep public access disabled pending the release gates in production-ledger.md. The password checklist above describes the legacy deployment only.
+Nothing is unbypassable. Session IDs, OIDC transaction state and the owner binding are assets alongside the journal. A stolen cookie can exercise owner privileges until invalidation. A compromised dependency or local account may read the data even when access checks pass. A scanner can miss new formats. Keep public access disabled pending the release gates in production-ledger.md. The first approved Google subject owns this installation.

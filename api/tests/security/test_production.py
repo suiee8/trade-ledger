@@ -40,7 +40,11 @@ def test_public_default_deny(tmp_path: Path) -> None:
         {
             "data_dir": tmp_path,
             "public": True,
-            "password_hash": "disabled",
+            "google_client_id": "test-client",
+            "google_client_secret": "mock",
+            "session_secret": "x" * 32,
+            "auth_allowed_emails": "owner@example.com",
+            "google_redirect_uri": "https://ledger.example/api/auth/callback",
             "cors_origins": "https://ledger.example",
         }
     )

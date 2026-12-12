@@ -25,7 +25,7 @@ from trade_ledger.middleware import (
     RequestPolicyMiddleware,
     SecurityHeadersMiddleware,
 )
-from trade_ledger.security.auth import LoginThrottle, SessionStore
+from trade_ledger.security.auth import GoogleOwner, SessionStore
 from trade_ledger.security.events import SecurityLog
 from trade_ledger.security.perms import restrict_data_dir
 from trade_ledger.security.routes import router as auth_router
@@ -64,8 +64,6 @@ async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
 def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings if settings is not None else get_settings()
     if resolved.public:
-        if not resolved.password_hash:
-            raise RuntimeError("LEDGER_PUBLIC=1 needs LEDGER_PASSWORD_HASH (see docs/security.md).")
         if "cors_origins" not in resolved.model_fields_set:
             raise RuntimeError("LEDGER_PUBLIC=1 needs an explicit LEDGER_CORS_ORIGINS list.")
     app = FastAPI(
@@ -83,7 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = resolved
     app.state.sessions = SessionStore(resolved.session_idle_minutes * 60)
-    app.state.login_throttle = LoginThrottle()
+    app.state.owner = GoogleOwner(resolved) if resolved.public else None
     resolved.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     restrict_data_dir(resolved.data_dir)
     app.state.security_log = SecurityLog(resolved.data_dir)

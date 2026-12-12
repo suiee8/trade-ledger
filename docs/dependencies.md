@@ -153,3 +153,7 @@ uv run --directory api python -c "from importlib.metadata import distributions; 
 - defusedxml 0.7.1 (PSF license) rejects DTDs, entity expansion and external XML references before workbook decoding.
 - olefile 0.47 (BSD) inspects legacy XLS compound storage and BIFF records before decoding.
 - Linux requires the system libseccomp.so.2 (LGPL-2.1), e.g. Debian libseccomp2. Worker startup fails closed without it. Windows uses the operating system Job Object API.
+
+## Single-owner login
+
+Authlib 1.9.11 (BSD-3-Clause) handles authorization code, PKCE and OIDC validation. Its JOSE implementation joserfc 1.8.0 (BSD-3-Clause) also signs test tokens. HTTPX2 (BSD-3-Clause), previously a dev dependency, is needed by this Authlib release for async exchanges. No paid service or browser SDK is required by this implementation.

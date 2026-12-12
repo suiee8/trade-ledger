@@ -18,12 +18,12 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M3 migrations and data safety | partial | added store/db.py schema_version, test_migration_replay_and_rollback, test_resilience.py. Windows ACL and full export review pending |
 | M3 logging and redaction | partial | security/events.py JSON, test_redacted_event and test_rate_limit_returns_429_and_is_logged. General API log formatting pending |
 | M3 audits and CI | partial | security.md, .gitleaksignore, .github/workflows/ci.yml. Full ZAP baseline and release rerun pending |
-| M4 owner binding | not started | pending verification |
-| M4 OIDC and PKCE | not started | pending verification |
-| M4 sessions | not started | pending verification |
-| M4 login UI | not started | pending verification |
-| M4 configuration and guide | not started | pending verification |
-| M4 mock and browser tests | not started | pending verification |
+| M4 owner binding | done-tested | added security/auth.py GoogleOwner, test_session_lifecycle and test_reject_bad_login |
+| M4 OIDC and PKCE | partial | Authlib PKCE and validation, test_google.py passed. Google documentation blocked by cloud policy. Live test pending |
+| M4 sessions | done-tested | fixed SessionStore and security/routes.py, test_limits, test_session_lifecycle |
+| M4 login UI | partial | AuthGate.tsx and google.spec.ts. Official artwork, current branding review and logout failure UI pending |
+| M4 configuration and guide | partial | settings.py, .env.example, google-signin-setup.md. Verify current redirect requirements with Google |
+| M4 mock and browser tests | done-tested | test_google.py 11 passed, google.spec.ts 2 passed including axe in Chromium |
 | M5 screen audit and navigation | not started | pending verification |
 | M5 product polish | not started | pending verification |
 | M5 types and coverage | not started | pending verification |

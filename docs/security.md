@@ -70,7 +70,7 @@ These settings are opt-in.
 
 | Setting | Effect |
 | --- | --- |
-| `LEDGER_PUBLIC=1` | Requires a scrypt `LEDGER_PASSWORD_HASH` and explicit `LEDGER_CORS_ORIGINS`. Enables login and disables the API documentation endpoints. |
+| `LEDGER_PUBLIC=1` | Requires [Google owner configuration](google-signin-setup.md) and explicit `LEDGER_CORS_ORIGINS`. Enables login and disables the API documentation endpoints. |
 | `LEDGER_DEMO_READONLY=1` | Import, edit, delete, wipe, key storage and settings writes refused; read-only banner in the UI |
 | `LEDGER_SCANNER=clamd` or `defender` | Scan the quarantined upload before parsing |
 

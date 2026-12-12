@@ -1,86 +1,89 @@
-"""Login status and session routes. In local mode there is nothing to log into."""
+"""Single-owner sign-in. Authlib owns the state, nonce, code and signature checks."""
 
 from __future__ import annotations
 
-import math
-
 from fastapi import APIRouter, Request, Response
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi.responses import JSONResponse, RedirectResponse
 
-from trade_ledger.security.auth import (
-    SESSION_COOKIE,
-    LoginThrottle,
-    SessionStore,
-    verify_password,
-)
-from trade_ledger.security.events import SecurityLog
+from trade_ledger.security.auth import FLOW_COOKIE, SESSION_COOKIE, GoogleOwner, SessionStore
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
-class LoginIn(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    password: str = Field(min_length=1, max_length=1024)
-
-
-def _client(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
-
-
-def _error(status: int, code: str, message: str, retry_after: float = 0.0) -> JSONResponse:
-    headers = {"Retry-After": str(math.ceil(retry_after))} if retry_after else None
-    return JSONResponse(
-        status_code=status, content={"error": {"code": code, "message": message}}, headers=headers
-    )
-
-
 @router.get("/status")
-def status(request: Request) -> dict[str, bool]:
+async def status(request: Request) -> dict[str, bool]:
     settings = request.app.state.settings
     sessions: SessionStore = request.app.state.sessions
-    authenticated = (not settings.public) or sessions.validate(request.cookies.get(SESSION_COOKIE))
     return {
         "public": settings.public,
-        "authenticated": authenticated,
+        "authenticated": not settings.public
+        or sessions.validate(request.cookies.get(SESSION_COOKIE)),
         "read_only": settings.demo_readonly,
     }
 
 
-@router.post("/login")
-def login(body: LoginIn, request: Request) -> Response:
-    settings = request.app.state.settings
-    if not settings.public:
-        return _error(404, "not_found", "Login is not enabled.")
-    throttle: LoginThrottle = request.app.state.login_throttle
-    log: SecurityLog = request.app.state.security_log
-    client = _client(request)
-    wait = throttle.retry_after(client)
-    if wait > 0:
-        log.record("rate_limited", client=client, path="/api/auth/login", reason="login_backoff")
-        return _error(429, "login_locked", "Too many attempts. Try again later.", wait)
-    if not verify_password(body.password, settings.password_hash):
-        throttle.failure(client)
-        log.record("auth_failure", client=client, path="/api/auth/login", reason="bad_password")
-        return _error(401, "invalid_credentials", "Incorrect password.")
-    throttle.success(client)
+@router.get("/login")
+async def login(request: Request) -> Response:
+    owner: GoogleOwner | None = request.app.state.owner
+    if not owner:
+        return Response(status_code=404)
+    try:
+        flow, request.scope["session"] = owner.start()
+        response: Response = await owner.client.authorize_redirect(request, owner.redirect)
+    except Exception:
+        request.app.state.security_log.record("auth_failure", reason="start")
+        return RedirectResponse("/?signin=failed", 303)
+    response.set_cookie(FLOW_COOKIE, flow, max_age=300, secure=True, httponly=True, samesite="lax")
+    request.app.state.security_log.record("auth_start")
+    return response
+
+
+@router.get("/callback")
+async def callback(request: Request) -> Response:
+    owner: GoogleOwner | None = request.app.state.owner
+    if not owner:
+        return Response(status_code=404)
     sessions: SessionStore = request.app.state.sessions
-    response = JSONResponse({"authenticated": True})
-    response.set_cookie(
-        SESSION_COOKIE,
-        sessions.create(),
-        httponly=True,
-        secure=True,
-        samesite="strict",
-        path="/",
-    )
+    failure = "failed"
+    try:
+        request.scope["session"] = owner.consume(request.cookies.get(FLOW_COOKIE, ""))
+        token = await owner.client.authorize_access_token(
+            request,
+            leeway=0,
+            claims_options={
+                "iss": {
+                    "essential": True,
+                    "values": ["https://accounts.google.com", "accounts.google.com"],
+                },
+                "aud": {"essential": True, "value": owner.client_id},
+                "exp": {"essential": True},
+                "iat": {"essential": True},
+            },
+        )
+        if owner.accept(token["userinfo"]):
+            failure = ""
+        else:
+            failure = "denied"
+    except Exception:
+        # Never log tokens, raw provider responses, callback parameters or exception text.
+        failure = "failed"
+    response = RedirectResponse("/?signin=" + failure if failure else "/", 303)
+    response.delete_cookie(FLOW_COOKIE, secure=True, httponly=True, samesite="lax")
+    if failure:
+        request.app.state.security_log.record("auth_failure", reason=failure)
+    else:
+        sessions.destroy(request.cookies.get(SESSION_COOKIE))
+        response.set_cookie(
+            SESSION_COOKIE, sessions.create(), secure=True, httponly=True, samesite="lax"
+        )
+        request.app.state.security_log.record("auth_success")
     return response
 
 
 @router.post("/logout")
-def logout(request: Request) -> Response:
-    sessions: SessionStore = request.app.state.sessions
-    sessions.destroy(request.cookies.get(SESSION_COOKIE))
+async def logout(request: Request) -> Response:
+    request.app.state.sessions.destroy(request.cookies.get(SESSION_COOKIE))
     response = JSONResponse({"authenticated": False})
-    response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="strict")
+    response.delete_cookie(SESSION_COOKIE, secure=True, httponly=True, samesite="lax")
+    request.app.state.security_log.record("logout")
     return response

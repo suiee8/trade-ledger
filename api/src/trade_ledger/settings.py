@@ -3,7 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, cast
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import (
     BaseSettings,
     EnvSettingsSource,
@@ -46,8 +46,11 @@ class Settings(BaseSettings):
     allowed_hosts: str = "127.0.0.1,localhost"
     # Opt-in public mode: login required, docs off, explicit origins required.
     public: bool = False
-    # scrypt hash from `pnpm hash:password`. Never a plain password.
-    password_hash: str | None = None
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    auth_allowed_emails: str = ""
+    google_redirect_uri: str = ""
+    session_secret: SecretStr = SecretStr("")
     session_idle_minutes: int = Field(default=30, ge=1, le=1440)
     # Opt-in read-only demo: every write is refused at the API layer.
     demo_readonly: bool = False
@@ -83,7 +86,19 @@ class Settings(BaseSettings):
                     target_key.lower(),
                 )
 
-            if variables.get(current_key) is not None:
+            if (
+                field_name
+                in {
+                    "google_client_id",
+                    "google_client_secret",
+                    "auth_allowed_emails",
+                    "google_redirect_uri",
+                    "session_secret",
+                }
+                and field_name in variables
+            ):
+                variables[target_key] = variables[field_name]
+            elif variables.get(current_key) is not None:
                 variables[target_key] = variables[current_key]
             elif variables.get(legacy_key) is not None:
                 variables[target_key] = variables[legacy_key]

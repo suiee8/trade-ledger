@@ -15,7 +15,7 @@ export class ApiError extends Error {
 }
 
 export function apiBase(): string {
-  return import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+  return import.meta.env.VITE_API_URL ?? (globalThis.location?.protocol === "https:" ? globalThis.location.origin : "http://127.0.0.1:8000");
 }
 
 // Kept in the page's memory. A reload or another tab starts a different journal.

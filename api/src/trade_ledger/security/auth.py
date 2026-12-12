@@ -1,114 +1,139 @@
-"""Single-user password login for public mode (stdlib scrypt, no new dependency)."""
+"""Single-owner OIDC. Only opaque handles cross the browser boundary."""
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import hmac
-import os
 import secrets
 import time
 from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
 
-SESSION_COOKIE = "ledger_session"
-SCRYPT_N = 2**15
-SCRYPT_R = 8
-SCRYPT_P = 1
-SCRYPT_MAXMEM = 128 * 1024 * 1024
+from authlib.integrations.starlette_client import OAuth  # pyright: ignore[reportMissingTypeStubs]
 
+from trade_ledger.atomic import atomic_path
+from trade_ledger.settings import Settings
 
-def _b64(raw: bytes) -> str:
-    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
-
-
-def _unb64(text: str) -> bytes:
-    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
-
-
-def hash_password(password: str) -> str:
-    salt = os.urandom(16)
-    digest = hashlib.scrypt(
-        password.encode("utf-8"),
-        salt=salt,
-        n=SCRYPT_N,
-        r=SCRYPT_R,
-        p=SCRYPT_P,
-        maxmem=SCRYPT_MAXMEM,
-        dklen=32,
-    )
-    return f"scrypt${SCRYPT_N}${SCRYPT_R}${SCRYPT_P}${_b64(salt)}${_b64(digest)}"
-
-
-def verify_password(password: str, stored: str | None) -> bool:
-    """Constant-time check. Any malformed stored value simply fails."""
-    try:
-        scheme, n, r, p, salt, expected = (stored or "").split("$")
-        if scheme != "scrypt":
-            return False
-        digest = hashlib.scrypt(
-            password.encode("utf-8"),
-            salt=_unb64(salt),
-            n=int(n),
-            r=int(r),
-            p=int(p),
-            maxmem=SCRYPT_MAXMEM,
-            dklen=32,
-        )
-        return hmac.compare_digest(digest, _unb64(expected))
-    except (ValueError, TypeError):
-        return False
+SESSION_COOKIE = "__Host-ledger"
+FLOW_COOKIE = "__Host-ledger-flow"
+ABSOLUTE_SECONDS = 8 * 3600
+CALLBACK = "/api/auth/callback"
 
 
 class SessionStore:
-    """In-memory sessions with an idle timeout. A restart signs everyone out."""
-
     def __init__(self, idle_seconds: float, clock: Callable[[], float] = time.monotonic) -> None:
-        self.idle_seconds = idle_seconds
         self.clock = clock
-        self._sessions: dict[str, float] = {}
+        self.idle = min(idle_seconds, 1800)
+        self.sessions: dict[str, tuple[float, float]] = {}
 
     def create(self) -> str:
+        now = self.clock()
+        self.sessions = {
+            k: v
+            for k, v in self.sessions.items()
+            if now - v[0] < ABSOLUTE_SECONDS and now - v[1] < self.idle
+        }
         token = secrets.token_urlsafe(32)
-        self._sessions[token] = self.clock()
+        self.sessions[token] = (now, now)
         return token
 
     def validate(self, token: str | None) -> bool:
-        """True and refreshes the idle timer when the session is live."""
-        if not token:
+        if not token or token not in self.sessions:
             return False
-        seen = self._sessions.get(token)
-        if seen is None:
-            return False
+        start, seen = self.sessions[token]
         now = self.clock()
-        if now - seen > self.idle_seconds:
-            del self._sessions[token]
+        if now - start >= ABSOLUTE_SECONDS or now - seen >= self.idle:
+            self.destroy(token)
             return False
-        self._sessions[token] = now
+        self.sessions[token] = (start, now)
         return True
 
     def destroy(self, token: str | None) -> None:
         if token:
-            self._sessions.pop(token, None)
+            self.sessions.pop(token, None)
 
 
-class LoginThrottle:
-    """Backoff per client: free for two failures, then 2, 4, 8 ... seconds up to 15 minutes."""
+class GoogleOwner:
+    def __init__(self, settings: Settings) -> None:
+        self.redirect = settings.google_redirect_uri
+        uri = urlsplit(self.redirect)
+        if (
+            uri.scheme != "https"
+            or not uri.hostname
+            or uri.username is not None
+            or uri.path != CALLBACK
+            or uri.query
+            or uri.fragment
+            or f"https://{uri.netloc}" not in settings.cors_origin_list
+        ):
+            raise RuntimeError("Configure an exact same-origin HTTPS Google callback.")
+        self.allowed = {
+            s.strip().casefold() for s in settings.auth_allowed_emails.split(",") if s.strip()
+        }
+        self.client_id = settings.google_client_id
+        self.secret = settings.session_secret.get_secret_value().encode()
+        if (
+            not self.allowed
+            or not self.client_id
+            or not settings.google_client_secret.get_secret_value()
+            or len(self.secret) < 32
+        ):
+            raise RuntimeError(
+                "Public mode requires Google credentials, owner email and session secret."
+            )
+        self.binding: Path = settings.data_dir / "owner.sub"
+        self.pending: dict[str, tuple[float, dict[str, Any]]] = {}
+        oauth: Any = OAuth()
+        self.client: Any = oauth.register(
+            name="google",
+            client_id=self.client_id,
+            client_secret=settings.google_client_secret.get_secret_value(),
+            authorize_url="https://accounts.google.com/o/oauth2/v2/auth",
+            access_token_url="https://oauth2.googleapis.com/token",  # noqa: S106 - public endpoint
+            jwks_uri="https://www.googleapis.com/oauth2/v3/certs",
+            id_token_signing_alg_values_supported=["RS256"],
+            client_kwargs={
+                "scope": "openid email",
+                "code_challenge_method": "S256",
+                "timeout": 10,
+                "trust_env": False,
+                "follow_redirects": False,
+            },
+        )
 
-    MAX_DELAY = 900.0
+    def start(self) -> tuple[str, dict[str, Any]]:
+        now = time.monotonic()
+        self.pending = {k: v for k, v in self.pending.items() if v[0] > now}
+        if len(self.pending) >= 512:
+            raise ValueError("Too many sign-in attempts.")
+        flow = secrets.token_urlsafe(32)
+        session: dict[str, Any] = {}
+        self.pending[flow] = (now + 300, session)
+        return flow, session
 
-    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
-        self.clock = clock
-        self._state: dict[str, tuple[int, float]] = {}
+    def consume(self, flow: str) -> dict[str, Any]:
+        expires, session = self.pending.pop(flow)
+        if expires <= time.monotonic():
+            raise ValueError("Expired sign-in attempt.")
+        return session
 
-    def retry_after(self, client: str) -> float:
-        _, blocked_until = self._state.get(client, (0, 0.0))
-        return max(0.0, blocked_until - self.clock())
-
-    def failure(self, client: str) -> None:
-        count, _ = self._state.get(client, (0, 0.0))
-        count += 1
-        delay = min(2.0 ** (count - 2), self.MAX_DELAY) if count >= 3 else 0.0
-        self._state[client] = (count, self.clock() + delay)
-
-    def success(self, client: str) -> None:
-        self._state.pop(client, None)
+    def accept(self, claims: dict[str, Any]) -> bool:
+        email = claims.get("email")
+        sub = claims.get("sub")
+        if (
+            not isinstance(email, str)
+            or email.casefold() not in self.allowed
+            or claims.get("email_verified") is not True
+            or not isinstance(sub, str)
+            or not sub
+            or claims.get("aud") != self.client_id
+        ):
+            return False
+        digest = hmac.new(self.secret, sub.encode(), hashlib.sha256).hexdigest()
+        # One API process. No await between checking and installing the binding.
+        if not self.binding.exists():
+            with atomic_path(self.binding) as temp:
+                temp.write_text(digest, encoding="ascii")
+        return hmac.compare_digest(digest, self.binding.read_text(encoding="ascii"))
