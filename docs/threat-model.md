@@ -66,3 +66,7 @@ For a containerized deployment, apply these controls in the hosting configuratio
 - [ ] Container health check against `/health`.
 - [ ] No inbound ports except the reverse proxy; the API stays on an internal network.
 - [ ] TLS at the proxy; set `LEDGER_PUBLIC=1`, `LEDGER_PASSWORD_HASH` and an explicit `LEDGER_CORS_ORIGINS`.
+
+## Production boundary
+
+Nothing is unbypassable. Session IDs, OIDC transaction state and the owner binding are assets alongside the journal. A stolen cookie can exercise owner privileges until invalidation. A compromised dependency or local account may read the data even when access checks pass. A scanner can miss new formats. Keep public access disabled pending the release gates in production-ledger.md. The password checklist above describes the legacy deployment only.
