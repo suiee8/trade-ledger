@@ -1,3 +1,4 @@
+import { SignOut } from "../components/AuthGate";
 import { Diagnostics } from "../components/Diagnostics";
 import { useEffect, useState } from "react";
 
@@ -623,6 +624,7 @@ export default function Settings() {
     <div className="dashboard">
       <header>
         <h1 className="screen-title">Settings</h1>
+        <SignOut />
         <p className="lede">Export anything you want to keep before closing this journal.</p>
       </header>
       <div className="bento">

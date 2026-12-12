@@ -1,10 +1,13 @@
-import { useEffect, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { FlipBrand } from "./ShellEffects";
-import { apiBase, apiFetch, requestJson, subscribeAuthRequired } from "../lib/api";
+import { apiBase, apiFetch, subscribeAuthRequired } from "../lib/api";
 
+import { getJson } from "../lib/client";
+
+const PublicMode = createContext(false);
 const statusSchema = z.object({
   public: z.boolean(),
   authenticated: z.boolean(),
@@ -37,15 +40,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const status = useQuery({
     queryKey: STATUS_KEY,
-    queryFn: () => requestJson("/api/auth/status", statusSchema),
+    queryFn: () => getJson("/api/auth/status", statusSchema),
     retry: 1,
   });
 
   useEffect(
     () => subscribeAuthRequired(() => {
-      client.clear();
       client.setQueryData(STATUS_KEY, { public: true, authenticated: false, read_only: false });
-      void client.invalidateQueries({ queryKey: STATUS_KEY });
+      client.removeQueries({ predicate: query => query.queryKey[0] !== "auth" });
+      client.getMutationCache().clear();
     }),
     [client],
   );
@@ -54,22 +57,38 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (status.isError || !status.data.authenticated) {
     return <LoginScreen offline={status.isError} />;
   }
-  async function signOut() {
-    const response = await apiFetch("/api/auth/logout", { method: "POST" });
-    if (response.ok) {
-      client.clear();
-      location.replace("/");
-    }
-  }
   return (
-    <>
-      {status.data.public && <button type="button" className="btn btn-quiet" onClick={() => void signOut()}>Sign out</button>}
+    <PublicMode.Provider value={status.data.public ?? false}>
       {status.data?.read_only ? (
         <div role="status" className="glass" data-testid="read-only-banner" style={{ padding: "6px 16px", textAlign: "center" }}>
           Read-only demo. Changes are turned off.
         </div>
       ) : null}
       {children}
-    </>
+    </PublicMode.Provider>
   );
+}
+
+export function SignOut() {
+  const enabled = useContext(PublicMode);
+  const [state, setState] = useState<"ready" | "pending" | "failed">("ready");
+  if (!enabled) return null;
+
+  async function signOut() {
+    setState("pending");
+    try {
+      const response = await apiFetch("/api/auth/logout", { method: "POST" }, { timeoutMs: 10000 });
+      if (response.ok) {
+        location.replace("/");
+        return;
+      }
+    } catch {
+      // An interrupted request cannot confirm revocation.
+    }
+    setState("failed");
+  }
+  return <div>
+    <button type="button" className="btn" disabled={state === "pending"} onClick={() => void signOut()}>Sign out</button>
+    {state === "failed" && <p role="alert">Couldn’t confirm sign-out. Check your connection and try again.</p>}
+  </div>;
 }

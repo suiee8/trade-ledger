@@ -21,7 +21,7 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M4 owner binding | done-tested | added security/auth.py GoogleOwner, test_session_lifecycle and test_reject_bad_login |
 | M4 OIDC and PKCE | partial | Authlib PKCE and validation, test_google.py passed. Google documentation blocked by cloud policy. Live test pending |
 | M4 sessions | done-tested | fixed SessionStore and security/routes.py, test_limits, test_session_lifecycle |
-| M4 login UI | partial | AuthGate.tsx and google.spec.ts. Official artwork, current branding review and logout failure UI pending |
+| M4 login UI | partial | AuthGate.tsx and google.spec.ts. Settings sign-out retry, 401 expiry and axe passed at both widths. Official artwork and current branding review pending |
 | M4 configuration and guide | partial | settings.py, .env.example, google-signin-setup.md. Verify current redirect requirements with Google |
 | M4 mock and browser tests | done-tested | test_google.py 11 passed, google.spec.ts 2 passed including axe in Chromium |
 | M5 screen audit and navigation | partial | Navigation.tsx, App.tsx, routes.ts, navigation.spec.ts passed. Full per-screen state, focus, consistency and dead-code audit pending |
