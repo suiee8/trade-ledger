@@ -107,3 +107,9 @@ review date.
 - The stable ZAP image exceeded the Docker filesystem. The smaller ZAP 2.17.1 Automation Framework passive check succeeded on local /health and /api/auth/status with disposable data. This covers only two responses. Full baseline spider, production UI, TLS and authenticated routes remain unverified.
 - Production preview CSP excludes inline scripts and styles. The development server still permits inline React refresh and CSS injection. Check charts and virtualized tables in a production browser before release.
 - Schema versions 1 and 2 establish the initial schema and legacy upgrades. Store startup snapshots pending migrations and applies them in one transaction. Invalid or future histories block startup. Backups contain private journal data and need the same protection as live data.
+
+## M6 local verification
+
+Final dependency audits after Authlib and OpenAPI tooling reported no known pip findings and two pnpm findings (one low, one moderate). CI already blocks high and critical findings. The core security, store and ingestion test run passed 220 tests with the optional EICAR check skipped. Coverage was 83.67%.
+
+Docker Compose configuration and both Docker build checks passed. The cloud builder required a temporary host CA trust bundle via the ca_bundle BuildKit secret. No TLS verification was disabled. Both images built. An isolated, read-only non-root API container with all capabilities dropped, no-new-privileges, no network and disposable credentials returned 200 on /health and 401 on /api/trades. Caddy validated the configuration inside the restricted proxy container. The full composed HTTPS service was not started. Rebuild web assets without test API overrides before deployment.

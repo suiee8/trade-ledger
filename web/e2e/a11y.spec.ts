@@ -47,6 +47,7 @@ const SCREENS: Screen[] = [
     open: async (page) => {
       await page.goto("/");
       await page.getByRole("button", { name: "Behavior", exact: true }).click();
+      await page.getByRole("region", { name: "Overtrading timeline" }).scrollIntoViewIfNeeded();
       await expect(page.getByRole("region", { name: "Overtrading timeline" }).locator("canvas")).toBeVisible();
       await expect(page.getByRole("region", { name: "Discipline Score" }).getByRole("meter").first()).toBeVisible();
     },

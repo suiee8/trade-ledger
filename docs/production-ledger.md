@@ -28,8 +28,17 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M5 product polish | partial | Diagnostics.tsx, Settings.tsx, Dashboard.tsx, data_routes.py, test_diagnostics_allowlist, synthetic screenshots. Review formatting, destructive undo and social preview deployment URL |
 | M5 types and coverage | partial | added api-contract.mjs and client.ts, pnpm api:contract passed, coverage:core 83.67% against 75% (220 passed, 1 skipped). Extend typed client use beyond diagnostics and add frontend coverage |
 | M5 documentation and ADRs | done-untested | README, user-guide.md, faq.md, architecture.md, ADR 0015–0017, SECURITY.md verified, CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT and templates added |
-| M6 deployment kit | partial | Dockerfile, compose.yaml, deploy/Caddyfile and README. Compose config and API build lint passed, runtime checks pending |
-| M6 CI gates | partial | .github/workflows/ci.yml, Dependabot, brand check. Added browser, contract, coverage and Docker gates. Hosted CI not run |
-| M6 fresh clone and full verification | partial | pnpm check and 112-case test:e2e running. Fresh checkout and corrected lazy chart tests pending |
-| M6 Lighthouse | partial | production browser audit pending |
-| M6 conditional version and changelog | not started | all gates must pass before 1.0.0 |
+| M6 deployment kit | partial | Dockerfile, compose.yaml, deploy/Caddyfile and README. Docker build lint, Compose config, API smoke 200/401 and Caddy validation passed. Full HTTPS staging and Windows verification pending |
+| M6 CI gates | partial | .github/workflows/ci.yml, Dependabot and brand check. Added browser, contract, coverage and Docker gates. Hosted CI and branch protection pending |
+| M6 fresh clone and full verification | partial | bootstrap passed, fixed scripts/dev.mjs port shadowing, fresh dev health and web 200. Complete both pnpm check runs and 112 browser tests. Recheck lazy charts in a11y.spec.ts |
+| M6 Lighthouse | partial | Lighthouse 13.0.3 production preview 57 performance and 100 accessibility. Improve blocking time and paint metrics, repeat without concurrent checks |
+| M6 conditional version and changelog | not started | release blocked. Version unchanged until all gates pass |
+
+## Resume after the M6 checkpoint
+
+- Original checkout had no production branch, stash or production ledger. Branch base was verified against remote main d1386fc. Local main was stale. Existing branches retained because feat/easy-import was not fully merged.
+- Check outstanding run logs in the cloud workspace under /workspace/work if retained. See check.log, fresh-check.log, fullbrowser.log and the matching exit markers check.exit, fresh.exit and fullbrowser.exit. No final pass recorded. Full pytest collected 457 cases, up from 433. The initial run showed a failure at case 82 in coach/test_service_and_api.py. Confirm the traceback and rerun the 10,000-trade timing test alone before drawing conclusions. Do not weaken performance assertions.
+- The browser suite started before the lazy chart test changes. Analytics at both widths and Behavior at 390 waited for offscreen canvases before axe. Recheck web/e2e/a11y.spec.ts, then the entire suite. Record any further failures. Use E2E_API_PORT=18765 and E2E_CHROMIUM_PATH=/usr/bin/chromium on this computer. Avoid concurrent load for timing checks.
+- Fresh checkout ae46add passed pnpm bootstrap. After applying the port variable fix, pnpm dev returned 200 for /health and / using ports 18766 and 5174. Fresh web tests passed 64/64. Rerun final checks from the latest commit. The default ports are unchanged.
+- Lighthouse measured the production Dashboard while other checks ran. Performance lost points on total blocking time, first contentful paint, largest contentful paint, speed index and cumulative layout shift. Repeat on an idle machine before making design or rendering changes.
+- Resolve partial items above before any release. No production Google credentials, externally reachable TLS deployment, live antivirus, or Windows runner were used. Preserve version 0.1.0 and leave push, merge and tagging to the owner.

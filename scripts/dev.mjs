@@ -3,11 +3,11 @@
 import net from "node:net";
 import { spawn } from "node:child_process";
 
-const port = Number(process.env.LEDGER_DEV_API_PORT || 8000);
-if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid API port");
-process.env.VITE_API_URL = "http://127.0.0.1:" + port;
+const apiPort = Number(process.env.LEDGER_DEV_API_PORT || 8000);
+if (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535) throw new Error("Invalid API port");
+process.env.VITE_API_URL = "http://127.0.0.1:" + apiPort;
 const apiCommand = ["uv", "run", "--directory", "api", "uvicorn", "trade_ledger.main:app",
-  "--host", "127.0.0.1", "--port", String(port), "--no-access-log", "--no-server-header"];
+  "--host", "127.0.0.1", "--port", String(apiPort), "--no-access-log", "--no-server-header"];
 const webPort = Number(process.env.LEDGER_DEV_WEB_PORT || 5173);
 if (!Number.isInteger(webPort) || webPort < 1 || webPort > 65535) throw new Error("Invalid web port");
 if (webPort !== 5173) process.env.LEDGER_CORS_ORIGINS ??= "http://127.0.0.1:" + webPort;
@@ -89,7 +89,7 @@ function start(name, command) {
 
 async function main() {
   for (const [name, port] of [
-    ["API", port],
+    ["API", apiPort],
     ["web", webPort],
   ]) {
     if (!(await isPortAvailable(port))) {
