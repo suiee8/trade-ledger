@@ -27,3 +27,14 @@ Public release is blocked. Severity reflects potential impact and exposure in th
 | A08 Integrity | V10.3, V12.1–12.5 | security/files.py, worker limits, pin CI |
 | A09 Logging | V7.1–7.4 | security/events.py, test redaction and failures |
 | A10 SSRF | V12.6, V13.1 | llm/ provider destinations, verify redirects and allow-list |
+
+## Follow-up review at c321c8b
+
+| Original High finding | Resolution and evidence | Remaining boundary |
+|---|---|---|
+| Source replay | Plain JSON records replace uploads in ingest/staging.py. test_original_discarded and import replay tests cover it. | Power loss during upload may leave a partial file. |
+| Parser isolation | Linux enforces rlimits and libseccomp. test_network_blocked_below_python verifies native sockets are denied. | Windows has a Job Object and Python socket checks only. No verified native network boundary there. |
+| Owner authentication | The password path was removed. test_google.py exercises state, PKCE, token validation, binding, rotation, expiry and logout. | Live Google enrollment and redirect configuration are deployment checks. |
+| Deployment | Pinned images, non-root UID, dropped capabilities, private volume and read-only root are defined in compose.yaml. | Do not expose the service until staging and production checks pass. |
+
+The two Medium findings now have regression coverage through test_migration_replay_and_rollback and pnpm api:contract. The Low findings have corresponding diagnostics, upload disclosure and retention documentation. No Critical finding was identified. This review is limited to the repository and the tested configurations.

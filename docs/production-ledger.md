@@ -6,7 +6,7 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 |---|---|---|
 | M1 scorecard and OWASP | done-untested | added production-readiness.md, source review |
 | M1 threats | done-untested | verified and extended threat-model.md |
-| M1 remediation | partial | see ranked findings in production-readiness.md |
+| M1 remediation | partial | verified remediation evidence in production-readiness.md, Windows and deployed TLS checks remain |
 | M2 quarantine and disposal | done-tested | fixed ingest/service.py and staging.py, test_original_discarded, test_api_imports.py. Crash cleanup remains an operational risk |
 | M2 content checks | partial | extended security/files.py, test_upload_safety.py and test_malicious_corpus.py. Verify legacy XLS fixtures |
 | M2 limits and XML | done-tested | added defusedxml, fileio.py and staging.py, test_unsafe_xml and test_truncated_and_nested_inputs |
