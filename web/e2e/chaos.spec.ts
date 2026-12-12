@@ -33,7 +33,7 @@ test("killing the API shows Offline, keeps the last data on screen, and recovers
   await expect(page.locator(".kpi-strip")).toBeVisible();
 
   await page.unroute(API_PATTERN);
-  await badge(page).click();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(badge(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -54,7 +54,7 @@ test("stalled API calls time out into Offline instead of hanging the screen", as
   await expect(page.locator(".kpi-strip")).toBeVisible();
 
   await page.unroute(/\/health(\/ready)?$/);
-  await badge(page).click();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(badge(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });

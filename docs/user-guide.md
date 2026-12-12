@@ -39,14 +39,14 @@ When trades are already in the journal, the Import screen shows an **A trade fil
 
 Uploads are limited to 200 MB by default. Archives are accepted only as XLSX files and are rejected if they contain unsafe paths, too many files, excessive expanded size, or an unusually high compression ratio.
 
-Each page load opens a separate, empty journal. Use **Settings → Export everything** before reloading or closing the page to keep a copy. Imports are processed in a temporary workspace. If the page cannot notify the API when it closes, the API removes the workspace after two hours of inactivity. An operator can explicitly opt into a saved local journal with `TRADE_LEDGER_PERSIST_JOURNAL=true`.
+In the default temporary mode each page load opens a separate, empty journal. Use **Settings → Export everything** before reloading or closing the page to keep a copy. Imports are processed in a temporary workspace. If the page cannot notify the API when it closes, the API removes the workspace after two hours of inactivity. An operator can explicitly opt into a saved local journal with `TRADE_LEDGER_PERSIST_JOURNAL=true`.
 
 Missing prices, fees, stops, and P&L stay unavailable; the app never substitutes zero. If a file has no P&L, activity counts and symbol/time summaries are still shown, while P&L-dependent metrics and the Coach verdict are marked unavailable/cannot be assessed. Notional is not treated as P&L.
 
 ## Read the results and Coach
 
-- **Filters** at the top of the screen narrow every view by account, symbol, and side. Use **Clear** to remove them. There are no date-range, setup, or tag filters in the interface.
-- **Dashboard** summarizes the current journal: key figures, equity curve, P&L calendar, edge radar by setup, and a weekday-and-hour heatmap.
+- **Filters** on Analytics, Trades, Behavior and Simulator narrow results by account, symbol, and side. Use **Clear** to remove them. There are no date-range, setup, or tag filters in the interface.
+- **Dashboard** links to Import and the CSV template for a new journal. With trades available it links to Trades and Analytics. The retention line tells you whether the API keeps your journal.
 - **Trades** shows imported trades and supports editing journal fields such as notes and tags.
 - **Analytics** has the segment explorer (symbol, side, session, weekday, entry hour, holding time, position size, account), the Trade Constellation, MAE and MFE, streaks, fee drag, and a Monte Carlo fan. Before a file is imported, or when filters match nothing, it shows an empty state with an **Import a file** or **Clear filters** button.
 - **Behavior** and **Simulator** provide deterministic summaries and what-if calculations. Small samples and multiple comparisons are marked to avoid overstating evidence.
@@ -63,6 +63,12 @@ In **Settings → Privacy**, the default **Aggregates only** sends totals, rates
 Provider keys are stored in the operating-system keychain (Windows Credential Manager on Windows). The app displays only a masked hint. The full key is not stored in the journal database or included in exports. Leaving the provider set to **None (AI off)** prevents AI requests.
 
 No telemetry is configured. The app does not upload trade files. A user-enabled cloud AI request is the exception: selected result data is sent to the configured provider only after consent.
+
+## Deletion and sign-out
+
+Settings asks for confirmation before removing a saved key or template. Removing demo trades and wiping the journal require the exact phrase shown. Choose **Undo** within eight seconds to cancel any of these requests. Leaving Settings during the countdown also cancels the request. Once deletion starts, Undo is unavailable. Export first and keep backups private.
+
+Public mode adds **Sign out** in Settings. If sign-out fails, reconnect and retry. Closing the tab alone does not revoke your session.
 
 ## Exports
 

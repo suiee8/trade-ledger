@@ -1,17 +1,17 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { FlipBrand } from "./ShellEffects";
 import { apiBase, apiFetch, subscribeAuthRequired } from "../lib/api";
-
 import { getJson } from "../lib/client";
+import { JournalMode } from "../lib/journalMode";
 
-const PublicMode = createContext(false);
 const statusSchema = z.object({
   public: z.boolean(),
   authenticated: z.boolean(),
   read_only: z.boolean(),
+  persistent: z.boolean().optional(),
 });
 
 const STATUS_KEY = ["auth", "status"] as const;
@@ -58,19 +58,19 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return <LoginScreen offline={status.isError} />;
   }
   return (
-    <PublicMode.Provider value={status.data.public ?? false}>
+    <JournalMode.Provider value={{ public: !!status.data.public, persistent: !!status.data.persistent }}>
       {status.data?.read_only ? (
         <div role="status" className="glass" data-testid="read-only-banner" style={{ padding: "6px 16px", textAlign: "center" }}>
           Read-only demo. Changes are turned off.
         </div>
       ) : null}
       {children}
-    </PublicMode.Provider>
+    </JournalMode.Provider>
   );
 }
 
 export function SignOut() {
-  const enabled = useContext(PublicMode);
+  const enabled = useContext(JournalMode).public;
   const [state, setState] = useState<"ready" | "pending" | "failed">("ready");
   if (!enabled) return null;
 

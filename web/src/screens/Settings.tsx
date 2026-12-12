@@ -21,6 +21,27 @@ import {
 import { useFilters } from "../state/filters";
 import { useUi } from "../state/ui";
 
+// Delay the request itself. Neither the browser nor server needs to retain deleted secrets.
+function useUndoWindow() {
+  const [job, schedule] = useState<{ run: () => void } | null>(null);
+  useEffect(() => {
+    if (!job) return;
+    const timer = window.setTimeout(() => {
+      schedule(null);
+      job.run();
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [job]);
+  return {
+    pending: Boolean(job),
+    queue: (run: () => void) => schedule({ run }),
+    notice: job && <div role="status">
+      Deletion will start in 8 seconds. Leaving Settings cancels it.{" "}
+      <button type="button" className="btn" onClick={() => schedule(null)}>Undo</button>
+    </div>,
+  };
+}
+
 function Privacy({ settings }: { settings: SettingsData }) {
   const save = useSaveSettings();
   // The boxes follow local state, which changes inside the click. The server value replaces it
@@ -167,6 +188,7 @@ function TemplateRow({
   const remove = useDeleteTemplate();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
+  const undo = useUndoWindow();
   const [confirming, setConfirming] = useState(false);
   return (
     <li className="template-row">
@@ -202,13 +224,13 @@ function TemplateRow({
             <button type="button" className="btn" onClick={() => setEditing(true)} aria-label={`Rename ${name}`}>
               Rename
             </button>
-            {confirming ? (
+            {undo.pending ? undo.notice : confirming ? (
               <>
                 <button
                   type="button"
                   className="btn btn-danger"
                   disabled={remove.isPending}
-                  onClick={() => remove.mutate(fingerprint)}
+                  onClick={() => { setConfirming(false); undo.queue(() => remove.mutate(fingerprint)); }}
                   aria-label={`Confirm delete ${name}`}
                 >
                   Yes, delete
@@ -274,6 +296,7 @@ function LanguageModel({ settings }: { settings: SettingsData }) {
   const status = useLlmStatus();
   const save = useSaveLlm();
   const saveKey = useSaveKey();
+  const undo = useUndoWindow();
   const deleteKey = useDeleteKey();
   const test = useTestLlm();
   const current = status.data;
@@ -306,7 +329,7 @@ function LanguageModel({ settings }: { settings: SettingsData }) {
   const shownLimit = limit ?? String(savedLimit);
   const limitValue = Number(shownLimit);
   const limitValid = Number.isInteger(limitValue) && limitValue >= 10 && limitValue <= 600;
-  const busy = save.isPending || saveKey.isPending || deleteKey.isPending;
+  const busy = undo.pending || save.isPending || saveKey.isPending || deleteKey.isPending;
   const failure = save.error ?? saveKey.error ?? deleteKey.error ?? test.error;
 
   return (
@@ -357,12 +380,14 @@ function LanguageModel({ settings }: { settings: SettingsData }) {
                 className="btn"
                 disabled={busy}
                 onClick={() => {
+                  if (!window.confirm("Remove the saved API key for " + chosen.name + "?")) return;
                   test.reset();
-                  deleteKey.mutate(chosen.id);
+                  undo.queue(() => deleteKey.mutate(chosen.id));
                 }}
               >
                 Remove key
               </button>
+              {undo.notice}
             </div>
           ) : (
             <form
@@ -504,6 +529,7 @@ function RemoveDemoTrades() {
   const demos = useDemoImports();
   const remove = useRemoveDemoImports();
   const setSelection = useUi((state) => state.setSelection);
+  const undo = useUndoWindow();
   const [typed, setTyped] = useState("");
   const records = demos.data ?? [];
   const phrase = "remove demo trades";
@@ -515,13 +541,13 @@ function RemoveDemoTrades() {
       {records.length > 0 && (
         <form onSubmit={(event) => {
           event.preventDefault();
-          if (typed !== phrase || remove.isPending) return;
-          remove.mutate({ confirm: typed, import_ids: records.map(({ id }) => id) }, {
+          if (typed !== phrase || undo.pending || remove.isPending) return;
+          undo.queue(() => remove.mutate({ confirm: typed, import_ids: records.map(({ id }) => id) }, {
             onSuccess: () => {
               setTyped("");
               setSelection(null);
             },
-          });
+          }));
         }}>
           <ul>{records.map(({ id, filename, trades, activity_events }) =>
             <li key={id}>{filename} · {fmtInt(trades)} trades · {fmtInt(activity_events)} events</li>,
@@ -530,11 +556,12 @@ function RemoveDemoTrades() {
           <div className="control-row">
             <label className="field">
               <span>Type <code>{phrase}</code> to confirm</span>
-              <input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" />
+              <input disabled={undo.pending} value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" />
             </label>
-            <button className="btn btn-danger" type="submit" disabled={typed !== phrase || remove.isPending}>
+            <button className="btn btn-danger" type="submit" disabled={typed !== phrase || undo.pending || remove.isPending}>
               Remove demo trades
             </button>
+            {undo.notice}
           </div>
         </form>
       )}
@@ -551,15 +578,16 @@ function Wipe({ settings }: { settings: SettingsData }) {
   const wipe = useWipe();
   const resetFilters = useFilters((state) => state.reset);
   const setSelection = useUi((state) => state.setSelection);
+  const undo = useUndoWindow();
   const [typed, setTyped] = useState("");
   const phrase = settings.wipe_phrase;
-  const ready = typed === phrase;
+  const ready = typed === phrase && !undo.pending;
   const removed = wipe.data?.removed;
   return (
     <Panel title="Wipe everything" className="span-12">
       <p className="card-note">
         Permanently deletes all {fmtInt(settings.data.trades)} trades, imports, saved views, templates, Coach
-        reports, settings, and uploaded files from this computer. It cannot be undone. Export first if you want
+        reports, settings, and journal files from the API data folder. Once deletion starts it cannot be undone. Export first if you want
         a copy.
       </p>
       <form
@@ -567,13 +595,13 @@ function Wipe({ settings }: { settings: SettingsData }) {
         onSubmit={(event) => {
           event.preventDefault();
           if (!ready) return;
-          wipe.mutate(typed, {
+          undo.queue(() => wipe.mutate(typed, {
             onSuccess: () => {
               resetFilters();
               setSelection(null);
               setTyped("");
             },
-          });
+          }));
         }}
       >
         <label className="field">
@@ -581,6 +609,7 @@ function Wipe({ settings }: { settings: SettingsData }) {
             Type <code>{phrase}</code> to confirm
           </span>
           <input
+            disabled={undo.pending}
             value={typed}
             autoComplete="off"
             spellCheck={false}
@@ -590,6 +619,7 @@ function Wipe({ settings }: { settings: SettingsData }) {
         <button type="submit" className="btn btn-danger" disabled={!ready || wipe.isPending}>
           Wipe everything
         </button>
+        {undo.notice}
       </form>
       <div aria-live="polite">
         {removed && (

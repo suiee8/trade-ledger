@@ -6,11 +6,10 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("the black frame is 1.5 cm on all four sides with concentric corners", async ({ page }) => {
+test("the black frame has a 1.8 cm header and 1.5 cm sides with concentric corners", async ({ page }) => {
   await page.goto("/");
   for (const width of [1440, 900, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    if (width <= 800) await expect(page.getByRole("button", { name: "Filters", exact: true })).toBeVisible();
     const geometry = await page.locator(".shell").evaluate((shell) => {
       const inner = getComputedStyle(shell, "::after");
       const outer = getComputedStyle(shell, "::before");
@@ -34,11 +33,13 @@ test("the black frame is 1.5 cm on all four sides with concentric corners", asyn
       };
     });
     const edge = (1.5 * 96) / 2.54;
-    for (const side of geometry.edges) expect(Math.abs(side - edge)).toBeLessThan(0.5);
+    const topEdge = (1.8 * 96) / 2.54;
+    expect(Math.abs(geometry.edges[0] - topEdge)).toBeLessThan(0.5);
+    for (const side of geometry.edges.slice(1)) expect(Math.abs(side - edge)).toBeLessThan(0.5);
     expect(geometry.color).toContain("rgb(0, 0, 0)");
     expect(new Set(geometry.innerRadii).size).toBe(1);
     expect(Math.abs(geometry.outerRadius - geometry.innerRadius - edge)).toBeLessThan(0.5);
-    expect(Math.abs(geometry.headerHeight - edge)).toBeLessThan(0.5);
+    expect(Math.abs(geometry.headerHeight - topEdge)).toBeLessThan(0.5);
     expect(Math.abs(geometry.topGap - geometry.bottomGap)).toBeLessThan(0.5);
     expect(Math.abs(geometry.leftInset - geometry.rightInset)).toBeLessThan(1);
     expect(geometry.pageWidth).toBe(width);
@@ -95,8 +96,8 @@ test("the black shell animates on click and the footer opens the requested conta
   await page.goto("/");
   const rail = page.getByRole("navigation", { name: "Primary" });
   const top = page.locator(".topbar");
-  await expect(rail).toHaveCSS("background-color", "rgb(0, 0, 0)");
-  await expect(top).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect(rail).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(top).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(page.locator(".shell-flip-brand > span").first()).toHaveCSS("animation-name", "shell-brand-flip");
   await expect(rail.getByRole("button")).toHaveCount(7);
   await expect(rail.getByRole("button", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");

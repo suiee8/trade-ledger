@@ -119,7 +119,7 @@ function ImportReceipt({ entry, onSelect }: { entry: ImportedFile; onSelect: () 
   return (
     <section className="import-file-details" aria-label={result.filename}>
       <h3>{result.filename}</h3>
-      <p>{result.inserted.toLocaleString()} added · {result.already_present.toLocaleString()} already in journal · {result.rejected.toLocaleString()} rejected rows</p>
+      <p>{result.inserted.toLocaleString("en-US")} added · {result.already_present.toLocaleString("en-US")} already in journal · {result.rejected.toLocaleString("en-US")} rejected rows</p>
       {result.selection_id && <div className="row-actions">
         <button type="button" className="btn btn-quiet" onClick={onSelect}>View file trades</button>
       </div>}
@@ -129,7 +129,7 @@ function ImportReceipt({ entry, onSelect }: { entry: ImportedFile; onSelect: () 
           <ul>
             {preview.warnings.map((warning) => <li key={warning}>{WARNING_LABELS[warning] ?? fieldLabel(warning)}</li>)}
             {warnings.filter(({ code }) => !preview.warnings.includes(code)).map((issue) =>
-              <li key={issue.code}>{issue.title} ({issue.count.toLocaleString()})</li>,
+              <li key={issue.code}>{issue.title} ({issue.count.toLocaleString("en-US")})</li>,
             )}
           </ul>
         </details>
@@ -160,12 +160,12 @@ export function ImportNotice() {
         <p role="status">
           {succeeded && <strong>Import successful. </strong>}
           {imported > 0
-            ? `Imported ${imported.toLocaleString()} ${imported === 1 ? "trade" : "trades"} from ${filename}.`
+            ? `Imported ${imported.toLocaleString("en-US")} ${imported === 1 ? "trade" : "trades"} from ${filename}.`
             : activity > 0
-              ? `Imported ${activity.toLocaleString()} order ${activity === 1 ? "event" : "events"} from ${filename}.`
+              ? `Imported ${activity.toLocaleString("en-US")} order ${activity === 1 ? "event" : "events"} from ${filename}.`
               : `No new trades from ${filename}.`}
-          {alreadyPresent > 0 && <> {alreadyPresent.toLocaleString()} already in the journal.</>}
-          {rejected > 0 && <> {rejected.toLocaleString()} rejected {rejected === 1 ? "row" : "rows"}.</>}
+          {alreadyPresent > 0 && <> {alreadyPresent.toLocaleString("en-US")} already in the journal.</>}
+          {rejected > 0 && <> {rejected.toLocaleString("en-US")} rejected {rejected === 1 ? "row" : "rows"}.</>}
           {needsPrices && <> Profit numbers need prices or P&L. <a href={IMPORT_TEMPLATE} download>Download template</a>.</>}
         </p>
         {canViewTrades && route !== "analytics" && (
@@ -404,16 +404,16 @@ function ReviewFile({ staged, remaining, onImported, onSkip }: {
         {error.questions.length > 0 && <ul>{error.questions.map((question, index) => <li key={index}>{question}</li>)}</ul>}
       </div>}
       {result && <div className="import-review-result">
-        <p role="status">{result.rows_total.toLocaleString()} rows read · {result.accepted.toLocaleString()} {result.accepted === 1 ? "trade" : "trades"} ready · {result.rejected.toLocaleString()} rejected rows</p>
-        {result.open_positions > 0 && <p>{result.open_positions.toLocaleString()} unmatched positions remain open.</p>}
-        {result.activity_events > 0 && <p>{result.activity_events.toLocaleString()} order events ready.</p>}
+        <p role="status">{result.rows_total.toLocaleString("en-US")} rows read · {result.accepted.toLocaleString("en-US")} {result.accepted === 1 ? "trade" : "trades"} ready · {result.rejected.toLocaleString("en-US")} rejected rows</p>
+        {result.open_positions > 0 && <p>{result.open_positions.toLocaleString("en-US")} unmatched positions remain open.</p>}
+        {result.activity_events > 0 && <p>{result.activity_events.toLocaleString("en-US")} order events ready.</p>}
         {!canSave && <p>Nothing is ready to import. Check the row type, mapping, and file contents.</p>}
         {preview.adapter === "perpetual_fills" && <p>Review the currency and contract sizes before relying on calculated P&amp;L.</p>}
         {result.issues.some(({ severity }) => severity !== "info") && (
           <details className="import-review-section">
             <summary>Review warnings</summary>
             <ul>{result.issues.filter(({ severity }) => severity !== "info").map(({ code, title, count, suggested_fix }) =>
-              <li key={code}>{title} ({count.toLocaleString()}). {suggested_fix}</li>,
+              <li key={code}>{title} ({count.toLocaleString("en-US")}). {suggested_fix}</li>,
             )}</ul>
           </details>
         )}

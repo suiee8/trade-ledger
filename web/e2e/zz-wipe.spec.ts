@@ -43,3 +43,20 @@ test("the server refuses a wipe without the exact phrase", async ({ request }) =
   const refused = await request.post(`${API}/api/wipe`, { data: { confirm: "yes" } });
   expect(refused.status()).toBe(422);
 });
+
+test("Undo cancels a scheduled wipe before it reaches the API", async ({ page, request }) => {
+  await importSample(request);
+  let writes = 0;
+  await page.route("**/api/wipe", route => {
+    writes++;
+    return route.abort();
+  });
+  await page.goto("/settings");
+  const panel = page.getByRole("region", {name: "Wipe everything"});
+  await panel.getByRole("textbox").fill("delete all my data");
+  await panel.getByRole("button", { name: "Wipe everything" }).click();
+  await panel.getByRole("button", { name: "Undo" }).click();
+  await expect(panel.getByRole("button", { name: "Undo" })).toHaveCount(0);
+  await page.waitForTimeout(8500);
+  expect(writes).toBe(0);
+});

@@ -5,7 +5,7 @@ test("moves legacy preferences before rendering the journal", async ({ page }) =
   await page.addInitScript((key) => localStorage.setItem(key, "true"), legacy);
 
   await page.goto("/");
-  await expect(page).toHaveTitle("Trade Ledger");
+  await expect(page).toHaveTitle("Dashboard · Trade Ledger");
   await expect(page.getByRole("img", { name: "Trade Ledger" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-cb", "true");
   expect(await page.evaluate(() => localStorage.getItem("ledger.colorBlind"))).toBe("true");

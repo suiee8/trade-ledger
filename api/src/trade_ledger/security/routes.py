@@ -19,6 +19,7 @@ async def status(request: Request) -> dict[str, bool]:
         "authenticated": not settings.public
         or sessions.validate(request.cookies.get(SESSION_COOKIE)),
         "read_only": settings.demo_readonly,
+        "persistent": settings.persist_journal,
     }
 
 

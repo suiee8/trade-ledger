@@ -93,6 +93,8 @@ test("the intro guides an empty journal from Import to personal analytics", asyn
   await notice.getByRole("button", { name: "Dismiss" }).click();
   await expect(notice).toHaveCount(0);
   await page.reload();
+  await expect(page.getByRole("heading", { name: "Performance overview" })).toBeVisible();
+  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Trade Ledger", exact: true })).toBeVisible();
   await expect(page.locator(".kpi-strip")).toHaveCount(0);
   await page.getByRole("button", { name: "Open Analytics", exact: true }).click();

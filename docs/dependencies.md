@@ -164,3 +164,5 @@ Authlib 1.9.11 (BSD-3-Clause) handles authorization code, PKCE and OIDC validati
 - pytest-cov 7.1.0 (MIT) and coverage.py 7.18.0 (Apache-2.0) report branch-independent statement coverage of import, security and store modules in the core test run.
 
 The static tests/security/fixtures/legacy.xls sample was generated once with xlwt 1.3.0 (BSD) using a synthetic trade. No runtime writer is required. The integration test used Debian ClamAV 1.4.6 (GPL-2.0) with a disposable test signature database. This checks refusal on detection and does not validate the freshness or scope of a deployment's antivirus signatures.
+
+- @vitest/coverage-v8 4.1.12 (MIT, development only) uses native V8 instrumentation for browser client, formatting, theme and shader controller unit coverage. Matched to Vitest 4.1.12.

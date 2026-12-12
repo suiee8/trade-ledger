@@ -25,7 +25,8 @@ async function importThroughTheScreen(page: Page, file: string) {
   await page.locator('input[type="file"]').setInputFiles(file);
   await page.getByRole("button", { name: "Check import", exact: true }).click();
   await page.getByRole("button", { name: /^Import (records|valid records)$/ }).click();
-  await expect(page.locator(".import-status")).toContainText("Imported");
+  await expect(page.locator(".import-status")).toContainText(/Imported|already in the journal/);
+  await page.getByRole("button", { name: "Analytics", exact: true }).click();
   await page.getByRole("button", { name: "Coach", exact: true }).click();
 }
 
@@ -79,7 +80,7 @@ test("Apply as filter on each leak opens exactly the trades the finding counts",
 
   for (const id of ids) {
     // Start from a clean app each time, then narrow to the planted account like a user would.
-    await page.goto("/");
+    await page.goto("/analytics");
     await page.getByRole("button", { name: "Coach", exact: true }).click();
     await onlyAccount(page, "main");
     const card = coach.getByRole("region", { name: "Top leaks" }).locator(`[data-finding="${id}"]`);

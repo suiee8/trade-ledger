@@ -36,6 +36,7 @@ test.describe("Analytics", () => {
     await explorer.getByLabel("Measure").selectOption("win_rate");
     await expect(explorer.getByRole("columnheader", { name: "Side" })).toBeVisible();
     await expect(explorer.locator("tbody tr").first()).toBeVisible();
+    await explorer.locator(".chart").first().scrollIntoViewIfNeeded();
     await expect(explorer.locator("canvas")).toBeVisible();
 
     await page.locator(".chart-scatter").first().scrollIntoViewIfNeeded();

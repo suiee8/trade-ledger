@@ -52,7 +52,7 @@ test.beforeEach(async ({ page }) => {
 const coach = (page: Page) => page.getByRole("complementary", { name: "Coach" });
 
 async function openCoach(page: Page, account?: string) {
-  await page.goto("/");
+  await page.goto(account ? "/analytics" : "/");
   await page.getByRole("button", { name: "Coach", exact: true }).click();
   await expect(coach(page)).toHaveAttribute("data-phase", "ready");
   if (!account) return;

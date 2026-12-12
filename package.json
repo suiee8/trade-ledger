@@ -8,6 +8,7 @@
   "scripts": {
     "api:generate": "node web/scripts/api-contract.mjs",
     "api:contract": "node web/scripts/api-contract.mjs --check",
+    "coverage:web": "pnpm -C web exec vitest run --coverage",
     "coverage:core": "uv run --directory api pytest --cov=trade_ledger.security --cov=trade_ledger.ingest --cov=trade_ledger.store --cov-report=term --cov-fail-under=75 tests/security tests/ingest",
     "bootstrap": "pnpm install && uv sync --directory api",
     "dev": "node scripts/dev.mjs",

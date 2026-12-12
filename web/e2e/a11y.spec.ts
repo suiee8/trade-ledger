@@ -126,7 +126,7 @@ test.describe("filter sheet at 390 px", () => {
     request,
   }) => {
     await importSample(request);
-    await page.goto("/");
+    await page.goto("/analytics");
     const button = page.getByRole("button", { name: "Filters", exact: true });
     await button.click();
     const sheet = page.getByRole("dialog", { name: "Filters" });

@@ -206,7 +206,8 @@ export default function SapphireAurora() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    if (document.documentElement.dataset.shader === "off") {
+    const touchOnly = matchMedia("(any-pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+    if (document.documentElement.dataset.shader === "off" || touchOnly) {
       setFallback(true);
       setRenderState("fallback");
       return;
@@ -230,12 +231,14 @@ export default function SapphireAurora() {
       return;
     }
 
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
     const controller = new AuroraController({
       canvas,
       draw: renderer.draw,
       getFrameTime: renderer.getFrameTime,
-      reducedMotion: false,
-      saveData: false,
+      reducedMotion: motion.matches,
+      saveData: connection?.saveData ?? false,
       onStateChange: (state: AuroraControllerState) => {
         setRenderState(state.contextLost ? "fallback" : state.motion);
         setFallback(state.contextLost);
@@ -261,11 +264,14 @@ export default function SapphireAurora() {
     };
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", pointer, { passive: true });
+    const updateMotion = () => controller.setReducedMotion(motion.matches);
+    motion.addEventListener("change", updateMotion);
     controller.start();
 
     return () => {
       controllerRef.current = null;
       observer.disconnect();
+      motion.removeEventListener("change", updateMotion);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", pointer);
       controller.dispose();

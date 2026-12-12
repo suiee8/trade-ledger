@@ -20,8 +20,21 @@ const securityHeaders = (scriptSrc: string) => ({
     "accelerometer=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()",
 });
 
+const siteOrigin = process.env.VITE_SITE_ORIGIN;
+if (siteOrigin && (new URL(siteOrigin).origin !== siteOrigin || !siteOrigin.startsWith("https://"))) {
+  throw new Error("VITE_SITE_ORIGIN must be a canonical HTTPS origin without a trailing slash");
+}
+
 export default defineConfig({
   plugins: [
+    {
+      name: "social-preview",
+      transformIndexHtml(html) {
+        return siteOrigin
+          ? html.replace('content="/social-preview.png"', `content="${siteOrigin}/social-preview.png"`)
+          : html;
+      },
+    },
     react(),
     tailwindcss(),
     VitePWA({
@@ -46,7 +59,6 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5173,
     strictPort: true,
-    allowedHosts: ["sb-55m2ifbesbym.vercel.run"],
     headers: securityHeaders("'self' 'unsafe-inline'"),
   },
   preview: {
@@ -57,6 +69,12 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    coverage: {
+      provider: "v8",
+      include: ["src/lib/{api,format,theme}.ts", "src/shader/{controller,gpuTimer}.ts"],
+      reporter: ["text", "html"],
+      thresholds: { lines: 75, statements: 75, branches: 65, functions: 70 },
+    },
     include: ["src/**/*.test.{ts,tsx}"],
   },
 });

@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { JournalMode } from "../lib/journalMode";
 import { IMPORT_TEMPLATE } from "../lib/import-format";
 import { IconAnalytics, IconBehavior, IconSimulator, IconTrades } from "../components/icons";
 import { useUi } from "../state/ui";
@@ -11,10 +13,11 @@ const sections = [
 
 export default function Dashboard({ hasJournal }: { hasJournal: boolean }) {
   const setRoute = useUi((state) => state.setRoute);
+  const mode = useContext(JournalMode);
   return (
     <div className="journal-home">
       <header className="glass panel journal-welcome">
-        <p className="eyebrow">Local trading journal</p>
+        <p className="eyebrow">{mode.public ? "Private trading journal" : "Local trading journal"}</p>
         <h1 className="screen-title">Trade Ledger</h1>
         <p className="lede">Understand your trading from your own records. Import a trade history, review the results, and see which habits shape your performance.</p>
         <div className="row-actions">
@@ -25,7 +28,7 @@ export default function Dashboard({ hasJournal }: { hasJournal: boolean }) {
             <button type="button" className="btn" onClick={() => setRoute("analytics")}>Open Analytics</button>
           </>}
         </div>
-        <p className="muted">The site starts fresh each time you open or reload it. Export your journal in Settings to keep a copy.</p>
+        <p className="muted">{mode.persistent ? "Your journal is saved in the API data folder. Export a backup in Settings." : "This journal starts fresh on reload. Export your journal in Settings to keep a copy."}</p>
       </header>
       <section aria-labelledby="journal-steps" className="glass panel journal-start">
         <h2 id="journal-steps" className="panel-title">Get started</h2>

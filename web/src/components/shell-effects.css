@@ -24,8 +24,6 @@ SOFTWARE.
 
 :root {
   --shell-black: #000000;
-  /* One thickness for the top, right, bottom and left bands. The header, the rail and the footer
-     sit inside the bands, so the black frame is the same width on every side. */
   --frame-edge: 1.5cm;
   /* The top band is thicker than the other three. */
   --frame-edge-top: 1.8cm;
