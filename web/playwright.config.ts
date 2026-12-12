@@ -6,6 +6,8 @@ import { defineConfig } from "@playwright/test";
 
 // Each run gets a fresh data folder, so tests never depend on earlier runs. Playwright starts the
 // API and the built web app itself. The web app must be built first (`pnpm -C web test:e2e` does).
+const port = Number(process.env.E2E_API_PORT || 8000);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid test API port");
 const dataDir = mkdtempSync(join(tmpdir(), "ledger-e2e-"));
 
 export default defineConfig({
@@ -21,7 +23,9 @@ export default defineConfig({
     extraHTTPHeaders: { "X-Ledger-Client": "web" },
     // Uses the Microsoft Edge that is already installed, so no browser download is needed.
     // E2E_BROWSER_CHANNEL=chrome selects Chrome on machines without Edge (for example Linux CI).
-    channel: process.env.E2E_BROWSER_CHANNEL ?? "msedge",
+    ...(process.env.E2E_CHROMIUM_PATH
+      ? { launchOptions: { executablePath: process.env.E2E_CHROMIUM_PATH } }
+      : { channel: process.env.E2E_BROWSER_CHANNEL ?? "msedge" }),
     viewport: { width: 1440, height: 1000 },
     trace: "retain-on-failure",
     // Without these, a locator that matches nothing waits for the whole test timeout.
@@ -30,8 +34,8 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "uv run --directory ../api uvicorn trade_ledger.main:app --host 127.0.0.1 --port 8000 --no-access-log",
-      url: "http://127.0.0.1:8000/health",
+      command: "uv run --directory ../api uvicorn trade_ledger.main:app --host 127.0.0.1 --port " + port + " --no-access-log",
+      url: "http://127.0.0.1:" + port + "/health",
       reuseExistingServer: false,
       // Keys live in memory for the run, never in your Windows Credential Manager. The mock below
       // is offered as an extra "Test model" provider; no real AI provider is ever contacted.

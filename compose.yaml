@@ -1,0 +1,40 @@
+x-restrictions: &restricted
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777"]
+  pids_limit: 256
+services:
+  api:
+    <<: *restricted
+    build:
+      context: .
+      target: api
+    volumes: ["journal:/data"]
+    environment:
+      LEDGER_PUBLIC: "1"
+      LEDGER_PERSIST_JOURNAL: "true"
+      LEDGER_ALLOWED_HOSTS: "127.0.0.1,${LEDGER_DOMAIN:?Set LEDGER_DOMAIN}"
+      LEDGER_CORS_ORIGINS: "https://${LEDGER_DOMAIN}"
+      GOOGLE_REDIRECT_URI: "https://${LEDGER_DOMAIN}/api/auth/callback"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:?Set GOOGLE_CLIENT_ID}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:?Set GOOGLE_CLIENT_SECRET}"
+      SESSION_SECRET: "${SESSION_SECRET:?Set SESSION_SECRET}"
+      AUTH_ALLOWED_EMAILS: "${AUTH_ALLOWED_EMAILS:?Set AUTH_ALLOWED_EMAILS}"
+  proxy:
+    <<: *restricted
+    build:
+      context: .
+      target: proxy
+    ports: ["80:8080", "443:8443"]
+    environment:
+      LEDGER_DOMAIN: "${LEDGER_DOMAIN}"
+    volumes: ["certificates:/data", "config:/config"]
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  journal:
+  certificates:
+  config:

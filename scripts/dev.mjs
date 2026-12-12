@@ -3,6 +3,14 @@
 import net from "node:net";
 import { spawn } from "node:child_process";
 
+const port = Number(process.env.LEDGER_DEV_API_PORT || 8000);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid API port");
+process.env.VITE_API_URL = "http://127.0.0.1:" + port;
+const apiCommand = ["uv", "run", "--directory", "api", "uvicorn", "trade_ledger.main:app",
+  "--host", "127.0.0.1", "--port", String(port), "--no-access-log", "--no-server-header"];
+const webPort = Number(process.env.LEDGER_DEV_WEB_PORT || 5173);
+if (!Number.isInteger(webPort) || webPort < 1 || webPort > 65535) throw new Error("Invalid web port");
+if (webPort !== 5173) process.env.LEDGER_CORS_ORIGINS ??= "http://127.0.0.1:" + webPort;
 const children = new Set();
 let stopping = false;
 let exitCode = 0;
@@ -42,7 +50,7 @@ function stopAll(code) {
 
 function start(name, command) {
   if (stopping) return;
-  const child = spawn(command, { shell: true, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(command[0], command.slice(1), { shell: process.platform === "win32", stdio: ["ignore", "pipe", "pipe"] });
   children.add(child);
   for (const stream of [child.stdout, child.stderr]) {
     stream?.on("data", (chunk) => {
@@ -69,7 +77,7 @@ function start(name, command) {
         () =>
           start(
             "api",
-            "uv run --directory api uvicorn trade_ledger.main:app --host 127.0.0.1 --port 8000 --no-access-log",
+            apiCommand,
           ),
         delay,
       );
@@ -81,8 +89,8 @@ function start(name, command) {
 
 async function main() {
   for (const [name, port] of [
-    ["API", 8000],
-    ["web", 5173],
+    ["API", port],
+    ["web", webPort],
   ]) {
     if (!(await isPortAvailable(port))) {
       process.stderr.write(`[${name}] Port ${port} on 127.0.0.1 is already in use; stop its owner and retry.\n`);
@@ -93,9 +101,9 @@ async function main() {
 
   start(
     "api",
-    "uv run --directory api uvicorn trade_ledger.main:app --host 127.0.0.1 --port 8000 --no-access-log",
+    apiCommand,
   );
-  start("web", "pnpm -C web dev");
+  start("web", ["pnpm", "-C", "web", "exec", "vite", "--host", "127.0.0.1", "--port", String(webPort)]);
 }
 
 process.on("SIGINT", () => stopAll(130));

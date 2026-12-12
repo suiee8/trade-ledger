@@ -39,6 +39,7 @@ test.describe("Analytics", () => {
     await expect(explorer.locator("canvas")).toBeVisible();
 
     await page.locator(".chart-scatter").first().scrollIntoViewIfNeeded();
+    await page.locator(".chart-scatter").first().scrollIntoViewIfNeeded();
     await expect(page.locator(".chart-scatter canvas").first()).toBeVisible();
     const streaks = page.getByRole("region", { name: "Streaks", exact: true });
     await expect(streaks.getByText("Longest winning run")).toBeVisible();

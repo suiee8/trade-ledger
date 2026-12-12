@@ -25,7 +25,7 @@ pnpm dev
 
 Open <http://127.0.0.1:5173>. The launcher starts Vite on port 5173 and FastAPI on port 8000, both on `127.0.0.1`. For your own data, open **Import**, review the preview, and confirm the import.
 
-The default setup works without an `.env` file. The development launcher uses fixed ports. See the [local configuration and troubleshooting guide](docs/user-guide.md#local-configuration) for settings and separate service commands.
+The default setup works without an `.env` file. Set LEDGER_DEV_API_PORT and LEDGER_DEV_WEB_PORT to override the launcher ports. See the [local configuration and troubleshooting guide](docs/user-guide.md#local-configuration) for settings and separate service commands.
 
 ## Privacy
 

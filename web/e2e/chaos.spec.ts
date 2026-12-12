@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { importSample } from "./helpers";
+import { API, importSample } from "./helpers";
 
-const API_PATTERN = "http://127.0.0.1:8000/**";
+const API_PATTERN = API + "/**";
 
 /** Unhandled page errors fail the test. Browser-logged network failures from deliberately aborted
  *  requests are expected, so only uncaught exceptions and rejections count. */

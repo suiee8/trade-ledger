@@ -80,3 +80,5 @@ Trade Ledger is an organizational and educational tool. It is not financial, inv
 ## Navigate and troubleshoot
 
 Press Ctrl+K or ⌘+K, type a screen name and press Enter. Escape closes the palette. Links such as /settings and /privacy open a screen directly. A link never carries your trades. Settings → About shows the version and build. Diagnostics exports only version, database status, database file size and schema version. See the [FAQ](faq.md) for retention and import troubleshooting.
+
+To override the development ports, export LEDGER_DEV_API_PORT and LEDGER_DEV_WEB_PORT in your shell before starting the launcher. For Playwright, E2E_API_PORT selects the local test API and E2E_CHROMIUM_PATH selects an installed Chromium binary. Rebuild without the test environment before packaging.

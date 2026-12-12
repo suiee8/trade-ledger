@@ -1,0 +1,13 @@
+**
+!api/
+!api/src/
+!api/src/**
+!api/pyproject.toml
+!api/uv.lock
+!deploy/
+!deploy/Caddyfile
+!web/
+!web/dist/
+!web/dist/**
+**/__pycache__/
+**/*.pyc

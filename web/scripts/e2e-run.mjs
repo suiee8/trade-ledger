@@ -5,6 +5,7 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
+process.env.VITE_API_URL = "http://127.0.0.1:" + Number(process.env.E2E_API_PORT || 8000);
 const HEARTBEAT_MS = 15_000;
 // Strips terminal colour codes from Playwright's output.
 // eslint-disable-next-line no-control-regex
@@ -29,7 +30,7 @@ function runStep(label, command, args) {
   return new Promise((resolve) => {
     const child = spawn(command, args, {
       stdio: ["ignore", "pipe", "pipe"],
-      shell: true,
+      shell: process.platform === "win32",
       env: process.env,
     });
     for (const stream of [child.stdout, child.stderr]) {

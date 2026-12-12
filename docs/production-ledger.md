@@ -28,8 +28,8 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M5 product polish | partial | Diagnostics.tsx, Settings.tsx, Dashboard.tsx, data_routes.py, test_diagnostics_allowlist, synthetic screenshots. Review formatting, destructive undo and social preview deployment URL |
 | M5 types and coverage | partial | added api-contract.mjs and client.ts, pnpm api:contract passed, coverage:core 83.67% against 75% (220 passed, 1 skipped). Extend typed client use beyond diagnostics and add frontend coverage |
 | M5 documentation and ADRs | done-untested | README, user-guide.md, faq.md, architecture.md, ADR 0015–0017, SECURITY.md verified, CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT and templates added |
-| M6 deployment kit | not started | pending verification |
-| M6 CI gates | not started | pending verification |
-| M6 fresh clone and full verification | not started | pending verification |
-| M6 Lighthouse | not started | pending verification |
-| M6 conditional version and changelog | not started | pending verification |
+| M6 deployment kit | partial | Dockerfile, compose.yaml, deploy/Caddyfile and README. Compose config and API build lint passed, runtime checks pending |
+| M6 CI gates | partial | .github/workflows/ci.yml, Dependabot, brand check. Added browser, contract, coverage and Docker gates. Hosted CI not run |
+| M6 fresh clone and full verification | partial | pnpm check and 112-case test:e2e running. Fresh checkout and corrected lazy chart tests pending |
+| M6 Lighthouse | partial | production browser audit pending |
+| M6 conditional version and changelog | not started | all gates must pass before 1.0.0 |

@@ -51,6 +51,26 @@ jobs:
       - name: Validate web and API
         run: pnpm test
 
+      - name: Check generated API contract
+        run: pnpm api:contract
+      - name: Check security, ingestion and storage coverage
+        run: pnpm coverage:core
+      - name: Run browser tests
+        run: pnpm test:e2e
+        env:
+          E2E_BROWSER_CHANNEL: chrome
+      - name: Check deployment configuration
+        env:
+          LEDGER_DOMAIN: ledger.example
+          GOOGLE_CLIENT_ID: example
+          GOOGLE_CLIENT_SECRET: example
+          SESSION_SECRET: example
+          AUTH_ALLOWED_EMAILS: owner@example.com
+        run: |
+          docker compose config -q
+          docker build --check --target api .
+          docker build --check --target proxy .
+
   audit:
     runs-on: ubuntu-latest
     steps:
