@@ -15,13 +15,18 @@ test("wheel scrolling eases the page and leaves keyboard and reduced motion scro
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await expect(root).not.toHaveClass(/\blenis-smooth\b/);
 
-  const pageDownPrevented = page.evaluate(() => new Promise<boolean>((resolve) => {
+  // Finish installing the observer before sending the key. Record the result after propagation.
+  await page.evaluate(() => {
     document.addEventListener("keydown", (event) => {
-      queueMicrotask(() => resolve(event.defaultPrevented));
+      if (event.key === "PageDown") {
+        setTimeout(() => {
+          document.documentElement.dataset.pageDownPrevented = String(event.defaultPrevented);
+        }, 0);
+      }
     }, { once: true });
-  }));
+  });
   await page.keyboard.press("PageDown");
-  expect(await pageDownPrevented).toBe(false);
+  await expect(root).toHaveAttribute("data-page-down-prevented", "false");
   await expect(root).not.toHaveClass(/\blenis-smooth\b/);
 
   await page.emulateMedia({ reducedMotion: "reduce" });

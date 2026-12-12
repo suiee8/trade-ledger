@@ -17,20 +17,20 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M3 SQL paths SSRF and browser controls | done-tested | verified test_request_attacks.py, test_llm_coach.py, fixed llm/provider.py and vite.config.ts. Reviewed SQL identifiers, file paths, providers, subprocess and deserialization sinks. Caddy HTTPS login CSP passed at both widths after font fix |
 | M3 migrations and data safety | partial | added store/db.py schema_version, test_migration_replay_and_rollback, test_resilience.py. Reviewed export allow-list and excluded symlinks in store/export.py. Windows ACL verification pending |
 | M3 logging and redaction | done-tested | security/events.py and logging_setup.py, test_api_log_discards_values, test_redacted_event and test_rate_limit_returns_429_and_is_logged |
-| M3 audits and CI | partial | security.md, .gitleaksignore, .github/workflows/ci.yml. Full ZAP baseline and release rerun pending |
+| M3 audits and CI | partial | security.md, .gitleaksignore, .github/workflows/ci.yml. pnpm audit and pip-audit clean after updates, redacted Gitleaks history clean. Full ZAP baseline pending |
 | M4 owner binding | done-tested | added security/auth.py GoogleOwner, test_session_lifecycle and test_reject_bad_login |
 | M4 OIDC and PKCE | partial | Authlib PKCE and validation, test_google.py passed. Google documentation blocked by cloud policy. Live test pending |
 | M4 sessions | done-tested | fixed SessionStore and security/routes.py, test_limits, test_session_lifecycle |
 | M4 login UI | partial | AuthGate.tsx and google.spec.ts. Settings sign-out retry, 401 expiry and axe passed at both widths. Official artwork and current branding review pending |
 | M4 configuration and guide | partial | settings.py, .env.example, google-signin-setup.md. Verify current redirect requirements with Google |
 | M4 mock and browser tests | done-tested | test_google.py 11 passed, google.spec.ts 2 passed including axe in Chromium |
-| M5 screen audit and navigation | partial | Navigation.tsx, App.tsx, routes.ts, navigation.spec.ts passed. All 17 a11y.spec.ts cases passed across desktop and mobile. Reviewed route focus, screen states, noUnused settings and console/TODO searches. Final browser regression pending |
+| M5 screen audit and navigation | partial | Navigation.tsx, App.tsx, routes.ts, navigation.spec.ts passed. All 17 a11y.spec.ts cases passed across desktop and mobile. Reviewed route focus, screen states, noUnused settings and console/TODO searches. Fixed PageDown listener race in smooth-scroll.spec.ts, 4/4 repeated runs passed. Final browser regression pending |
 | M5 product polish | partial | Diagnostics.tsx, Settings.tsx, Dashboard.tsx, data_routes.py, test_diagnostics_allowlist, synthetic screenshots. Added retention disclosure, fixed import locale, scheduled deletions with Undo, VITE_SITE_ORIGIN for preview URL. Verify updated Settings flows |
 | M5 types and coverage | done-tested | added api-contract.mjs and client.ts, pnpm api:contract passed, coverage:core 83.67% against 75% (220 passed, 1 skipped). Auth and diagnostics use generated GET types. 67 web tests passed, selected frontend line coverage 93.44% against 75% |
 | M5 documentation and ADRs | done-untested | README, user-guide.md, faq.md, architecture.md, ADR 0015–0017, SECURITY.md verified, CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT and templates added |
 | M6 deployment kit | partial | Dockerfile, compose.yaml, deploy/Caddyfile and README. Docker build lint, Compose config, API smoke 200/401 and Caddy validation passed. Local Caddy TLS and redirect passed. External certificates, Compose runtime and Windows pending |
 | M6 CI gates | partial | .github/workflows/ci.yml, Dependabot and brand check. Added browser, contract, coverage, Windows Job Object test, temporary journal and Docker gates. Hosted CI and branch protection pending |
-| M6 fresh clone and full verification | partial | bootstrap passed, fixed scripts/dev.mjs port shadowing, fresh dev health and web 200. Earlier fresh check passed. All 17 a11y.spec.ts cases passed. Final runs pending |
+| M6 fresh clone and full verification | partial | bootstrap passed, fixed scripts/dev.mjs port shadowing, fresh dev health and web 200. Fresh 7e757f7 bootstrap and dev 200 on both ports passed. Earlier fresh check passed. All 17 a11y.spec.ts cases passed. Final runs pending |
 | M6 Lighthouse | partial | Lighthouse 13.0.3 production preview 57 performance and 100 accessibility. Improve blocking time and paint metrics, repeat without concurrent checks |
 | M6 conditional version and changelog | not started | release blocked. Version unchanged until all gates pass |
 
