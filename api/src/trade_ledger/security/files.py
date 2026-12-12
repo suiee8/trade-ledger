@@ -153,6 +153,9 @@ def check_ole_workbook(path: Path) -> None:
                 if len(body) != size:
                     raise ValueError
                 offset += size
+                # BIFF streams can have unaligned zero padding after the final EOF.
+                if kind == 0x000A and not size and not any(memoryview(data)[offset:]):
+                    break
                 if kind in (0x2F, 0xD3, 0x5D, 0x1B8) or (kind == 0x85 and body[5] in (1, 6)):
                     raise IngestError(
                         "active_content", "Active or encrypted XLS content is refused."

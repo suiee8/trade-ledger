@@ -19,6 +19,7 @@ async function openImport(page: Page) {
 }
 
 async function checkAndImport(page: Page) {
+  await expect(page.getByText("Malware scan · Not scanned", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Check import", exact: true }).click();
   await page.getByRole("button", { name: "Import records", exact: true }).click();
 }

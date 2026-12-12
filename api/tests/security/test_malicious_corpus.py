@@ -153,7 +153,7 @@ def test_eicar_is_refused_when_a_scanner_is_present(tmp_path: Path) -> None:
     settings = Settings.model_validate({"data_dir": str(tmp_path / "data"), "scanner": "clamd"})
     scanning = TestClient(create_app(settings), base_url="http://127.0.0.1")
     eicar = rb"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
-    _refused(scanning, "eicar.csv", b"Symbol,Note\nAAPL," + eicar + b"\n")
+    _refused(scanning, "eicar.csv", b"Symbol,Note\nAAPL," + eicar + b"\n", "malware_detected")
 
 
 def test_random_bytes_never_raise_an_unhandled_exception(client: TestClient) -> None:
@@ -214,3 +214,12 @@ def test_original_discarded(tmp_path: Path) -> None:
 @settings(max_examples=12, deadline=None)
 def test_fuzz_upload(client: TestClient, blob: bytes, suffix: str) -> None:
     _upload(client, "input." + suffix, blob)
+
+
+def test_legacy_workbook_in_worker(client: TestClient) -> None:
+    source = (Path(__file__).parent / "fixtures" / "legacy.xls").read_bytes()
+    accepted = _upload(client, "legacy.xls", source)
+    assert accepted.status_code == 200
+    assert "SAMPLE" in accepted.text
+    _refused(client, "truncated.xls", source[:256])
+    _refused(client, "macro.xls", source + "_VBA_PROJECT".encode("utf-16-le"), "macro_enabled")

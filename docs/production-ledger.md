@@ -8,10 +8,10 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M1 threats | done-untested | verified and extended threat-model.md |
 | M1 remediation | partial | verified remediation evidence in production-readiness.md, Windows and deployed TLS checks remain |
 | M2 quarantine and disposal | done-tested | fixed ingest/service.py and staging.py, test_original_discarded, test_api_imports.py. Crash cleanup remains an operational risk |
-| M2 content checks | partial | extended security/files.py, test_upload_safety.py and test_malicious_corpus.py. Verify legacy XLS fixtures |
+| M2 content checks | done-tested | fixed BIFF EOF padding in security/files.py, test_legacy_workbook_in_worker verifies synthetic XLS, truncated and macro inputs |
 | M2 limits and XML | done-tested | added defusedxml, fileio.py and staging.py, test_unsafe_xml and test_truncated_and_nested_inputs |
 | M2 worker isolation | partial | added restrictions.py and sandbox.py, test_worker_limits.py passed Linux. Windows Job Object untested, native network isolation outside Linux and restricted deployment pending |
-| M2 scanner disclosure | partial | verified security/scanner.py, added Import.tsx disclosure, test_original_discarded. Live scanner and browser check pending |
+| M2 scanner disclosure | partial | verified security/scanner.py, added Import.tsx disclosure, test_original_discarded. ClamAV 1.4.6 test-only EICAR signature passed, browser rerun pending |
 | M2 malicious corpus | done-tested | extended test_malicious_corpus.py including test_fuzz_upload, EICAR skipped without scanner |
 | M3 global gate and limits | partial | fixed middleware.py, metrics/routes.py, ingest/options.py. test_production.py, test_api_hardening.py. Finish model bounds and streamed response review |
 | M3 SQL paths SSRF and browser controls | partial | verified test_request_attacks.py, test_llm_coach.py, fixed llm/provider.py and vite.config.ts. Production browser CSP and full static sink review pending |
