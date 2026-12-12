@@ -21,7 +21,7 @@ KEY_PATTERN = r"^[\x21-\x7e]{8,300}$"  # printable, no spaces: what API keys loo
 
 
 class ConfigIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     provider: str | None = Field(default=None, max_length=40)
     model: str | None = Field(default=None, pattern=MODEL_NAME)
@@ -31,14 +31,14 @@ class ConfigIn(BaseModel):
 
 
 class KeyIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     provider: str = Field(max_length=40)
     api_key: str = Field(pattern=KEY_PATTERN)
 
 
 class TestIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     provider: str | None = Field(default=None, max_length=40)
     model: str | None = Field(default=None, pattern=MODEL_NAME)
@@ -47,13 +47,13 @@ class TestIn(BaseModel):
 
 
 class SummaryIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     filters: FiltersIn = Field(default_factory=FiltersIn)
 
 
 class AskIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     filters: FiltersIn = Field(default_factory=FiltersIn)
     question: str = Field(min_length=1, max_length=500)

@@ -32,7 +32,7 @@ LLM_NOTE = (
 
 
 class PrivacyIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     aggregates_only: bool = True
     include_notes: bool = False
@@ -40,7 +40,7 @@ class PrivacyIn(BaseModel):
 
 
 class SettingsIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     starting_equity: float | None = Field(default=None, gt=0, le=1e12)
     privacy: PrivacyIn | None = None
@@ -58,13 +58,13 @@ class SettingsIn(BaseModel):
 
 
 class TemplateRename(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     name: str = Field(min_length=1, max_length=80)
 
 
 class WipeBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     confirm: str
 
@@ -99,7 +99,7 @@ def _settings_out(store: Store) -> dict[str, Any]:
 
 
 class DemoRemoval(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     confirm: str
     import_ids: list[Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]]

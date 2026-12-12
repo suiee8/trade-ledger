@@ -12,7 +12,9 @@ Delimiter = Literal[",", ";", "\t", "|"]
 
 
 class ImportOptions(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=32767)
+    model_config = ConfigDict(
+        extra="forbid", strict=True, allow_inf_nan=False, str_max_length=32767
+    )
 
     # Raw header text -> canonical field name, or null to ignore the column.
     mapping: dict[str, str | None] = Field(default_factory=dict, max_length=1000)

@@ -21,10 +21,10 @@ router = APIRouter(prefix="/api", tags=["analysis"])
 
 
 class FiltersIn(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=512)
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=512)
 
-    date_from: date | None = None
-    date_to: date | None = None
+    date_from: Annotated[date, Field(strict=False)] | None = None
+    date_to: Annotated[date, Field(strict=False)] | None = None
     accounts: list[str] = Field(default_factory=list[str], max_length=1000)
     symbols: list[str] = Field(default_factory=list[str], max_length=1000)
     setups: list[str] = Field(default_factory=list[str], max_length=1000)
@@ -44,13 +44,15 @@ class FiltersIn(BaseModel):
 
 
 class RulesIn(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=512)
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=512)
 
     daily_loss_cap: float | None = Field(default=None, gt=0)
     max_trades_per_day: int | None = Field(default=None, ge=1)
     stop_after_losses: int | None = Field(default=None, ge=1)
     exclude_symbols: list[str] = Field(default_factory=list[str], max_length=1000)
-    exclude_hours: list[int] = Field(default_factory=list[int])
+    exclude_hours: list[Annotated[int, Field(ge=0, le=23)]] = Field(
+        default_factory=list[int], max_length=24
+    )
     exclude_setups: list[str] = Field(default_factory=list[str], max_length=1000)
     cap_risk_per_trade: float | None = Field(default=None, gt=0)
 
@@ -67,18 +69,18 @@ class RulesIn(BaseModel):
 
 
 class SimulateBody(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=512)
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=512)
 
     filters: FiltersIn = Field(default_factory=FiltersIn)
     rules: RulesIn
     resamples: int = Field(default=1000, ge=100, le=10000)
-    seed: int = 42
+    seed: int = Field(default=42, ge=0, le=2**63 - 1)
     # False returns the point estimate at once and skips the bootstrap intervals.
     intervals: bool = True
 
 
 class AxisBound(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=512)
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=512)
 
     field: Literal["t", "pnl", "r", "mae", "mfe", "hold"]
     low: float | None = None
@@ -86,7 +88,7 @@ class AxisBound(BaseModel):
 
 
 class SelectionBody(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_max_length=512)
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=512)
 
     filters: FiltersIn = Field(default_factory=FiltersIn)
     bounds: list[AxisBound] = Field(min_length=1, max_length=2)

@@ -377,9 +377,13 @@ class RequestPolicyMiddleware:
             return
         recent.append(now)
 
-        is_heavy = method == "POST" and (
-            path in self.HEAVY_PATHS
-            or (path.startswith("/api/imports/") and path.endswith(("/commit", "/review")))
+        is_heavy = (
+            path == "/api/coach/stream"
+            or method == "POST"
+            and (
+                path in self.HEAVY_PATHS
+                or (path.startswith("/api/imports/") and path.endswith(("/commit", "/review")))
+            )
         )
         acquired = False
         if is_heavy:

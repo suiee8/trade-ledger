@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     port: int = 8000
     cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
     data_dir: Path = Path(".ledger-data")
-    max_upload_mb: int = 200
+    max_upload_mb: int = Field(default=200, ge=1, le=1024)
     requests_per_minute: int = Field(default=600, ge=1, le=10000)
     request_timeout_seconds: int = Field(default=120, ge=5, le=600)
     default_timezone: str = "UTC"

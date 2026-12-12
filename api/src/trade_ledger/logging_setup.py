@@ -2,12 +2,32 @@
 
 from __future__ import annotations
 
+import json
 import logging
+from datetime import UTC, datetime
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 MAX_LOG_BYTES = 5 * 1024 * 1024
 LOG_BACKUPS = 3
+
+
+class EventFormatter(logging.Formatter):
+    """Allow only event identifiers. Never serialize arguments or exception text."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        event = {
+            "API process started": "startup",
+            "API process stopped": "shutdown",
+            "Unhandled %s": "unhandled_error",
+        }.get(str(record.msg), "application_event")
+        return json.dumps(
+            {
+                "timestamp": datetime.fromtimestamp(record.created, UTC).isoformat(),
+                "level": record.levelname,
+                "event": event,
+            }
+        )
 
 
 def configure_api_logger(data_dir: Path) -> logging.Logger:
@@ -28,6 +48,6 @@ def configure_api_logger(data_dir: Path) -> logging.Logger:
             backupCount=LOG_BACKUPS,
             encoding="utf-8",
         )
-        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        handler.setFormatter(EventFormatter())
         logger.addHandler(handler)
     return logger

@@ -192,7 +192,7 @@ class ImportService:
 
     def _staged(self, preview_id: str) -> Path:
         staged = self.staged_path(preview_id)
-        if not staged.exists():
+        if staged.is_symlink() or not staged.is_file() or staged.with_suffix(".json").is_symlink():
             raise IngestError(
                 "preview_not_found", "That preview has expired or does not exist.", status=404
             )

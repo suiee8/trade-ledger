@@ -113,3 +113,7 @@ review date.
 Final dependency audits after Authlib and OpenAPI tooling reported no known pip findings and two pnpm findings (one low, one moderate). CI already blocks high and critical findings. The core security, store and ingestion test run passed 220 tests with the optional EICAR check skipped. Coverage was 83.67%.
 
 Docker Compose configuration and both Docker build checks passed. The cloud builder required a temporary host CA trust bundle via the ca_bundle BuildKit secret. No TLS verification was disabled. Both images built. An isolated, read-only non-root API container with all capabilities dropped, no-new-privileges, no network and disposable credentials returned 200 on /health and 401 on /api/trades. Caddy validated the configuration inside the restricted proxy container. The full composed HTTPS service was not started. Rebuild web assets without test API overrides before deployment.
+
+### Second-pass controls
+
+The API logger emits fixed event names, UTC timestamps and levels. It discards arbitrary messages and arguments. Request models reject extra keys and coercion, with explicit date parsing for ISO date fields. JSON responses with a declared size and the Coach event stream are limited to 32 MiB. Downloads use their own export and ownership checks. The export allows only associated regular Parquet and rejected CSV files and skips symlinks. On POSIX, protect the entire parent directory from write access by other accounts. A malicious process with the same user permissions remains a risk.

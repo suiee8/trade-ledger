@@ -13,10 +13,10 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M2 worker isolation | partial | added restrictions.py and sandbox.py, test_worker_limits.py passed Linux. Windows Job Object untested, native network isolation outside Linux and restricted deployment pending |
 | M2 scanner disclosure | partial | verified security/scanner.py, added Import.tsx disclosure, test_original_discarded. ClamAV 1.4.6 test-only EICAR signature passed, browser rerun pending |
 | M2 malicious corpus | done-tested | extended test_malicious_corpus.py including test_fuzz_upload, EICAR skipped without scanner |
-| M3 global gate and limits | partial | fixed middleware.py, metrics/routes.py, ingest/options.py. test_production.py, test_api_hardening.py. Finish model bounds and streamed response review |
-| M3 SQL paths SSRF and browser controls | partial | verified test_request_attacks.py, test_llm_coach.py, fixed llm/provider.py and vite.config.ts. Production browser CSP and full static sink review pending |
-| M3 migrations and data safety | partial | added store/db.py schema_version, test_migration_replay_and_rollback, test_resilience.py. Windows ACL and full export review pending |
-| M3 logging and redaction | partial | security/events.py JSON, test_redacted_event and test_rate_limit_returns_429_and_is_logged. General API log formatting pending |
+| M3 global gate and limits | done-tested | middleware.py and input models, test_strict_request_bounds and test_public_default_deny. Coach streams capped and share heavy-job slots |
+| M3 SQL paths SSRF and browser controls | partial | verified test_request_attacks.py, test_llm_coach.py, fixed llm/provider.py and vite.config.ts. Reviewed SQL identifiers, file paths, providers, subprocess and deserialization sinks. HTTPS browser CSP verification pending |
+| M3 migrations and data safety | partial | added store/db.py schema_version, test_migration_replay_and_rollback, test_resilience.py. Reviewed export allow-list and excluded symlinks in store/export.py. Windows ACL verification pending |
+| M3 logging and redaction | done-tested | security/events.py and logging_setup.py, test_api_log_discards_values, test_redacted_event and test_rate_limit_returns_429_and_is_logged |
 | M3 audits and CI | partial | security.md, .gitleaksignore, .github/workflows/ci.yml. Full ZAP baseline and release rerun pending |
 | M4 owner binding | done-tested | added security/auth.py GoogleOwner, test_session_lifecycle and test_reject_bad_login |
 | M4 OIDC and PKCE | partial | Authlib PKCE and validation, test_google.py passed. Google documentation blocked by cloud policy. Live test pending |

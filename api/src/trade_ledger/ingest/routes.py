@@ -129,7 +129,7 @@ def rejected_csv(request: Request, import_id: Annotated[str, Path(pattern=HEX_ID
     if store.get_import(import_id) is None:
         raise IngestError("import_not_found", "No rejected-rows file for that import.", status=404)
     path = store.rejected_dir / f"{import_id}.csv"
-    if not path.exists():
+    if path.is_symlink() or not path.is_file():
         raise IngestError("import_not_found", "No rejected-rows file for that import.", status=404)
     return FileResponse(path, media_type="text/csv", filename=f"rejected-{import_id}.csv")
 

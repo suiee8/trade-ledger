@@ -77,3 +77,21 @@ def test_diagnostics_allowlist(tmp_path: Path) -> None:
         assert report["database"] == "ok"
         assert report["schema_version"] == 2
         assert str(tmp_path) not in json.dumps(report)
+
+
+def test_api_log_discards_values() -> None:
+    import logging
+
+    from trade_ledger.logging_setup import EventFormatter
+
+    record = logging.LogRecord("api", logging.ERROR, "", 1, "private %s", ("sensitive",), None)
+    line = EventFormatter().format(record)
+    assert json.loads(line)["event"] == "application_event"
+    assert "sensitive" not in line and "private" not in line
+
+
+def test_strict_request_bounds(tmp_path: Path) -> None:
+    app = create_app(Settings.model_validate({"data_dir": tmp_path}))
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        for payload in [{"seed": -1}, {"seed": "2"}, {"rules": {"exclude_hours": [24]}}]:
+            assert client.post("/api/simulate", json={"rules": {}, **payload}).status_code == 422

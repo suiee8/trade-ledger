@@ -22,7 +22,7 @@ SELECTION_ID = r"^[a-f0-9]{32}$"
 
 
 class TradePatch(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     notes: str | None = Field(default=None, max_length=5000)
     tags: str | None = Field(default=None, max_length=300)
@@ -31,10 +31,10 @@ class TradePatch(BaseModel):
 
 
 class ViewIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     name: str = Field(min_length=1, max_length=60)
-    config: dict[str, Any] = Field(default_factory=dict[str, Any])
+    config: dict[str, Any] = Field(default_factory=dict[str, Any], max_length=100)
 
 
 def _store(request: Request) -> Store:

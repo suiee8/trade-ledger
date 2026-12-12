@@ -25,23 +25,23 @@ REPORT_ID = r"^[a-f0-9]{32}$"
 
 
 class ReportBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     filters: FiltersIn = Field(default_factory=FiltersIn)
     force: bool = False
 
 
 class FindingSelectionBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
     filters: FiltersIn = Field(default_factory=FiltersIn)
     finding_id: str = Field(min_length=5, max_length=120)
 
 
 class ToolBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=5000)
 
-    arguments: dict[str, Any] = Field(default_factory=dict[str, Any])
+    arguments: dict[str, Any] = Field(default_factory=dict[str, Any], max_length=100)
 
 
 def _coach(request: Request) -> CoachService:
@@ -106,9 +106,15 @@ def stream_report(
     service = _coach(request)
 
     def events() -> Iterator[str]:
+        remaining = 32 * 1024 * 1024
         for event in service.stream(filters, force=force):
+            payload = json.dumps(event)
+            remaining -= len(payload) + 32
+            if remaining < 0:
+                yield 'event: error\ndata: {"step":"error","message":"Narrow your selection."}\n\n'
+                return
             yield f"event: {event['step'] if event['step'] in ('done', 'error') else 'step'}\n"
-            yield f"data: {json.dumps(event)}\n\n"
+            yield f"data: {payload}\n\n"
 
     return StreamingResponse(
         events(),
