@@ -123,3 +123,19 @@ The API logger emits fixed event names, UTC timestamps and levels. It discards a
 The follow-up pnpm audit reported GHSA-3924-r96c-gp9w (low) and GHSA-6jpm-p5cq-9q44 (moderate). Updating minimatch to 11.0.10 and terser to 5.51.3 cleared both findings. A repeat audit reported no known vulnerabilities.
 
 Tested a public-mode API with disposable configuration and a production build behind the pinned Caddy binary on loopback. The local certificate was verified against its test CA. Chromium initially reported CSP font violations. The proxy now permits embedded data fonts alongside same-origin fonts. Rechecked the login screen at 1440 and 390 pixels with a pinned test certificate, no CSP violations, no protected shell, HTTPS preview URL and HSTS. The HTTP redirect preserves the path and targets standard HTTPS. The API returned 200 for health and auth status, 401 for trades, and a 302 login redirect without following it. This exercised local TLS. Verify public DNS, ACME, an actual Google callback and operating-system policies separately.
+
+### Verification after the DuckDB fix
+
+A single fetch of a status count could hold the DuckDB connection open. In test_resilience.py both test_export_after_status_probe cases reproduced the failure before the change. Consuming all rows before releasing the lock fixed both. The subsequent Linux check passed 462 API tests including the test-only EICAR signature. Only the Windows Job Object case was skipped. For the 67 web tests the coverage run measured 93.44% lines, 88.15% statements, 81.34% branches and 82.35% functions on the core selection.
+
+Lighthouse 13.0.3 used the default mobile profile against a production Dashboard served over HTTPS on localhost with the pinned Caddy binary, internal test certificate, same-origin API and disposable persistent journal. The final three idle runs after the touch-only graphics change were as follows.
+
+| Run | Performance | Accessibility | First contentful paint | Largest contentful paint | Total blocking time |
+|---|---|---|---|---|---|
+| 1 | 91 | 100 | 1.8 s | 2.1 s | 310 ms |
+| 2 | 91 | 100 | 1.8 s | 2.0 s | 310 ms |
+| 3 | 94 | 100 | 1.8 s | 2.1 s | 220 ms |
+
+The three timing audits in the table reduced the performance score. The two remaining scored metrics reached full marks. These are local measurements. Earlier Vite preview runs were slower, including 76–82 performance before the final touch optimization. The public Google callback was not part of the measurement.
+
+A separate attempt to start the restricted Compose pair using local review images and isolated networking ran out of Docker VFS storage during container creation. No journal started in that attempt. The deployment kit still needs a complete Compose startup and external certificate test. The official stable ZAP image also exceeded disk capacity. A separate request for its registry manifest was denied. Run the full passive baseline on staging.

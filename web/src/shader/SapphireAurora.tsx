@@ -206,8 +206,7 @@ export default function SapphireAurora() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const touchOnly = matchMedia("(any-pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
-    if (document.documentElement.dataset.shader === "off" || touchOnly) {
+    if (document.documentElement.dataset.shader === "off") {
       setFallback(true);
       setRenderState("fallback");
       return;

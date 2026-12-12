@@ -12,6 +12,7 @@ import {
   IconTrades,
 } from "./icons";
 
+const TOUCH_ONLY = "(pointer: coarse) and (hover: none)";
 const GlyphFieldBackground = lazy(() => import("./GlyphFieldBackground"));
 const SapphireAurora = lazy(() => import("../shader/SapphireAurora"));
 
@@ -80,6 +81,14 @@ export function Shell({
   children,
 }: ShellProps) {
   const [shaderReady, setShaderReady] = useState(false);
+  const [touchOnly, setTouchOnly] = useState(() => matchMedia(TOUCH_ONLY).matches);
+
+  useEffect(() => {
+    const query = matchMedia(TOUCH_ONLY);
+    const update = () => setTouchOnly(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     if (typeof window.requestIdleCallback === "function") {
@@ -131,14 +140,19 @@ export function Shell({
         ))}
       </nav>
       <main className="main" id="content" tabIndex={-1}>
-        {shaderReady && (
+        {touchOnly && (
+          <div className="shell-ambient" aria-hidden="true">
+            <div className="aurora-layer" data-fallback="true" data-render-state="fallback" />
+          </div>
+        )}
+        {!touchOnly && shaderReady && (
           <div className="shell-ambient" aria-hidden="true">
             <Suspense fallback={<div className="aurora-layer" />}>
               <SapphireAurora />
             </Suspense>
           </div>
         )}
-        {shaderReady && (
+        {!touchOnly && shaderReady && (
           <Suspense fallback={null}>
             <GlyphFieldBackground />
           </Suspense>

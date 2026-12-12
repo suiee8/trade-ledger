@@ -562,7 +562,8 @@ SOFTWARE.
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* Touch-only screens use the existing static wordmark and footer. */
+@media (prefers-reduced-motion: reduce), (pointer: coarse) and (hover: none) {
   .shell-flip-brand > span {
     -webkit-text-fill-color: currentColor;
     animation: none;

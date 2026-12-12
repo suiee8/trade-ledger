@@ -95,8 +95,9 @@ test("the glyph field is disabled on touch-only devices", async ({ browser, base
     const page = await context.newPage();
     await page.goto(baseURL!);
     const canvas = page.locator(".wave-grid-layer canvas");
-    await expect(canvas).toBeAttached();
-    await expect(canvas).toBeHidden();
+    await expect(page.locator(".aurora-layer")).toHaveAttribute("data-render-state", "fallback");
+    await expect(canvas).toHaveCount(0);
+    await expect(page.locator(".aurora-canvas")).toHaveCount(0);
   } finally {
     await context.close();
   }
