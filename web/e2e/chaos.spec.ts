@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { API, importSample } from "./helpers";
 
+// Service workers can handle requests before Playwright's failure injection sees them.
+test.use({ serviceWorkers: "block" });
+
 const API_PATTERN = API + "/**";
 
 /** Unhandled page errors fail the test. Browser-logged network failures from deliberately aborted
@@ -108,13 +111,16 @@ test("a dropped Coach stream reports an error and a rerun recovers", async ({ pa
   await page.getByRole("button", { name: "Analytics", exact: true }).click();
   await expect(page.locator(".kpi-strip")).toBeVisible();
 
-  await page.route("**/api/coach/stream**", (route) => route.abort("connectionreset"));
+  const endpoint = /\/api\/coach\/stream(?:\?|$)/;
+  const dropped = page.waitForEvent("requestfailed", req => endpoint.test(req.url()));
+  await page.route(endpoint, route => route.abort("connectionreset"));
   await page.getByRole("button", { name: "Coach", exact: true }).click();
+  await dropped;
   await expect(page.getByText(/could not reach the local API/i).first()).toBeVisible({
     timeout: 15_000,
   });
 
-  await page.unroute("**/api/coach/stream**");
+  await page.unroute(endpoint);
   await page.getByRole("button", { name: /run again|try again|rerun/i }).first().click();
   await expect(page.getByText(/could not reach the local API/i)).toHaveCount(0, { timeout: 30_000 });
   expect(errors).toEqual([]);
