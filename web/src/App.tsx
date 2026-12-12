@@ -10,11 +10,11 @@ import { Information, Navigation, ScreenBoundary } from "./components/Navigation
 import { useImportSession } from "./lib/import-session";
 import { useAvailability, useFilterOptions, useJournalStatus } from "./lib/queries";
 import { ROUTE_LABELS } from "./routes";
+import DashboardScreen from "./screens/Dashboard";
 import { useHealth } from "./lib/useHealth";
 import { useSmoothScroll } from "./lib/useSmoothScroll";
 import { useUi, applyColorBlind } from "./state/ui";
 
-const DashboardScreen = lazy(() => import("./screens/Dashboard"));
 const AnalyticsScreen = lazy(() => import("./screens/Analytics"));
 const BehaviorScreen = lazy(() => import("./screens/Behavior"));
 const SimulatorScreen = lazy(() => import("./screens/Simulator"));

@@ -4,7 +4,7 @@
 
 - The supported development commands bind the API and web server to loopback (`127.0.0.1`). The API rejects any request carrying an Origin header that is not in its configured allow-list.
 - Uploads are size-limited. XLSX archive validation rejects excessive expansion, excessive member counts, and absolute or parent-traversal member paths. File extension and content signatures are checked before parsing.
-- Imported files and the DuckDB/Parquet store remain local. Provider requests are optional, require explicit consent, and use the selected provider endpoint. No telemetry is configured.
+- Uploaded originals are discarded after parsing. Journal values stay in the API host’s DuckDB and Parquet storage. Provider requests are optional, require explicit consent, and use the selected provider endpoint. No telemetry is configured.
 
 ## Export and credential controls
 
@@ -74,7 +74,7 @@ These settings are opt-in.
 | `LEDGER_DEMO_READONLY=1` | Import, edit, delete, wipe, key storage and settings writes refused; read-only banner in the UI |
 | `LEDGER_SCANNER=clamd` or `defender` | Scan the quarantined upload before parsing |
 
-In public mode the API sets the journal directory to mode `700` on POSIX systems. On Windows run
+The API sets the journal directory to mode `700` on POSIX systems. On Windows run
 `icacls .ledger-data /inheritance:r /grant:r "%USERNAME%:(OI)(CI)F"`.
 
 ### Bandit findings (Ruff `S` rules)

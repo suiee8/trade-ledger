@@ -53,7 +53,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     [client],
   );
 
-  if (status.isPending) return null;
+  if (status.isPending) return <div className="signin-page" role="status">Opening Trade Ledger…</div>;
   if (status.isError || !status.data.authenticated) {
     return <LoginScreen offline={status.isError} />;
   }
