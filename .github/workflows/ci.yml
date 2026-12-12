@@ -55,10 +55,17 @@ jobs:
         run: pnpm api:contract
       - name: Check security, ingestion and storage coverage
         run: pnpm coverage:core
+      - name: Check web core coverage
+        run: pnpm coverage:web
       - name: Run browser tests
         run: pnpm test:e2e
         env:
           E2E_BROWSER_CHANNEL: chrome
+      - name: Check temporary journal isolation
+        run: pnpm -C web exec playwright test easy-import.spec.ts --grep "a second tab"
+        env:
+          E2E_BROWSER_CHANNEL: chrome
+          TRADE_LEDGER_PERSIST_JOURNAL: "false"
       - name: Check deployment configuration
         env:
           LEDGER_DOMAIN: ledger.example
@@ -70,6 +77,13 @@ jobs:
           docker compose config -q
           docker build --check --target api .
           docker build --check --target proxy .
+
+  windows-worker:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv run --directory api --frozen --python 3.12 pytest tests/security/test_worker_limits.py
 
   audit:
     runs-on: ubuntu-latest

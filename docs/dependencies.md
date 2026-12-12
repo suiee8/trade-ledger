@@ -166,3 +166,4 @@ Authlib 1.9.11 (BSD-3-Clause) handles authorization code, PKCE and OIDC validati
 The static tests/security/fixtures/legacy.xls sample was generated once with xlwt 1.3.0 (BSD) using a synthetic trade. No runtime writer is required. The integration test used Debian ClamAV 1.4.6 (GPL-2.0) with a disposable test signature database. This checks refusal on detection and does not validate the freshness or scope of a deployment's antivirus signatures.
 
 - @vitest/coverage-v8 4.1.12 (MIT, development only) uses native V8 instrumentation for browser client, formatting, theme and shader controller unit coverage. Matched to Vitest 4.1.12.
+- Existing transitive build dependencies minimatch 11.0.10 (BlueOak-1.0.0) and terser 5.51.3 (BSD-2-Clause) are pinned to patched releases for GHSA-3924-r96c-gp9w and GHSA-6jpm-p5cq-9q44.

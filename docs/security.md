@@ -117,3 +117,9 @@ Docker Compose configuration and both Docker build checks passed. The cloud buil
 ### Second-pass controls
 
 The API logger emits fixed event names, UTC timestamps and levels. It discards arbitrary messages and arguments. Request models reject extra keys and coercion, with explicit date parsing for ISO date fields. JSON responses with a declared size and the Coach event stream are limited to 32 MiB. Downloads use their own export and ownership checks. The export allows only associated regular Parquet and rejected CSV files and skips symlinks. On POSIX, protect the entire parent directory from write access by other accounts. A malicious process with the same user permissions remains a risk.
+
+### Second verification pass
+
+The follow-up pnpm audit reported GHSA-3924-r96c-gp9w (low) and GHSA-6jpm-p5cq-9q44 (moderate). Updating minimatch to 11.0.10 and terser to 5.51.3 cleared both findings. A repeat audit reported no known vulnerabilities.
+
+Tested a public-mode API with disposable configuration and a production build behind the pinned Caddy binary on loopback. The local certificate was verified against its test CA. Chromium initially reported CSP font violations. The proxy now permits embedded data fonts alongside same-origin fonts. Rechecked the login screen at 1440 and 390 pixels with a pinned test certificate, no CSP violations, no protected shell, HTTPS preview URL and HSTS. The HTTP redirect preserves the path and targets standard HTTPS. The API returned 200 for health and auth status, 401 for trades, and a 302 login redirect without following it. This exercised local TLS. Verify public DNS, ACME, an actual Google callback and operating-system policies separately.

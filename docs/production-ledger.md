@@ -11,10 +11,10 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M2 content checks | done-tested | fixed BIFF EOF padding in security/files.py, test_legacy_workbook_in_worker verifies synthetic XLS, truncated and macro inputs |
 | M2 limits and XML | done-tested | added defusedxml, fileio.py and staging.py, test_unsafe_xml and test_truncated_and_nested_inputs |
 | M2 worker isolation | partial | added restrictions.py and sandbox.py, test_worker_limits.py passed Linux. Windows Job Object untested, native network isolation outside Linux and restricted deployment pending |
-| M2 scanner disclosure | partial | verified security/scanner.py, added Import.tsx disclosure, test_original_discarded. ClamAV 1.4.6 test-only EICAR signature passed, browser rerun pending |
+| M2 scanner disclosure | done-tested | verified security/scanner.py, added Import.tsx disclosure, test_original_discarded. ClamAV 1.4.6 test-only EICAR signature passed, easy-import.spec.ts Not scanned passed |
 | M2 malicious corpus | done-tested | extended test_malicious_corpus.py including test_fuzz_upload, EICAR skipped without scanner |
 | M3 global gate and limits | done-tested | middleware.py and input models, test_strict_request_bounds and test_public_default_deny. Coach streams capped and share heavy-job slots |
-| M3 SQL paths SSRF and browser controls | partial | verified test_request_attacks.py, test_llm_coach.py, fixed llm/provider.py and vite.config.ts. Reviewed SQL identifiers, file paths, providers, subprocess and deserialization sinks. HTTPS browser CSP verification pending |
+| M3 SQL paths SSRF and browser controls | done-tested | verified test_request_attacks.py, test_llm_coach.py, fixed llm/provider.py and vite.config.ts. Reviewed SQL identifiers, file paths, providers, subprocess and deserialization sinks. Caddy HTTPS login CSP passed at both widths after font fix |
 | M3 migrations and data safety | partial | added store/db.py schema_version, test_migration_replay_and_rollback, test_resilience.py. Reviewed export allow-list and excluded symlinks in store/export.py. Windows ACL verification pending |
 | M3 logging and redaction | done-tested | security/events.py and logging_setup.py, test_api_log_discards_values, test_redacted_event and test_rate_limit_returns_429_and_is_logged |
 | M3 audits and CI | partial | security.md, .gitleaksignore, .github/workflows/ci.yml. Full ZAP baseline and release rerun pending |
@@ -28,9 +28,9 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | M5 product polish | partial | Diagnostics.tsx, Settings.tsx, Dashboard.tsx, data_routes.py, test_diagnostics_allowlist, synthetic screenshots. Added retention disclosure, fixed import locale, scheduled deletions with Undo, VITE_SITE_ORIGIN for preview URL. Verify updated Settings flows |
 | M5 types and coverage | done-tested | added api-contract.mjs and client.ts, pnpm api:contract passed, coverage:core 83.67% against 75% (220 passed, 1 skipped). Auth and diagnostics use generated GET types. 67 web tests passed, selected frontend line coverage 93.44% against 75% |
 | M5 documentation and ADRs | done-untested | README, user-guide.md, faq.md, architecture.md, ADR 0015–0017, SECURITY.md verified, CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT and templates added |
-| M6 deployment kit | partial | Dockerfile, compose.yaml, deploy/Caddyfile and README. Docker build lint, Compose config, API smoke 200/401 and Caddy validation passed. Full HTTPS staging and Windows verification pending |
-| M6 CI gates | partial | .github/workflows/ci.yml, Dependabot and brand check. Added browser, contract, coverage and Docker gates. Hosted CI and branch protection pending |
-| M6 fresh clone and full verification | partial | bootstrap passed, fixed scripts/dev.mjs port shadowing, fresh dev health and web 200. Complete both pnpm check runs and 112 browser tests. Recheck lazy charts in a11y.spec.ts |
+| M6 deployment kit | partial | Dockerfile, compose.yaml, deploy/Caddyfile and README. Docker build lint, Compose config, API smoke 200/401 and Caddy validation passed. Local Caddy TLS and redirect passed. External certificates, Compose runtime and Windows pending |
+| M6 CI gates | partial | .github/workflows/ci.yml, Dependabot and brand check. Added browser, contract, coverage, Windows Job Object test, temporary journal and Docker gates. Hosted CI and branch protection pending |
+| M6 fresh clone and full verification | partial | bootstrap passed, fixed scripts/dev.mjs port shadowing, fresh dev health and web 200. Earlier fresh check passed. All 17 a11y.spec.ts cases passed. Final runs pending |
 | M6 Lighthouse | partial | Lighthouse 13.0.3 production preview 57 performance and 100 accessibility. Improve blocking time and paint metrics, repeat without concurrent checks |
 | M6 conditional version and changelog | not started | release blocked. Version unchanged until all gates pass |
 

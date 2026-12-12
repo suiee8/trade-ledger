@@ -51,3 +51,38 @@ def test_reader_loss_is_structured(tmp_path: Path, timeout: bool) -> None:
                 options=ImportOptions(),
             )
         assert error.value.code == ("parse_timeout" if timeout else "parse_failed")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows Job Object")
+def test_windows_worker_job() -> None:
+    subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            """
+import ctypes, socket, subprocess, sys
+from ctypes import wintypes
+from trade_ledger.security.restrictions import restrict
+restrict(512, 5)
+kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+active = wintypes.BOOL()
+assert kernel.IsProcessInJob(wintypes.HANDLE(-1), None, ctypes.byref(active))
+assert active.value
+try:
+    socket.socket()
+except PermissionError:
+    pass
+else:
+    raise AssertionError("Socket audit hook did not run")
+try:
+    subprocess.run([sys.executable, "-I", "-c", "pass"], timeout=3, check=True)
+except (OSError, subprocess.CalledProcessError):
+    pass
+else:
+    raise AssertionError("Child process unexpectedly succeeded")
+""",
+        ],
+        check=True,
+        timeout=15,
+    )
