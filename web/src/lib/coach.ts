@@ -45,6 +45,14 @@ interface StepEvent {
   report_id?: string;
 }
 
+function decodeEvent(data: string): unknown {
+  try {
+    return JSON.parse(data);
+  } catch {
+    return null;
+  }
+}
+
 function isStepEvent(value: unknown): value is StepEvent {
   return typeof value === "object" && value !== null && "step" in value && "status" in value;
 }
@@ -75,12 +83,14 @@ export function useCoachRun(params: string, trigger: number, enabled: boolean): 
     const force = forceNext.current;
     forceNext.current = false;
     setPhase("running");
+    setReport(null);
     setSteps(initialSteps());
     setError(null);
     const query = [params, force ? "force=true" : ""].filter(Boolean).join("&");
     const stream = new EventSource(journalUrl(`/api/coach/stream${query ? `?${query}` : ""}`), {
       withCredentials: true,
     });
+    let disposed = false;
     let finished = false;
     let opened = false;
     stream.addEventListener("open", () => {
@@ -103,14 +113,20 @@ export function useCoachRun(params: string, trigger: number, enabled: boolean): 
     };
 
     stream.addEventListener("step", (message) => {
-      const parsed: unknown = JSON.parse((message as MessageEvent<string>).data);
+      if (disposed) return;
+      const parsed = decodeEvent((message as MessageEvent<string>).data);
       if (isStepEvent(parsed)) apply(parsed);
     });
     stream.addEventListener("done", (message) => {
       finished = true;
       stream.close();
-      const parsed: unknown = JSON.parse((message as MessageEvent<string>).data);
-      if (!isStepEvent(parsed) || !parsed.report_id) return;
+      if (disposed) return;
+      const parsed = decodeEvent((message as MessageEvent<string>).data);
+      if (!isStepEvent(parsed) || typeof parsed.report_id !== "string" || !/^[a-f0-9]{32}$/.test(parsed.report_id)) {
+        setError("The Coach returned an invalid report ID. Try again.");
+        setPhase("error");
+        return;
+      }
       const id = parsed.report_id;
       void client
         .fetchQuery({
@@ -119,10 +135,12 @@ export function useCoachRun(params: string, trigger: number, enabled: boolean): 
           staleTime: Infinity,
         })
         .then((loaded) => {
+          if (disposed) return;
           setReport(loaded);
           setPhase("ready");
         })
         .catch((reason: unknown) => {
+          if (disposed) return;
           setError(reason instanceof Error ? reason.message : "The report could not be read.");
           setPhase("error");
         });
@@ -138,7 +156,7 @@ export function useCoachRun(params: string, trigger: number, enabled: boolean): 
       }
       let text = "The Coach could not reach the local API.";
       if (typeof data === "string" && data) {
-        const parsed: unknown = JSON.parse(data);
+        const parsed: unknown = decodeEvent(data);
         if (typeof parsed === "object" && parsed !== null && "detail" in parsed) {
           text = String((parsed as { detail: unknown }).detail);
         }
@@ -150,6 +168,7 @@ export function useCoachRun(params: string, trigger: number, enabled: boolean): 
     });
 
     return () => {
+      disposed = true;
       finished = true;
       stream.close();
     };

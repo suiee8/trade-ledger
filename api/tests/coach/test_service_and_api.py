@@ -262,3 +262,14 @@ def test_report_generation_at_ten_thousand_trades_takes_under_two_seconds(tmp_pa
         store.close()
     assert report.status == "ok"
     assert elapsed < 2.0, f"took {elapsed:.2f}s for {report.sample_trades.display} trades"
+
+
+def test_stream_hides_internal_errors(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("private journal path")
+
+    monkeypatch.setattr(CoachService, "report", fail)
+    response = client.get("/api/coach/stream")
+    assert "private journal path" not in response.text
+    event = _events(response.text)[-1]
+    assert event["step"] == "error" and event["detail"]

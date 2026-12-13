@@ -286,6 +286,23 @@ describe("CoachDrawer", () => {
     expect(useFilters.getState().symbols).toEqual([]);
   });
 
+  it("offers retry when completion has no valid report ID", async () => {
+    mountDrawer();
+    finishRun("invalid");
+    expect((await screen.findByRole("alert")).textContent).toContain("invalid report ID");
+  });
+
+  it("ignores a late fetch failure after a new run starts", async () => {
+    let rejectFetch!: (reason: Error) => void;
+    const pending = new Promise<Response>((_, reject) => { rejectFetch = reject; });
+    vi.stubGlobal("fetch", vi.fn(() => pending));
+    mountDrawer();
+    finishRun();
+    act(() => useUi.getState().requestCoachRun());
+    await act(async () => { rejectFetch(new Error("obsolete")); await pending.catch(() => {}); });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("shows an error with a retry that starts a new run", async () => {
     mountDrawer();
     const stream = FakeEventSource.instances[0]!;

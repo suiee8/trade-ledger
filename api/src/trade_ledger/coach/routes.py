@@ -111,7 +111,10 @@ def stream_report(
             payload = json.dumps(event)
             remaining -= len(payload) + 32
             if remaining < 0:
-                yield 'event: error\ndata: {"step":"error","message":"Narrow your selection."}\n\n'
+                yield (
+                    'event: error\ndata: {"step":"error","status":"error",'
+                    '"detail":"Narrow your selection."}\n\n'
+                )
                 return
             yield f"event: {event['step'] if event['step'] in ('done', 'error') else 'step'}\n"
             yield f"data: {payload}\n\n"

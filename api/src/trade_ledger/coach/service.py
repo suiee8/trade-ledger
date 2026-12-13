@@ -258,8 +258,8 @@ class CoachService:
         def work() -> None:
             try:
                 outcome["report"] = self.report(filters, force=force, progress=on_progress)
-            except Exception as exc:  # noqa: BLE001 - reported to the client as an error event
-                outcome["error"] = str(exc)
+            except Exception:  # noqa: BLE001 - keep internal errors out of the stream
+                outcome["error"] = "Could not build the Coach report. Try again."
 
         worker = threading.Thread(target=work, daemon=True)
         worker.start()
