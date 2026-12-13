@@ -14,7 +14,7 @@ $id = [Security.Principal.WindowsIdentity]::GetCurrent().User
 $acl = [System.IO.Directory]::GetAccessControl($env:LEDGER_ACL_ROOT)
 if ($env:LEDGER_ACL_ACTION -eq 'claim') {
     # New folders may belong to Administrators and have explicit Python 0700 entries.
-    $private = New-Object System.Security.AccessControl.DirectorySecurity
+    $private = [System.Security.AccessControl.DirectorySecurity]::new()
     $private.SetOwner($id)
     $private.SetAccessRuleProtection($true, $false)
     $rule = [Security.AccessControl.FileSystemAccessRule]::new(
