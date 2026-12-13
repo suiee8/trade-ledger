@@ -37,3 +37,25 @@ test("distinct free ports and explicit collisions",async()=>{
   process.env.TEST_A=process.env.TEST_B=ports.TEST_A;
   await assert.rejects(testPorts(["TEST_A","TEST_B"]),{code:"EADDRINUSE"});
 });
+
+test("missing tools still produce a complete, release-blocking report",async()=>{
+  const {mkdtempSync,mkdirSync,readFileSync,rmSync}=await import("node:fs");
+  const {tmpdir}=await import("node:os");
+  const {join}=await import("node:path");
+  const {fileURLToPath}=await import("node:url");
+  const {spawnSync}=await import("node:child_process");
+  const dir=mkdtempSync(join(tmpdir(),"ledger-negative-"));
+  try {
+    mkdirSync(join(dir,"docs"));
+    const script=fileURLToPath(new URL("./verify-local.mjs",import.meta.url));
+    const result=spawnSync(process.execPath,[script],{
+      cwd:dir,env:{...process.env,PATH:dir},timeout:30000,encoding:"utf8"
+    });
+    assert.equal(result.status,1);
+    const report=JSON.parse(readFileSync(join(dir,"artifacts/verification.json"),"utf8"));
+    assert.deepEqual(report.rows.map(row=>row.id),Object.keys(checks));
+    assert.equal(report.rows[0].status,"FAIL");
+    assert.equal(report.head,"");
+    assert.match(readFileSync(join(dir,"docs/verification-report.md"),"utf8"),/Install Gitleaks/);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});

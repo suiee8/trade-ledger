@@ -72,10 +72,9 @@ These settings are opt-in.
 | --- | --- |
 | `LEDGER_PUBLIC=1` | Requires [Google owner configuration](google-signin-setup.md) and explicit `LEDGER_CORS_ORIGINS`. Enables login and disables the API documentation endpoints. |
 | `LEDGER_DEMO_READONLY=1` | Import, edit, delete, wipe, key storage and settings writes refused; read-only banner in the UI |
-| `LEDGER_SCANNER=clamd` or `defender` | Scan the quarantined upload before parsing |
+| `LEDGER_SCANNER=auto` (default), `clamd` or `defender` | Scan the quarantined upload before parsing |
 
-The API sets the journal directory to mode `700` on POSIX systems. On Windows run
-`icacls .ledger-data /inheritance:r /grant:r "%USERNAME%:(OI)(CI)F"`.
+The API sets the journal directory to mode 700 on POSIX. On Windows it applies an owner-only ACL with icacls and verifies the owner, inheritance and grant. Use a dedicated directory. Inspect legacy child permissions and run scripts/verify-windows.ps1 before trusting a migrated journal.
 
 ### Bandit findings (Ruff `S` rules)
 
@@ -139,3 +138,7 @@ Lighthouse 13.0.3 used the default mobile profile against a production Dashboard
 The three timing audits in the table reduced the performance score. The two remaining scored metrics reached full marks. These are local measurements. Earlier Vite preview runs were slower, including 76–82 performance before the final touch optimization. The public Google callback was not part of the measurement.
 
 A separate attempt to start the restricted Compose pair using local review images and isolated networking ran out of Docker VFS storage during container creation. No journal started in that attempt. The deployment kit still needs a complete Compose startup and external certificate test. The official stable ZAP image also exceeded disk capacity. A separate request for its registry manifest was denied. Run the full passive baseline on staging.
+
+## Close-out checks on 2026-12-13
+
+The locked Python dependency audit and pnpm audit found no known vulnerabilities. Gitleaks 8.24.3 with redaction found no leaks across the 99 commits through part 4. CI repeats the history scan on publication. Five Node tests cover report and release failure paths. The dedicated security run passed 127 tests with one Windows-only skip. ClamAV used a test signature database. Hosted fresh definitions, Windows enforcement and passive ZAP results remain pending. No new exceptions were added. See [verification evidence](security-verification.md).

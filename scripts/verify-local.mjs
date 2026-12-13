@@ -54,7 +54,10 @@ const tasks={
   pnpmAudit:command("pnpm","audit","--audit-level","high"),
   pipAudit(){
     const locked=run("uv",["export","--directory","api","--frozen","--no-hashes","--no-emit-project"]);
-    return locked.status===0 && locked.stdout.trim()?run("uvx",["pip-audit","--requirement","-"],locked.stdout):{status:1};
+    if(locked.status!==0 || !locked.stdout.trim()) return {status:1};
+    const file=join(scratch,"requirements.txt");
+    writeFileSync(file,locked.stdout,{mode:0o600});
+    return run("uvx",["pip-audit","--requirement",file]);
   },
   secrets(){
     const args=["git",".","--redact","--no-banner"];
