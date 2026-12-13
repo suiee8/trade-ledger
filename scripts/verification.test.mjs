@@ -70,3 +70,13 @@ test("resume keeps only recent passes on the same clean tree and runtime",async(
   assert.deepEqual(reusable(report,"abc","win",Date.now()+86400000),[]);
   assert.deepEqual(diagnostic({stderr:"private token Cannot secure journal folder. 3 errors"}),["journal ACL failure","3 errors"]);
 });
+
+test("redacted failures report the stage and incomplete runs cannot authorize release",async()=>{
+  const {diagnostic}=await import("./verification.mjs");
+  assert.deepEqual(diagnostic({stderr:"$ eslint .\n$ uv run --directory api pyright\nsecret"}),
+    ["API types"]);
+  const rows=Object.keys(checks).map(id=>({id,status:"PASS"}));
+  const started=new Date().toISOString();
+  assert.ok(!eligible({rows,head:"abc",started},"abc"));
+  assert.ok(!eligible({rows,head:"abc",started:new Date(0).toISOString(),time:started},"abc"));
+});

@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {readFileSync,existsSync,mkdirSync,mkdtempSync,rmSync,statfsSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -15,7 +16,6 @@ const head=()=>{try{return cleanHead();}catch{return "";}};
 const initial=head();
 const runtime=[process.platform,process.arch,process.version,process.env.E2E_BROWSER_CHANNEL,
   process.env.E2E_CHROMIUM_PATH,process.env.CHROME_PATH].join("|");
-const {createHash}=await import("node:crypto");
 const fingerprint=createHash("sha256").update(runtime).digest("hex");
 let previous;
 if(process.argv.includes("--resume")){
@@ -55,7 +55,7 @@ const tasks={
     return bavail*bsize<2*2**30 ? skipped("Under 2 GiB free") : run("pnpm",["test:e2e"]);
   },
   temporary:command("pnpm","-C","web","test:e2e","--temporary"),
-  windows:()=>windows?run("powershell.exe",["-NoProfile","-File","scripts/verify-windows.ps1"]):skipped("Requires native Windows"),
+  windows:()=>windows?run("powershell.exe",["-NoProfile","-File","scripts/verify-windows.ps1","-SeparateAntivirus"]):skipped("Requires native Windows"),
   antivirus:command("uv","run","--directory","api","--frozen","python","../scripts/check-av.py"),
   deploy:command(process.execPath,"scripts/deploy-check.mjs"),
   zap:command(process.execPath,"scripts/deploy-check.mjs","--zap"),

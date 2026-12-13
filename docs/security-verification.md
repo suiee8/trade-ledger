@@ -10,7 +10,7 @@ Run `pnpm verify:local` from the repository root after bootstrap. It runs each c
 | Content signatures, safe archive paths, XML, macros, embedded objects, corruption, limits and quarantine cleanup | test_upload_safety.py, test_malicious_corpus.py and api/tests/ingest | check and core, Windows live corpus via verify-windows.ps1 |
 | Worker timeouts, process and memory limits, network and file handle restrictions | test_worker_limits.py, Linux seccomp probe, Windows Job Object subprocess, mocked OS calls | check, windows and windows-worker. Native Windows needs separate network policy |
 | Data directory owner, permissions and readiness | test_health.py, test_worker_limits.py and test_readiness_acl | windows, windows-worker and deploy, /health/ready checks.data_dir_private |
-| Scanner choice, failure state, clean file and EICAR refusal | test_scanner.py and scripts/check-av.py | antivirus and Windows rows, Security antivirus job requires freshclam |
+| Scanner choice, failure state, clean file and EICAR refusal | test_scanner.py and scripts/check-av.py | antivirus row, standalone verify-windows.ps1 and Security antivirus job with freshclam |
 | Migrations, snapshots, data handling, SQL, export escaping and secret redaction | test_production.py, test_data_handling.py, test_csv_safety.py, test_secrets_safety.py, workspace and Coach tests | check and core rows, CI validate |
 | Provider consent, endpoint restrictions and key storage | api/tests/llm/test_llm_coach.py and security tests, zz-coach-ai.spec.ts | check and browser, hosted validate |
 | CSP, browser safety, destructive actions, disposable journal and accessibility | zz-security.spec.ts, zz-wipe.spec.ts, a11y.spec.ts and easy-import.spec.ts | browser and temporary, CI validate |

@@ -99,10 +99,16 @@ export function diagnostic(result) {
     [/ECONNREFUSED|connection refused/i, "connection refused"],
     [/TimeoutError|timed out/i, "timeout"],
   ];
+  const stages = [
+    ["$ eslint .","web lint"], ["$ tsc --noEmit","web types"], ["$ vitest run","web tests"],
+    ["$ uv run --directory api ruff","API lint"], ["$ uv run --directory api pyright","API types"],
+    ["$ uv run --directory api pytest","API tests"], ["playwright: start","Playwright"],
+  ];
+  const stage=stages.filter(([command])=>output.includes(command)).at(-1)?.[1];
   const reason = patterns.find(([pattern])=>pattern.test(output))?.[1];
-  const measurements = output.match(/\b\d+ (?:failed|errors?|skipped)\b|Median below 90: \d+\/\d+|FAIL (?:Live API and private ACL|Upload rejections|Worker limits and isolation|EICAR upload|docker compose exited \d+)|\b(?:TS\d{4,5}|EADDRINUSE|ENOENT|ENOSPC)\b/g) ?? [];
+  const measurements = output.match(/\b\d+ (?:failed|errors?|skipped)\b|Median below 90: \d+\/\d+|FAIL (?:API startup|Live API and private ACL|Upload rejections|Worker limits and isolation|EICAR upload|docker compose exited \d+)|\b(?:TS\d{4,5}|EADDRINUSE|ENOENT|ENOSPC)\b/g) ?? [];
   const code = ["ENOENT","ETIMEDOUT","ENOBUFS","EACCES"].includes(result.error?.code) ? result.error.code : null;
-  return [...new Set([reason,code,...measurements.slice(-3)].filter(Boolean))];
+  return [...new Set([stage,reason,code,...measurements.slice(-3)].filter(Boolean))];
 }
 
 export function reusable(report,head,runtime,now=Date.now()) {
