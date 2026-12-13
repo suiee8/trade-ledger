@@ -1,7 +1,7 @@
-import {existsSync,mkdirSync,mkdtempSync,rmSync,statfsSync,writeFileSync} from "node:fs";
+import {readFileSync,existsSync,mkdirSync,mkdtempSync,rmSync,statfsSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {checks,cleanHead,collect,eligible,reportPath,run} from "./verification.mjs";
+import {reusable,checks,cleanHead,collect,eligible,reportPath,run} from "./verification.mjs";
 import {testPorts} from "./test-ports.mjs";
 
 const windows=process.platform==="win32";
@@ -13,7 +13,16 @@ const command=(cmd,...args)=>()=>run(cmd,args);
 const skipped=note=>({status:77,note});
 const head=()=>{try{return cleanHead();}catch{return "";}};
 const initial=head();
-const report={head:"",rows:[]};
+const runtime=[process.platform,process.arch,process.version,process.env.E2E_BROWSER_CHANNEL,
+  process.env.E2E_CHROMIUM_PATH,process.env.CHROME_PATH].join("|");
+const {createHash}=await import("node:crypto");
+const fingerprint=createHash("sha256").update(runtime).digest("hex");
+let previous;
+if(process.argv.includes("--resume")){
+  try { previous=JSON.parse(readFileSync(reportPath,"utf8")); } catch { /* first run */ }
+}
+const cached=reusable(previous,initial,fingerprint);
+const report={head:initial,runtime:fingerprint,started:cached.length?previous.started:new Date().toISOString(),rows:[]};
 mkdirSync("artifacts",{recursive:true});
 function save(){
   const lines=["# Local verification","",report.time??"In progress","",
@@ -64,10 +73,15 @@ const tasks={
     const native=run("gitleaks",args);
     if(native.error?.code!=="ENOENT") return native;
     return run("docker",["run","--rm","--network","none","-v",process.cwd()+":/repo:ro",
-      "-w","/repo","zricethezav/gitleaks:v8.24.3@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055",...args]);
+      "-w","/repo","-e","GIT_CONFIG_COUNT=1","-e","GIT_CONFIG_KEY_0=safe.directory",
+      "-e","GIT_CONFIG_VALUE_0=/repo","zricethezav/gitleaks:v8.24.3@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055",...args]);
   },
 };
 try {
+  for(const row of cached) {
+    tasks[row.id]=()=>({status:0,note:row.evidence});
+    console.log("Reusing PASS",row.id);
+  }
   save();
   console.log("Using disposable journals. Harmless EICAR scanner tests may cause antivirus alerts.");
   await collect(tasks,row=>{

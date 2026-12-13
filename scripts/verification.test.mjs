@@ -59,3 +59,14 @@ test("missing tools still produce a complete, release-blocking report",async()=>
     assert.match(readFileSync(join(dir,"docs/verification-report.md"),"utf8"),/Install Gitleaks/);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+test("resume keeps only recent passes on the same clean tree and runtime",async()=>{
+  const {reusable,diagnostic}=await import("./verification.mjs");
+  const report={head:"abc",runtime:"win",started:new Date().toISOString(),rows:[
+    {id:"core",status:"PASS"},{id:"ports",status:"PASS"},{id:"windows",status:"FAIL"}]};
+  assert.deepEqual(reusable(report,"abc","win"),[report.rows[0]]);
+  for(const [head,runtime] of [["","win"],["def","win"],["abc","linux"]])
+    assert.deepEqual(reusable(report,head,runtime),[]);
+  assert.deepEqual(reusable(report,"abc","win",Date.now()+86400000),[]);
+  assert.deepEqual(diagnostic({stderr:"private token Cannot secure journal folder. 3 errors"}),["journal ACL failure","3 errors"]);
+});

@@ -37,8 +37,10 @@ export function cleanHead(){
   return git("status","--porcelain") ? "" : git("rev-parse","HEAD");
 }
 export function eligible(report,head,now=Date.now()){
-  const age=now-Date.parse(report?.time);
-  return !!head && report?.head===head && age>=0 && age<86400000 &&
+  const finished=Date.parse(report?.time);
+  const started=Date.parse(report?.started ?? report?.time);
+  const age=now-started;
+  return !!head && started<=finished && finished<=now && report?.head===head && age>=0 && age<86400000 &&
     Array.isArray(report.rows) && report.rows.length===Object.keys(checks).length &&
     Object.keys(checks).every(id=>report.rows.some(row=>row?.id===id && row.status==="PASS"));
 }
@@ -51,7 +53,7 @@ export async function collect(tasks,record,start=()=>{}) {
     const status=code===0?"PASS":code===77?"SKIPPED":"FAIL";
     // Only keep allowlisted measurements. Child output may contain paths or secrets.
     const metrics=result.stdout?.match(/SKIPPED (?:requires \d+ GiB free|Docker daemon or Compose unavailable|no ClamAV or Defender command found)|IMAGE (?:proxy|api) [0-9.]+ MiB|Lighthouse median \d+\/\d+|\d+ passed\b|TOTAL\s+\d+\s+\d+\s+\d+%/g) ?? [];
-    record({id,status,evidence:[result.note ?? ("exit "+(code??"unavailable")),...metrics.slice(-4)].join(", ")});
+    record({id,status,evidence:[result.note ?? ("exit "+(code??"unavailable")),...metrics.slice(-4),...(code===0?[]:diagnostic(result))].join(", ")});
   }
 }
 export function updated(path,source,date){
@@ -73,4 +75,40 @@ export function releaseFiles(){
     const original=readFileSync(path,"utf8");
     return {path,original,next:updated(path,original,new Date().toISOString().slice(0,10))};
   });
+}
+
+// Match known messages only. Never copy arbitrary output, paths or exception values.
+export function diagnostic(result) {
+  const output = [result.stdout, result.stderr].join("\n");
+  const patterns = [
+    [/No space left|disk full/i, "disk exhausted"],
+    [/Could not set lock|Conflicting lock/i, "journal database locked"],
+    [/belongs to a different Windows account/, "wrong directory owner"],
+    [/inherited or extra permission/, "unexpected ACL entries"],
+    [/Cannot secure journal|journal permission|private journal ACL/i, "journal ACL failure"],
+    [/ExecutionPolicy|running scripts is disabled/i, "PowerShell execution policy"],
+    [/permission denied|access is denied/i, "access denied"],
+    [/ModuleNotFoundError|ImportError/, "Python import failure"],
+    [/ERROR collecting|errors? during collection/, "pytest collection failed"],
+    [/Executable doesn't exist|browserType.launch/, "browser launch failed"],
+    [/WebServer.*failed|config.webServer|API failed to start/i, "test server startup failed"],
+    [/ZAP exit/, "review ZAP artifact"],
+    [/Median below 90/, "Lighthouse below budget"],
+    [/detected dubious ownership/, "Git ownership check failed"],
+    [/certificate verify failed|UnknownIssuer/i, "untrusted certificate"],
+    [/ECONNREFUSED|connection refused/i, "connection refused"],
+    [/TimeoutError|timed out/i, "timeout"],
+  ];
+  const reason = patterns.find(([pattern])=>pattern.test(output))?.[1];
+  const measurements = output.match(/\b\d+ (?:failed|errors?|skipped)\b|Median below 90: \d+\/\d+|FAIL (?:Live API and private ACL|Upload rejections|Worker limits and isolation|EICAR upload|docker compose exited \d+)|\b(?:TS\d{4,5}|EADDRINUSE|ENOENT|ENOSPC)\b/g) ?? [];
+  const code = ["ENOENT","ETIMEDOUT","ENOBUFS","EACCES"].includes(result.error?.code) ? result.error.code : null;
+  return [...new Set([reason,code,...measurements.slice(-3)].filter(Boolean))];
+}
+
+export function reusable(report,head,runtime,now=Date.now()) {
+  const age=now-Date.parse(report?.started);
+  if (!head || report?.head!==head || report.runtime!==runtime ||
+      !(age>=0 && age<86400000) || !Array.isArray(report.rows)) return [];
+  return report.rows.filter(row=>row?.status==="PASS" && Object.hasOwn(checks,row.id) &&
+    !["prerequisites","ports","tooling"].includes(row.id));
 }
