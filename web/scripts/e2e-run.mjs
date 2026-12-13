@@ -8,11 +8,10 @@ import { createInterface } from "node:readline";
 
 import { testPorts } from "../../scripts/test-ports.mjs";
 
-Object.assign(process.env, await testPorts(["E2E_API_PORT", "E2E_WEB_PORT", "E2E_MOCK_PORT"]));
+Object.assign(process.env, await testPorts(["E2E_API_PORT", "E2E_WEB_PORT", "E2E_MOCK_PORT", "E2E_TEMP_API_PORT"]));
 process.env.VITE_API_URL = "http://127.0.0.1:" + process.env.E2E_API_PORT;
 process.env.E2E_OUTPUT_DIR = "dist-e2e-" + process.pid;
 const temporary = process.argv.includes("--temporary");
-if (temporary) process.env.TRADE_LEDGER_PERSIST_JOURNAL = "false";
 const HEARTBEAT_MS = 15_000;
 // Strips terminal colour codes from Playwright's output.
 // eslint-disable-next-line no-control-regex

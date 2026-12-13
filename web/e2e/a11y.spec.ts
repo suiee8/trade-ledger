@@ -38,8 +38,9 @@ const SCREENS: Screen[] = [
       await page.getByRole("button", { name: "Analytics", exact: true }).click();
       await page.locator(".chart-scatter").first().scrollIntoViewIfNeeded();
       await expect(page.locator(".chart-scatter canvas").first()).toBeVisible();
-      await page.getByRole("region", { name: "Monte Carlo fan" }).scrollIntoViewIfNeeded();
-      await expect(page.getByRole("region", { name: "Monte Carlo fan" }).locator("canvas").first()).toBeVisible();
+      const fan = page.getByRole("region", { name: "Monte Carlo fan" }).locator(".chart-fan").first();
+      await fan.scrollIntoViewIfNeeded();
+      await expect(fan.locator("canvas").first()).toBeVisible();
     },
   },
   {

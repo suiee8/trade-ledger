@@ -66,11 +66,6 @@ jobs:
         run: pnpm test:e2e
         env:
           E2E_BROWSER_CHANNEL: chromium
-      - name: Check temporary journal isolation
-        run: pnpm -C web test:e2e --temporary
-        env:
-          E2E_BROWSER_CHANNEL: chromium
-          TRADE_LEDGER_PERSIST_JOURNAL: "false"
       - name: Check deployment configuration
         env:
           LEDGER_DOMAIN: ledger.example
