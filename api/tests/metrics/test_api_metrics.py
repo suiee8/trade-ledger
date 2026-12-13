@@ -94,3 +94,11 @@ def test_empty_selection_returns_a_clear_message(client: TestClient) -> None:
     report = client.get("/api/metrics", params={"symbol": "NOPE"}).json()
     assert report["sample"]["trades"] == 0
     assert report["caveats"] == ["No trades match these filters."]
+
+
+def test_explore_before_first_import(client: TestClient) -> None:
+    response = client.get("/api/explore")
+    assert response.status_code == 200
+    points = response.json()["points"]
+    assert points["n"] == 0
+    assert points["pnl"] == []

@@ -70,7 +70,7 @@ def _apply_filters(frame: pl.DataFrame, filters: Filters) -> pl.DataFrame:
 
 def prepare(raw: pl.DataFrame, filters: Filters) -> Prepared:
     """Split unavailable P&L rows from valued rows and prepare the latter for metrics."""
-    if raw.height == 0:
+    if raw.width == 0:
         return Prepared(raw, 0, raw)
     no_fx = raw.filter(pl.col("net_pnl_base").is_null()).height
     unpriced = _apply_filters(raw.filter(pl.col("net_pnl").is_null()), filters)
