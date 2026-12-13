@@ -1,0 +1,4 @@
+# Baseline passive rules. Remaining alerts stay at their default WARN level.
+10020	FAIL	(Missing Anti-clickjacking Header)
+10021	FAIL	(X-Content-Type-Options Header Missing)
+10038	FAIL	(Content Security Policy Header Not Set)

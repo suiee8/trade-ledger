@@ -2,10 +2,17 @@
 // While a step is running, a heartbeat line prints every 15 seconds, so a quiet step (the build,
 // or a long browser test) is visibly still alive. Ends with a pass and fail count.
 
+import { rmSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
-process.env.VITE_API_URL = "http://127.0.0.1:" + Number(process.env.E2E_API_PORT || 8000);
+import { testPorts } from "../../scripts/test-ports.mjs";
+
+Object.assign(process.env, await testPorts(["E2E_API_PORT", "E2E_WEB_PORT", "E2E_MOCK_PORT"]));
+process.env.VITE_API_URL = "http://127.0.0.1:" + process.env.E2E_API_PORT;
+process.env.E2E_OUTPUT_DIR = "dist-e2e-" + process.pid;
+const temporary = process.argv.includes("--temporary");
+if (temporary) process.env.TRADE_LEDGER_PERSIST_JOURNAL = "false";
 const HEARTBEAT_MS = 15_000;
 // Strips terminal colour codes from Playwright's output.
 // eslint-disable-next-line no-control-regex
@@ -63,14 +70,15 @@ const heartbeat = setInterval(() => {
 
 let exitCode = 1;
 try {
-  const build = await runStep("build", "pnpm", ["run", "build"]);
+  const build = await runStep("build", "pnpm", ["exec", "vite", "build", "--outDir", process.env.E2E_OUTPUT_DIR]);
   if (build === 0) {
-    exitCode = await runStep("playwright", "pnpm", ["exec", "playwright", "test"]);
+    exitCode = await runStep("playwright", "pnpm", ["exec", "playwright", "test", ...(temporary ? ["easy-import.spec.ts", "--grep", "a second tab"] : [])]);
   } else {
     exitCode = build;
   }
 } finally {
   clearInterval(heartbeat);
+  rmSync(process.env.E2E_OUTPUT_DIR, { recursive: true, force: true });
   say(
     `summary: ${counts.passed ?? 0} passed, ${counts.failed ?? 0} failed, ` +
       `${counts.flaky ?? 0} flaky, ${counts.skipped ?? 0} skipped, ` +

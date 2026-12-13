@@ -30,3 +30,5 @@ web/playwright-report/
 
 api/.coverage
 /web/coverage/
+/web/dist-e2e-*/
+/artifacts/

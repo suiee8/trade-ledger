@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import type { APIRequestContext } from "@playwright/test";
 
-export const API = "http://127.0.0.1:" + Number(process.env.E2E_API_PORT || 8000);
+export const API = "http://127.0.0.1:" + Number(process.env.E2E_API_PORT || 19301);
 
 /** The 1,000-trade sample. Playwright runs from web/, so the samples folder is one level up. */
 export const SAMPLE_PATH = resolve(process.cwd(), "..", "samples", "synthetic_preview.csv");

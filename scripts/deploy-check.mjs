@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { statfsSync, mkdirSync } from "node:fs";
+import { statfsSync, mkdirSync, mkdtempSync, chmodSync, copyFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
@@ -65,9 +66,35 @@ print("PASS liveness, readiness, privileges and blocked API outbound")
     compose("exec","-T","proxy","wget","--no-check-certificate","-q","-O","/dev/null","https://localhost:8443/health/ready");
     if(zap) baseline(compose("ps","-q","proxy"));
     console.log("PASS "+(zap?"ZAP baseline":"deployment"));
-  } finally { compose("down","--volumes","--remove-orphans"); }
+  } finally { compose("down","--volumes","--remove-orphans","--rmi","local"); }
 }
-function baseline(){throw Error("ZAP configuration missing");}
+function baseline(proxy){
+  const reports = resolve("artifacts", "zap");
+  mkdirSync(reports,{recursive:true});
+  const name = id+"-zap";
+  // The baseline spider and passive scanner are restricted to the disposable proxy.
+  const image = "ghcr.io/zaproxy/zaproxy:stable";
+  docker("pull",image);
+  const parent=mkdtempSync(resolve(tmpdir(),"ledger-zap-"));
+  const scratch=resolve(parent,"reports");
+  try {
+    mkdirSync(scratch);
+    copyFileSync("deploy/zap-rules.tsv",resolve(scratch,"rules.tsv"));
+    chmodSync(resolve(scratch,"rules.tsv"),0o644);
+    chmodSync(scratch,0o777); // Disposable reports written by the container's zap user.
+    docker("create","--name",name,"--network","container:"+proxy,
+    "-v",scratch+":/zap/wrk:rw",image,
+    "zap-baseline.py","-t","https://localhost:8443/","-m","1","-I",
+    "-c","rules.tsv","-r","baseline.html","-J","baseline.json");
+  try {
+    docker("start",name);
+    const status = docker("wait",name);
+    for (const file of ["baseline.html","baseline.json"])
+      docker("cp",name+":/zap/wrk/"+file,resolve(reports,file));
+    if(status!=="0") throw Error("ZAP exit "+status+" (see artifacts/zap)");
+  } finally {docker("rm","-f",name);}
+  } finally {rmSync(parent,{recursive:true,force:true});}
+}
 try {main();} catch(error) {
   if(error.message==="disk exhausted") skip(error.message);
   else { console.error("FAIL "+error.message);process.exitCode=1; }

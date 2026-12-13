@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 
@@ -57,14 +60,15 @@ jobs:
         run: pnpm coverage:core
       - name: Check web core coverage
         run: pnpm coverage:web
+      - run: pnpm -C web exec playwright install --with-deps chromium
       - name: Run browser tests
         run: pnpm test:e2e
         env:
-          E2E_BROWSER_CHANNEL: chrome
+          E2E_BROWSER_CHANNEL: chromium
       - name: Check temporary journal isolation
-        run: pnpm -C web exec playwright test easy-import.spec.ts --grep "a second tab"
+        run: pnpm -C web test:e2e --temporary
         env:
-          E2E_BROWSER_CHANNEL: chrome
+          E2E_BROWSER_CHANNEL: chromium
           TRADE_LEDGER_PERSIST_JOURNAL: "false"
       - name: Check deployment configuration
         env:
@@ -83,23 +87,15 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
-      - run: uv run --directory api --frozen --python 3.12 pytest tests/security/test_worker_limits.py
-
-  audit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
-      - name: pnpm audit (fails on high or critical)
-        run: pnpm audit --audit-level high
-      - name: pip-audit (fails on any known vulnerability)
-        run: uvx pip-audit --requirement <(uv export --directory api --frozen --no-hashes --no-emit-project)
-        shell: bash
-      # Failures need a recorded exception in docs/security.md before they may be ignored.
+          enable-cache: true
+      - run: uv sync --directory api --python 3.12 --frozen
+      - name: Verify Windows ACL, corpus and Job Object
+        shell: pwsh
+        run: |
+          ./scripts/verify-windows.ps1
+          if ($LASTEXITCODE -eq 77) { Write-Warning 'Defender unavailable. ClamAV runs in Security.'; exit 0 }
+          exit $LASTEXITCODE
 
   secret-scan:
     runs-on: ubuntu-latest

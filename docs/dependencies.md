@@ -169,3 +169,7 @@ The static tests/security/fixtures/legacy.xls sample was generated once with xlw
 - Existing transitive build dependencies minimatch 11.0.10 (BlueOak-1.0.0) and terser 5.51.3 (BSD-2-Clause) are pinned to patched releases for GHSA-3924-r96c-gp9w and GHSA-6jpm-p5cq-9q44.
 
 - ClamAV and freshclam (GPL-2.0, optional local scanner and required CI scanner) verify uploaded files and EICAR. Windows can reuse the operating system's Defender installation. Neither is bundled.
+
+## Release verification tools
+
+These run outside the application. OWASP ZAP (Apache-2.0) provides a passive baseline. Lighthouse CLI 13.0.3 (Apache-2.0) measures the production build. GitHub CLI (MIT) applies repository settings. GitHub upload-artifact (MIT) preserves reports. The CodeQL action (MIT) runs only for public repositories using GitHub's free hosted analysis. No CodeQL engine is bundled or installed locally.

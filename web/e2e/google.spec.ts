@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 for (const width of [1440, 390]) {
-  test("owner sign-in at " + width, async ({ page }) => {
+  test("owner sign-in at " + width, async ({ page, baseURL }) => {
     await page.setViewportSize({ width, height: 900 });
     let authenticated = false;
     await page.route("**/api/auth/status", route => route.fulfill({
@@ -10,7 +10,7 @@ for (const width of [1440, 390]) {
     }));
     await page.route("**/api/auth/login", route => {
       authenticated = true;
-      return route.fulfill({ status: 302, headers: { location: "http://127.0.0.1:5173/" } });
+      return route.fulfill({ status: 302, headers: { location: baseURL! + "/" } });
     });
     await page.goto("/?signin=denied");
     await expect(page.getByRole("alert")).toHaveText("This Google account is not allowed");
