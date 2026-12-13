@@ -7,12 +7,12 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-from trade_ledger.security.scanner import _command
+from trade_ledger.security.scanner import detect_scanner
 
 
 def main() -> int:
     os.chdir(Path(__file__).resolve().parents[1] / "api")
-    mode = next((m for m in ("clamd", "defender") if _command(m, Path("probe"))), None)
+    mode = detect_scanner()
     if not mode:
         print("SKIPPED no ClamAV or Defender command found")
         return 77

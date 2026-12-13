@@ -167,3 +167,5 @@ The static tests/security/fixtures/legacy.xls sample was generated once with xlw
 
 - @vitest/coverage-v8 4.1.12 (MIT, development only) uses native V8 instrumentation for browser client, formatting, theme and shader controller unit coverage. Matched to Vitest 4.1.12.
 - Existing transitive build dependencies minimatch 11.0.10 (BlueOak-1.0.0) and terser 5.51.3 (BSD-2-Clause) are pinned to patched releases for GHSA-3924-r96c-gp9w and GHSA-6jpm-p5cq-9q44.
+
+- ClamAV and freshclam (GPL-2.0, optional local scanner and required CI scanner) verify uploaded files and EICAR. Windows can reuse the operating system's Defender installation. Neither is bundled.

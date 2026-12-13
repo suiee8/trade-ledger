@@ -3,6 +3,7 @@ import os
 from fastapi.testclient import TestClient
 
 os.environ["TRADE_LEDGER_ALLOW_SAMPLE_IMPORTS"] = "true"
+os.environ["TRADE_LEDGER_SCANNER"] = "off"
 os.environ["TRADE_LEDGER_PERSIST_JOURNAL"] = "true"
 
 # The API requires `X-Ledger-Client` on writes, as the web app sends. Patched at import time

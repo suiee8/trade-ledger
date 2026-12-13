@@ -1,4 +1,4 @@
-"""Optional malware scanner hook. Off by default; uses a locally installed scanner."""
+"""Use an available local scanner. Only an explicit successful scan is clean."""
 
 from __future__ import annotations
 
@@ -17,37 +17,67 @@ class ScanResult:
     status: ScanStatus
 
 
-def _defender_path() -> str | None:
-    program_files = os.environ.get("ProgramFiles", r"C:\Program Files")
-    candidate = Path(program_files) / "Windows Defender" / "MpCmdRun.exe"
-    return str(candidate) if candidate.is_file() else None
+def defender_path() -> Path | None:
+    if os.name != "nt":
+        return None
+    platform = (
+        Path(os.environ.get("ProgramData", r"C:\ProgramData"))
+        / "Microsoft"
+        / "Windows Defender"
+        / "Platform"
+    )
+    fallback = (
+        Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+        / "Windows Defender"
+        / "MpCmdRun.exe"
+    )
+    candidates = [p for p in platform.glob("*/MpCmdRun.exe") if p.is_file()]
+    if candidates:
+        return max(candidates, key=lambda p: p.stat().st_mtime_ns)
+    return fallback if fallback.is_file() else None
 
 
-def _command(mode: str, path: Path) -> list[str] | None:
-    if mode == "clamd":
-        exe = shutil.which("clamdscan") or shutil.which("clamscan")
-        return [exe, "--no-summary", str(path)] if exe else None
-    if mode == "defender":
-        exe = _defender_path()
-        if exe is None:
-            return None
-        return [exe, "-Scan", "-ScanType", "3", "-File", str(path), "-DisableRemediation"]
-    return None
+def detect_scanner() -> str | None:
+    if shutil.which("clamscan") or shutil.which("clamdscan"):
+        return "clamd"
+    return "defender" if defender_path() else None
 
 
 def scan_file(path: Path, mode: str, timeout: float = 120.0) -> ScanResult:
-    """Scan one quarantined file. A missing or failing scanner reports `not_scanned`."""
-    command = _command(mode, path)
-    if command is None:
-        return ScanResult("not_scanned")
     try:
-        completed = subprocess.run(  # noqa: S603 - fixed argv, no shell, path is our own random name
-            command, capture_output=True, timeout=timeout, check=False
+        selected = detect_scanner() if mode == "auto" else mode
+        if selected == "clamd":
+            exe = shutil.which("clamscan") or shutil.which("clamdscan")
+            if not exe:
+                return ScanResult("not_scanned")
+            command = [exe, "--no-summary", str(path)]
+        elif selected == "defender":
+            program = defender_path()
+            if not program:
+                return ScanResult("not_scanned")
+            command = [
+                str(program),
+                "-Scan",
+                "-ScanType",
+                "3",
+                "-File",
+                str(path),
+                "-DisableRemediation",
+            ]
+        else:
+            return ScanResult("not_scanned")
+        completed = subprocess.run(  # noqa: S603 - fixed arguments, no shell
+            command,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=timeout,
+            check=False,
+            close_fds=True,
         )
     except (OSError, subprocess.SubprocessError):
         return ScanResult("not_scanned")
-    if mode == "clamd":
-        if completed.returncode == 1:
-            return ScanResult("infected")
-        return ScanResult("clean" if completed.returncode == 0 else "not_scanned")
-    return ScanResult("clean" if completed.returncode == 0 else "infected")
+    if completed.returncode == 0:
+        return ScanResult("clean")
+    if completed.returncode == (1 if selected == "clamd" else 2):
+        return ScanResult("infected")
+    return ScanResult("not_scanned")

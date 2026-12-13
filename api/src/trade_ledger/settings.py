@@ -58,7 +58,7 @@ class Settings(BaseSettings):
     # Test and benchmark workspaces explicitly opt in to synthetic uploads.
     allow_sample_imports: bool = False
     # Optional malware scanner already installed on this computer: "off", "clamd", or "defender".
-    scanner: Literal["off", "clamd", "defender"] = "off"
+    scanner: Literal["auto", "off", "clamd", "defender"] = "auto"
     # Untrusted files are read in a child process with these limits.
     parse_timeout_seconds: int = Field(default=60, ge=1, le=600)
     parse_memory_mb: int = Field(default=4096, ge=256, le=32768)
