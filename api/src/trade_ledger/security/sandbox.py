@@ -54,6 +54,7 @@ def run_isolated_probe(
         completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
             command,
             capture_output=True,
+            close_fds=True,
             timeout=timeout_seconds,
             check=False,
             env=environment,

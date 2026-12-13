@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import io
+import os
 import random
 import shutil
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -17,15 +19,30 @@ from hypothesis import strategies as st
 from trade_ledger.main import create_app
 from trade_ledger.settings import Settings
 
+from .live_api import live_api
+
 SAFE_CSV = b"Symbol,Side,Qty\nAAPL,long,1\n"
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
+def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
     settings = Settings.model_validate(
         {"data_dir": str(tmp_path_factory.mktemp("corpus") / "data"), "max_upload_mb": 50}
     )
-    return TestClient(create_app(settings), base_url="http://127.0.0.1")
+    if os.getenv("LEDGER_VERIFY_LIVE") == "1":
+        settings.persist_journal = True
+        settings.scanner = "off"
+        with live_api(settings) as remote:
+            yield remote
+    else:
+        with TestClient(create_app(settings), base_url="http://127.0.0.1") as local:
+            yield local
+
+
+def test_readiness_acl(client: TestClient) -> None:
+    ready = client.get("/health/ready")
+    assert ready.status_code == 200
+    assert ready.json()["checks"]["data_dir_private"] is True
 
 
 def _zip(members: dict[str, bytes], compression: int = zipfile.ZIP_DEFLATED) -> bytes:
@@ -127,13 +144,13 @@ def test_oversized_rows_and_columns_do_not_crash(client: TestClient) -> None:
     wide = (
         ",".join(f"c{i}" for i in range(5000)) + "\n" + ",".join("1" for _ in range(5000))
     ).encode()
-    _upload(client, "wide.csv", wide)
-    _upload(client, "longcell.csv", b"Symbol,Note\nAAPL," + b"A" * 5_000_000 + b"\n")
+    _refused(client, "wide.csv", wide)
+    _refused(client, "longcell.csv", b"Symbol,Note\nAAPL," + b"A" * 5_000_000 + b"\n")
 
 
 def test_deeply_nested_json_does_not_crash(client: TestClient) -> None:
-    _upload(client, "deep.json", b"[" * 200_000 + b"]" * 200_000)
-    _upload(client, "deep2.json", b'{"a":' * 50_000 + b"1" + b"}" * 50_000)
+    _refused(client, "deep.json", b"[" * 200_000 + b"]" * 200_000)
+    _refused(client, "deep2.json", b'{"a":' * 50_000 + b"1" + b"}" * 50_000)
 
 
 def test_json_with_prototype_keys_is_inert(client: TestClient) -> None:
@@ -146,14 +163,24 @@ def test_json_with_prototype_keys_is_inert(client: TestClient) -> None:
 
 
 @pytest.mark.skipif(
-    shutil.which("clamdscan") is None and shutil.which("clamscan") is None,
+    not os.getenv("LEDGER_VERIFY_AV")
+    and shutil.which("clamdscan") is None
+    and shutil.which("clamscan") is None,
     reason="EICAR needs an installed scanner (ClamAV).",
 )
 def test_eicar_is_refused_when_a_scanner_is_present(tmp_path: Path) -> None:
-    settings = Settings.model_validate({"data_dir": str(tmp_path / "data"), "scanner": "clamd"})
-    scanning = TestClient(create_app(settings), base_url="http://127.0.0.1")
-    eicar = rb"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
-    _refused(scanning, "eicar.csv", b"Symbol,Note\nAAPL," + eicar + b"\n", "malware_detected")
+    config = Settings.model_validate(
+        {
+            "data_dir": str(tmp_path / "data"),
+            "persist_journal": True,
+            "scanner": os.getenv("LEDGER_VERIFY_AV", "clamd"),
+        }
+    )
+    eicar = rb"X5O!P%@AP[4\PZX54(P^)7CC)7}$" + b"EICAR-STANDARD-" + b"ANTIVIRUS-TEST-FILE!$H+H*"
+    with live_api(config) as scanning:
+        clean = _upload(scanning, "safe.csv", SAFE_CSV)
+        assert clean.status_code == 200 and clean.json()["scan"] == "clean"
+        _refused(scanning, "eicar.csv", eicar, "malware_detected")
 
 
 def test_random_bytes_never_raise_an_unhandled_exception(client: TestClient) -> None:

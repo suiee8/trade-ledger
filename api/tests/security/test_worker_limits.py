@@ -51,6 +51,15 @@ def test_reader_loss_is_structured(tmp_path: Path, timeout: bool) -> None:
                 options=ImportOptions(),
             )
         assert error.value.code == ("parse_timeout" if timeout else "parse_failed")
+        assert run.call_args.kwargs["close_fds"] is True
+        assert set(run.call_args.kwargs["env"]) <= {
+            "SYSTEMROOT",
+            "WINDIR",
+            "LANG",
+            "TZ",
+            "OPENBLAS_NUM_THREADS",
+            "POLARS_MAX_THREADS",
+        }
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows Job Object")
@@ -86,3 +95,39 @@ else:
         check=True,
         timeout=15,
     )
+
+
+def test_windows_limits_with_mock_kernel() -> None:
+    from trade_ledger.security import restrictions
+
+    with (
+        patch.object(sys, "platform", "win32"),
+        patch.object(restrictions.ctypes, "WinDLL", create=True) as loader,
+    ):
+        kernel = loader.return_value
+        kernel.CreateJobObjectW.return_value = 123
+        restrictions.configure_windows_job(123456)
+        limits = kernel.SetInformationJobObject.call_args.args[2]._obj
+        assert limits.memory == 123456
+        assert limits.basic.flags == 0x2108
+        assert limits.basic.active == 1
+        kernel.AssignProcessToJobObject.assert_called_once()
+        kernel.AssignProcessToJobObject.return_value = 0
+        with pytest.raises(RuntimeError):
+            restrictions.configure_windows_job(123456)
+
+
+def test_windows_acl_verifies_after_icacls(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from trade_ledger.security import perms
+
+    monkeypatch.setenv("SystemRoot", str(tmp_path))
+    with patch.object(perms.subprocess, "run") as run:
+        run.return_value.stdout = b"S-1-5-21-123\r\n"
+        assert perms.windows_acl(tmp_path, apply=True)
+        assert run.call_count == 3
+        command = run.call_args_list[1].args[0]
+        assert command[0].endswith("icacls.exe")
+        assert command[2:] == ["/inheritance:r", "/grant:r", "*S-1-5-21-123:(OI)(CI)F"]
+        assert run.call_args.kwargs["env"]["LEDGER_ACL_ACTION"] == "verify"
+        run.return_value.stdout = b""
+        assert not perms.windows_acl(tmp_path, apply=True)

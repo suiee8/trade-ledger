@@ -27,7 +27,7 @@ from trade_ledger.middleware import (
 )
 from trade_ledger.security.auth import GoogleOwner, SessionStore
 from trade_ledger.security.events import SecurityLog
-from trade_ledger.security.perms import restrict_data_dir
+from trade_ledger.security.perms import private_data_dir, restrict_data_dir
 from trade_ledger.security.routes import router as auth_router
 from trade_ledger.settings import Settings, get_settings
 from trade_ledger.workspace.data_routes import router as data_router
@@ -169,9 +169,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health_ready(request: Request, response: Response) -> dict[str, object]:
         journal: Journal = request.state.journal
         checks = journal.store.health_check()
+        checks["data_dir_private"] = private_data_dir(resolved.data_dir)
         core_ready = (
             checks["database"] == "ok"
             and checks["data_dir_writable"] is True
+            and checks["data_dir_private"] is True
             and checks["disk_space_ok"] is True
         )
         if not core_ready:

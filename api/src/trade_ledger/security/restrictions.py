@@ -41,7 +41,7 @@ def _linux() -> None:
         lib.seccomp_release(ctx)
 
 
-def _windows(limit: int) -> None:
+def configure_windows_job(limit: int) -> None:
     if sys.platform != "win32":
         raise RuntimeError("Windows only")
     # JOBOBJECT_EXTENDED_LIMIT_INFORMATION contains basic limits and IO_COUNTERS.
@@ -76,7 +76,7 @@ def _windows(limit: int) -> None:
     kernel.CreateJobObjectW.restype = w.HANDLE
     job = w.HANDLE(kernel.CreateJobObjectW(None, None))
     limits = Limits()
-    limits.basic.flags = 0x100 | 0x8
+    limits.basic.flags = 0x100 | 0x8 | 0x2000  # memory, active process, kill on close
     limits.basic.active = 1
     limits.memory = limit
     if not job or not kernel.SetInformationJobObject(
@@ -91,7 +91,7 @@ def _windows(limit: int) -> None:
 def restrict(memory_mb: int, seconds: int) -> None:
     limit = memory_mb * 1024 * 1024
     if sys.platform == "win32":
-        _windows(limit)
+        configure_windows_job(limit)
     else:
         import resource
 

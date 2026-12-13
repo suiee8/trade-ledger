@@ -59,3 +59,4 @@ No Critical finding was confirmed. Original High findings and control boundaries
 | Item | Status | Evidence or next work |
 |---|---|---|
 | 1 Docker | partial | Dockerfile multi-stage production venv, internal API network in compose.yaml, deploy/verify.yaml and scripts/verify-deploy.*. Compose config and both Docker build checks passed here. Runtime, egress and new sizes SKIPPED on VFS under 1 GiB free. Prior images were 826 MB API and 70.2 MB proxy. |
+| 2 Windows | partial | security/perms.py, restrictions.py and sandbox.py. Mocked ACL, Job Object and scrubbed subprocess checks passed on Linux. 26 non-EICAR corpus cases passed using the live socket harness. scripts/verify-windows.ps1 exercises the native Windows controls. Native validation still required. |
