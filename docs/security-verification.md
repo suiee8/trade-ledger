@@ -23,3 +23,20 @@ Run `pnpm verify:local` from the repository root after bootstrap. It runs each c
 ## Scope of evidence
 
 Use the current clean commit’s verification report. Earlier run summaries remain in Git history. Local mocked Windows calls cannot establish native enforcement. The Docker verifier uses a disposable login-free profile to inspect readiness, with no published ports. It does not verify public DNS, owner authentication or recovery. The hosted checks, native ACL and Job Object, current antivirus definitions, container runtime and ZAP require separate evidence. See [the release checklist](release-checklist.md) for the owner checks.
+
+## December 13 handoff for the Windows report on 31170f6
+
+The uploaded report recorded ten failed rows. Its exit codes alone cannot identify the original Windows exceptions. The following are separate Linux checks performed during development through 19c1214. They do not constitute clean Windows release evidence.
+
+| Original failure | Follow-up | Still required |
+| --- | --- | --- |
+| check | pnpm check passed. The new API factory import test and six health tests passed separately. Ruff and Pyright passed. | Run on the final clean Windows checkout. |
+| core | Security, ingestion and storage coverage 84.35%, 236 passes and two skips | Native Windows and scanner checks |
+| browser, temporary | Chromium 112 passed, zero failures or flakes. The separate temporary-journal run passed its one test. | Confirm the Windows installation and browser startup. |
+| lighthouse | Three mobile runs 93/100, 95/100 and 93/100 for performance/accessibility | Review hosted medians. |
+| secrets | Pinned Gitleaks container scanned 116 commits through 19c1214 with no findings. | Repeat on the final history. |
+| windows | Default journal creation removed from API factory imports. PowerShell reports ASGI startup separately. | Native Windows ACL, Job Object and live rejection corpus |
+| antivirus | No installed scanner on this runner. The combined verifier runs EICAR once in its own row. | Clean file and EICAR on Windows plus hosted fresh ClamAV |
+| deploy, zap | Compose validation passed. Existing local stack ready. Existing local API and web images measured 738.5 and 66.9 MiB. Production smoke and ZAP skipped for VFS capacity. | Rebuild the final images and require both smoke and ZAP, including artifacts. |
+
+Also passed during development: seven verification tool tests, 69 web tests, 93.48% web line coverage, OpenAPI contract, brand check, dependency audits, workflow YAML parsing and action pin review. The gate refused an incomplete release. Live Google login, identity egress, public hosting, real recovery and GitHub settings remain open. Use the [owner runbook](release-checklist.md) in order. Do not substitute this table for machine-generated verification evidence.
