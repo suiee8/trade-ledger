@@ -8,3 +8,9 @@ Public release is gated by docs/production-ledger.md. The kit requires Docker Co
 4. Verify HTTPS, /health, protected routes, enrollment, import and logout. Keep the journal and certificate volumes private, back them up while stopped and rehearse restoration. Preserve the owner binding and session secret. Stop with `docker compose down` without deleting volumes.
 
 The image does not include antivirus software or an OS credential service. Do not enable provider keys unless a secure keychain backend is available. Keep proxy and upstream access logs free of callback query strings.
+
+## Network boundary
+
+The API and its worker share only the internal journal_private network. Caddy alone joins edge. This blocks outbound Internet including Google token exchange, signing key refresh and hosted AI. Keep public login offline until the final identity phase provides separately reviewed restricted egress. Never attach the parser to edge. Caddy must only proxy fixed upstreams.
+
+Run scripts/verify-deploy.sh or scripts/verify-deploy.ps1 with Compose 2.24.4+ and Node 22+. The disposable override disables login only inside the isolated test project, resets published ports, and generates synthetic settings. It checks both health paths, application UID, root filesystem, capabilities, network membership and blocked outbound TCP. It prints the actual image sizes and removes only its own test project and volumes. Exit 77 means SKIPPED. Allow 4 GiB free on ordinary storage or 12 GiB on VFS, plus 5 GiB for ZAP. Also check Docker Desktop's separate disk allocation.

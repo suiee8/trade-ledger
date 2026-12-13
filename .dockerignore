@@ -11,3 +11,12 @@
 !web/dist/**
 **/__pycache__/
 **/*.pyc
+**/.env*
+**/*.key
+**/*.pem
+**/*.log
+**/*.map
+**/.ledger-data/
+**/node_modules/
+**/.git/
+**/.venv/

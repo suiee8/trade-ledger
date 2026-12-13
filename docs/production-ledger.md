@@ -53,3 +53,9 @@ Base d1386fc, 64 web and 432 API tests passed, optional scanner skipped. Paths b
 | Operations | Latest Compose config and both Docker build checks clean. Local Caddy HTTPS works. Combined runtime, public TLS, keychain, live AV and Google approval remain unverified. CI configuration is local until the owner publishes it. |
 
 No Critical finding was confirmed. Original High findings and control boundaries are tracked in [production readiness](production-readiness.md). The next release review must address the partial rows and [manual steps](release-checklist.md) before setting 1.0.0.
+
+## Close-out except Google
+
+| Item | Status | Evidence or next work |
+|---|---|---|
+| 1 Docker | partial | Dockerfile multi-stage production venv, internal API network in compose.yaml, deploy/verify.yaml and scripts/verify-deploy.*. Compose config and both Docker build checks passed here. Runtime, egress and new sizes SKIPPED on VFS under 1 GiB free. Prior images were 826 MB API and 70.2 MB proxy. |

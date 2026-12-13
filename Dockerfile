@@ -1,15 +1,21 @@
 FROM ghcr.io/astral-sh/uv:0.9.11@sha256:5aa820129de0a600924f166aec9cb51613b15b68f1dcd2a02f31a500d2ede568 AS tools
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS api
-COPY --from=tools /uv /usr/local/bin/uv
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS base
 WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1 UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never LEDGER_DATA_DIR=/data HOME=/tmp
+ENV PYTHONDONTWRITEBYTECODE=1 LEDGER_DATA_DIR=/data HOME=/tmp
+FROM base AS builder
+COPY --from=tools /uv /usr/local/bin/uv
+ENV UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never
 COPY api/pyproject.toml api/uv.lock ./
 COPY api/src ./src
 RUN --mount=type=secret,id=ca_bundle \
     python -c "import ctypes; ctypes.CDLL('libseccomp.so.2')" \
     && if [ -f /run/secrets/ca_bundle ]; then export SSL_CERT_FILE=/run/secrets/ca_bundle; fi \
     && uv sync --frozen --no-dev --no-editable \
-    && chmod -R a+rX /app/.venv \
+    && find .venv -type d -name __pycache__ -prune -exec rm -rf {} + \
+    && chmod -R a+rX /app/.venv
+FROM base AS api
+COPY --from=builder /app/.venv /app/.venv
+RUN python -c "import ctypes; ctypes.CDLL('libseccomp.so.2')" \
     && install -d -m 0700 -o 10001 -g 10001 /data
 USER 10001:10001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD ["/app/.venv/bin/python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/health',timeout=3).close()"]

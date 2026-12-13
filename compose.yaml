@@ -11,6 +11,7 @@ services:
     build:
       context: .
       target: api
+    networks: [journal_private]
     volumes: ["journal:/data"]
     environment:
       LEDGER_PUBLIC: "1"
@@ -27,6 +28,7 @@ services:
     build:
       context: .
       target: proxy
+    networks: [journal_private, edge]
     ports: ["80:8080", "443:8443"]
     environment:
       LEDGER_DOMAIN: "${LEDGER_DOMAIN}"
@@ -38,3 +40,7 @@ volumes:
   journal:
   certificates:
   config:
+networks:
+  journal_private:
+    internal: true
+  edge: {}

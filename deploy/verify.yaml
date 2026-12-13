@@ -1,0 +1,8 @@
+# Disposable checks only. Never publish a port from this login-free test profile.
+services:
+  api:
+    environment:
+      LEDGER_PUBLIC: "0"
+      LEDGER_CORS_ORIGINS: "https://localhost:8443"
+  proxy:
+    ports: !reset []
