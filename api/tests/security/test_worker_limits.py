@@ -137,3 +137,21 @@ def test_windows_acl_verifies_after_icacls(tmp_path: Path, monkeypatch: pytest.M
         assert run.call_args.kwargs["env"]["LEDGER_ACL_ACTION"] == "verify"
         run.return_value.stdout = b""
         assert not perms.windows_acl(tmp_path, apply=True)
+
+
+@pytest.mark.parametrize(
+    "code,detail",
+    [(21, "different Windows account"), (22, "extra permission"), (23, "full control")],
+)
+def test_acl_failure_detail(tmp_path: Path, code: int, detail: str) -> None:
+    from trade_ledger.security import perms
+
+    failure = subprocess.CalledProcessError(code, ["powershell.exe"], stderr=b"private data")
+    with (
+        patch.object(perms, "os") as platform,
+        patch.object(perms, "windows_acl", side_effect=failure),
+    ):
+        platform.name = "nt"
+        with pytest.raises(PermissionError, match=detail) as error:
+            perms.restrict_data_dir(tmp_path)
+        assert "private data" not in str(error.value)

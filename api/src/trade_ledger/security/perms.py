@@ -10,21 +10,26 @@ from pathlib import Path
 _ACL = r"""
 $ErrorActionPreference = 'Stop'
 $id = [Security.Principal.WindowsIdentity]::GetCurrent().User
-$acl = Get-Acl -LiteralPath $env:LEDGER_ACL_ROOT
-if ($acl.GetOwner([Security.Principal.SecurityIdentifier]) -ne $id) {exit 1}
-if ($env:LEDGER_ACL_ACTION -eq 'owner') {Write-Output $id.Value; exit 0}
+# Windows PowerShell 5.1 has the .NET Framework ACL API even without module autoload.
+$acl = [System.IO.Directory]::GetAccessControl($env:LEDGER_ACL_ROOT)
+if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $id.Value) {exit 21}
+if ($env:LEDGER_ACL_ACTION -eq 'owner') {[Console]::WriteLine($id.Value); exit 0}
 $rules = @($acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]))
-if (!$acl.AreAccessRulesProtected -or $rules.Count -ne 1) {exit 1}
+if (!$acl.AreAccessRulesProtected -or $rules.Count -ne 1) {exit 22}
 $r = $rules[0]
-if ($r.IdentityReference -ne $id -or $r.AccessControlType -ne 'Allow' -or
+if ($r.IdentityReference.Value -ne $id.Value -or $r.AccessControlType -ne 'Allow' -or
     [int]$r.InheritanceFlags -ne 3 -or [int]$r.PropagationFlags -ne 0 -or
-    $r.FileSystemRights -ne 'FullControl') {exit 1}
+    $r.FileSystemRights -ne 'FullControl') {exit 23}
+exit 0
 """
 
 
 def windows_acl(root: Path, *, apply: bool) -> bool:
     system = Path(os.environ["SystemRoot"]) / "System32"
     env = {"SystemRoot": str(system.parent), "LEDGER_ACL_ROOT": str(root.absolute())}
+    for key in ("USERPROFILE", "LOCALAPPDATA", "APPDATA", "TEMP", "TMP", "WINDIR", "ProgramFiles"):
+        if key in os.environ:
+            env[key] = os.environ[key]
     shell = system / "WindowsPowerShell" / "v1.0" / "powershell.exe"
 
     def invoke(args: list[str]) -> bytes:
@@ -75,8 +80,22 @@ def restrict_data_dir(data_dir: Path) -> None:
         try:
             if windows_acl(data_dir, apply=True):
                 return
+        except subprocess.CalledProcessError as exc:
+            if Path(exc.cmd[0]).name.lower() == "icacls.exe":
+                reason = "icacls could not apply the journal permissions"
+            else:
+                reason = {
+                    21: "the journal folder belongs to a different Windows account",
+                    22: "the journal folder has inherited or extra permission entries",
+                    23: "the journal permission entry does not give only the owner full control",
+                }.get(exc.returncode, "Windows PowerShell could not read the journal permissions")
+            raise PermissionError(
+                f"Cannot secure journal folder. {reason} ({exc.returncode})."
+            ) from None
+        except subprocess.TimeoutExpired:
+            raise PermissionError("Windows journal permission check timed out.") from None
         except (KeyError, UnicodeError, OSError, subprocess.SubprocessError):
-            pass
+            raise PermissionError("Could not run Windows journal permission tools.") from None
         raise PermissionError("Cannot verify a private journal ACL.")
     if data_dir.stat().st_uid != os.geteuid():
         raise PermissionError("Use a private journal directory owned by this account.")

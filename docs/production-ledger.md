@@ -66,3 +66,7 @@ No Critical finding was confirmed. Original High findings and control boundaries
 | 6 Linux verification, 2026-12-13 | done-tested | pnpm check passed with 67 web and 472 API tests, one Windows-only skip. Dedicated security suite passed 127 with the same skip. Five verifier tests passed, including complete report output under missing dependencies. Brand, OpenAPI, Ruff, Pyright, pnpm audit, pip-audit and Gitleaks passed. YAML and action pins checked by parsing. Temporary browser case passed. Full Playwright, new Docker image sizes and ZAP skipped with less than 1 GiB free. |
 
 The Lighthouse mobile median met the 90/90 gates at 90 performance and 100 accessibility. The 89 performance run flagged first and largest contentful paint, blocking time, main-thread work, forced reflow, unused CSS and JavaScript, and cache lifetimes. Review the hosted artifact for repeatability. The complete positive verify:local run requires a Windows machine with sufficient disk. No Google setup, publication, version change, merge or tag was performed.
+
+## Windows launch follow-up
+
+Partial. security/perms.py uses Windows PowerShell’s .NET ACL reader without module autoload and reports redacted failure details. test_worker_limits.py and test_health.py passed 14 cases on Linux with one native Windows skip. Awaiting Windows launch verification.
