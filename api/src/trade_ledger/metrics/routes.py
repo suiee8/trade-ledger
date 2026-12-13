@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import csv
-import io
 from datetime import date
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from trade_ledger.csvsafe import neutralize_cell, neutralize_csv
+from trade_ledger.csvsafe import safe_csv_rows
 from trade_ledger.metrics.data import Filters
 from trade_ledger.metrics.engine import AnalysisEngine, Params, encode_metrics
 from trade_ledger.metrics.segments import DIMENSIONS
@@ -178,33 +176,21 @@ def export_segments(
         tag=tag,
     )
     result = _engine(request).segments(filters, by, min_n)
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(
-        [
-            neutralize_cell("dimension"),
-            neutralize_cell("key"),
-            neutralize_cell("trades"),
-            neutralize_cell("win_rate"),
-            neutralize_cell("net_pnl"),
-            neutralize_cell("profit_factor"),
-            neutralize_cell("expectancy"),
-        ]
-    )
+    rows = [["dimension", "key", "trades", "win_rate", "net_pnl", "profit_factor", "expectancy"]]
     for item in result.get("slices", []):
-        writer.writerow(
+        rows.append(
             [
-                neutralize_cell(by),
-                neutralize_cell(str(item.get("value", ""))),
-                neutralize_cell(str(item.get("n", 0))),
-                neutralize_cell(str(item.get("win_rate", 0.0))),
-                neutralize_cell(str(item.get("net_pnl", 0.0))),
-                neutralize_cell(str(item.get("profit_factor", 0.0))),
-                neutralize_cell(str(item.get("expectancy", 0.0))),
+                by,
+                str(item.get("value", "")),
+                str(item.get("n", 0)),
+                str(item.get("win_rate", 0.0)),
+                str(item.get("net_pnl", 0.0)),
+                str(item.get("profit_factor", 0.0)),
+                str(item.get("expectancy", 0.0)),
             ]
         )
     return Response(
-        neutralize_csv(buffer.getvalue()),
+        safe_csv_rows(rows),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="segments-{by}.csv"'},
     )
