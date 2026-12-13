@@ -39,6 +39,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
+      workbox: { navigateFallbackDenylist: [/^\/(api|health|docs|redoc|openapi\.json)(?:\/|[?]|$)/] },
       includeAssets: ["favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png"],
       manifest: {
         name: "Trade Ledger",

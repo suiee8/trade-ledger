@@ -1,0 +1,41 @@
+name: trade-ledger-local
+x-local: &local
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777"]
+  pids_limit: 256
+
+services:
+  api:
+    <<: *local
+    build:
+      context: .
+      target: api
+    environment:
+      LEDGER_PERSIST_JOURNAL: "true"
+    volumes: ["local-journal:/data"]
+    networks: [private]
+  web:
+    <<: *local
+    build:
+      context: .
+      target: proxy
+    environment:
+      NO_PROXY: "api,localhost,127.0.0.1"
+      XDG_CONFIG_HOME: /tmp/config
+      XDG_DATA_HOME: /tmp/data
+    ports: ["127.0.0.1:5173:8080"]
+    volumes: ["./deploy/Caddyfile.local:/etc/caddy/Caddyfile:ro"]
+    networks: [private, edge]
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  private:
+    internal: true
+  edge: {}
+volumes:
+  local-journal:

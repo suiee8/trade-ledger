@@ -15,7 +15,11 @@ export class ApiError extends Error {
 }
 
 export function apiBase(): string {
-  return import.meta.env.VITE_API_URL ?? (globalThis.location?.protocol === "https:" ? globalThis.location.origin : "http://127.0.0.1:8000");
+  const location = globalThis.location;
+  // Local Compose serves the built app and API through the same loopback port.
+  const localDocker = import.meta.env.PROD && location?.port === "5173";
+  return import.meta.env.VITE_API_URL ??
+    (location?.protocol === "https:" || localDocker ? location.origin : "http://127.0.0.1:8000");
 }
 
 // Kept in the page's memory. A reload or another tab starts a different journal.

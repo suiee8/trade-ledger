@@ -27,6 +27,23 @@ Open <http://127.0.0.1:5173>. The launcher starts Vite on port 5173 and FastAPI 
 
 The default setup works without an `.env` file. Set LEDGER_DEV_API_PORT and LEDGER_DEV_WEB_PORT to override the launcher ports. See the [local configuration and troubleshooting guide](docs/user-guide.md#local-configuration) for settings and separate service commands.
 
+### Local Docker Desktop
+
+With Docker Desktop running Linux containers, Node.js 22+ and pnpm installed, run these from the repository root. Leave VITE_API_URL unset so the built app uses the local proxy.
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm -C web build
+docker compose -f compose.local.yaml up -d --build --wait
+docker compose -f compose.local.yaml ps
+```
+
+Open [Trade Ledger](http://127.0.0.1:5173/) and check [liveness](http://127.0.0.1:5173/health), [readiness](http://127.0.0.1:5173/health/ready) or the [API schema](http://127.0.0.1:5173/openapi.json). Stop any Vite server using port 5173 first. Coach opens from the app and streams progress from `/api/coach/stream`.
+
+This login-free configuration binds only to loopback. Keep it private. It saves the journal in a dedicated Docker volume across restarts. The API network is isolated, so external AI providers are unavailable. The local rules-based Coach works offline. The default `compose.yaml` is for the separate public deployment with Google sign-in.
+
+Use `docker compose -f compose.local.yaml logs --tail 100` for diagnostics and `docker compose -f compose.local.yaml down` to stop while keeping the volume.
+
 ## Privacy
 
 The browser sends imports to the local API, which stores the journal on your machine. The app has no telemetry. AI is optional. If you consent to using a cloud provider, the provider receives the selected result data. Aggregate-only sharing is the default, and provider keys are stored in the operating system's keychain. See the [privacy guide](docs/user-guide.md#privacy-choices) and [security notes](docs/security.md).
