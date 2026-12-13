@@ -130,8 +130,22 @@ test("with a mock model, the summary appears and the chat answers, cites trades,
   await expect(summary).toContainText("Every number matched a computed figure.");
   await expect(summary).toContainText("mock-coach");
 
-  await ask(page, "What is my biggest leak?");
-  await expect(drawer.getByRole("listitem").filter({ hasText: "What is my biggest leak?" })).toHaveAttribute("aria-busy", "true");
+  const question = "What is my biggest leak?";
+  const turn = drawer.getByRole("listitem").filter({ hasText: question });
+  // Hold the first request until the busy state is observable even on fast runners.
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/coach/ask", async (route) => {
+    await pending;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    await ask(page, question);
+    await expect(turn).toHaveAttribute("aria-busy", "true");
+  } finally {
+    release();
+  }
+  await expect(turn).toHaveAttribute("aria-busy", "false");
   const answers = drawer.getByRole("list", { name: "Questions and answers" });
   await expect(answers.getByText(/Revenge-style re-entries/).first()).toBeVisible();
   await expect(answers.getByText("Tool results used: 1")).toBeVisible();
