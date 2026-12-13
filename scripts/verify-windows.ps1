@@ -1,6 +1,6 @@
 param([switch]$SeparateAntivirus)
 $ErrorActionPreference = 'Stop'
-if ($env:OS -ne 'Windows_NT') { Write-Output 'SKIPPED Windows required'; exit 77 }
+if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { Write-Output 'SKIPPED Windows required'; exit 77 }
 if (!(Get-Command uv -ErrorAction SilentlyContinue)) { Write-Output 'SKIPPED install uv'; exit 77 }
 $failed = $false
 $skipped = $false

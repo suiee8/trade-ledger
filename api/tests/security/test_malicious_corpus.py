@@ -5,7 +5,6 @@ from __future__ import annotations
 import io
 import os
 import random
-import subprocess
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
@@ -168,26 +167,6 @@ def test_eicar_is_refused_when_a_scanner_is_present(tmp_path: Path) -> None:
     if not scanner:
         pytest.skip("EICAR needs ClamAV or Windows Defender.")
     data_dir = tmp_path / "data"
-    if os.name == "nt":
-        # Python's private temp folders carry explicit group entries. Give only
-        # this empty fixture the current user's ACL before the API verifies it.
-        data_dir.mkdir()
-        system = Path(os.environ["SystemRoot"]) / "System32"
-        user = subprocess.check_output([str(system / "whoami.exe")], text=True).strip()
-        subprocess.run(
-            [
-                str(system / "icacls.exe"),
-                str(data_dir),
-                "/inheritance:r",
-                "/grant:r",
-                f"{user}:(OI)(CI)F",
-                "/remove",
-                "*S-1-3-4",
-                "*S-1-5-18",
-                "*S-1-5-32-544",
-            ],
-            check=True,
-        )
     config = Settings.model_validate(
         {"data_dir": str(data_dir), "persist_journal": True, "scanner": scanner}
     )
@@ -237,7 +216,9 @@ def test_truncated_and_nested_inputs(client: TestClient) -> None:
 
 def test_original_discarded(tmp_path: Path) -> None:
     with TestClient(
-        create_app(Settings.model_validate({"data_dir": tmp_path, "persist_journal": True})),
+        create_app(
+            Settings.model_validate({"data_dir": tmp_path / "data", "persist_journal": True})
+        ),
         base_url="http://127.0.0.1",
     ) as session:
         result = _upload(session, "safe.csv", SAFE_CSV)
