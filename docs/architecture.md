@@ -42,21 +42,37 @@ flowchart LR
 
 ## Frontend shell
 
-The React shell owns navigation, filters, the Coach toggle, and the social footer. CSS handles the wordmark, liquid click effects, and social flips. A viewport-level portal renders the decorative cursor and Canvas trail above both the shell and the Coach drawer. The shader and charts stay separate from the shell animation code. See [ADR 0007](adr/0007-no-motion-library.md) and the [accessibility notes](accessibility.md).
+The React shell owns navigation, filters, the Coach toggle, and the social footer. CSS handles the wordmark, liquid click effects, and social flips. A viewport-level portal renders the decorative cursor and Canvas trail above both the shell and the Coach drawer. The shader and charts stay separate from the shell animation code. See the [accessibility notes](accessibility.md).
 
-## Architecture decision records
+## Design decisions
 
-- [0001 — Local-first storage](adr/0001-local-first-storage.md)
-- [0002 — Numbers come from code](adr/0002-numbers-come-from-code.md)
-- [0003 — Monorepo tooling](adr/0003-monorepo-tooling.md)
-- [0004 — Commit the synthetic 100k sample](adr/0004-commit-synthetic-100k-sample.md)
-- [0005 — ECharts for dashboard charts](adr/0005-echarts-for-dashboard-charts.md)
-- [0006 — TanStack Virtual without a table library](adr/0006-tanstack-virtual-without-table.md)
-- [0007 — No motion library](adr/0007-no-motion-library.md)
-- [0008 — CSS grid calendar and heatmap](adr/0008-css-grid-calendar-and-heatmap.md)
-- [0009 — Ollama as the only local option; no new paid providers](adr/0009-ollama-local-model-no-new-paid-providers.md)
-- [0010 — Provider keys in the OS keychain](adr/0010-provider-keys-in-the-os-keychain.md)
-- [0011 — Number checking for AI answers](adr/0011-number-checking-for-ai-answers.md)
-- [0012 — Control false discoveries in Coach findings](adr/0012-control-false-discoveries-in-coach-findings.md)
-- [0013 — PDF through the browser print dialog](adr/0013-pdf-through-the-browser-print-dialog.md)
-- [0014 — Import by content](adr/0014-import-by-content-not-by-broker.md)
+These decisions describe the current design. The original proposals and alternatives are preserved in Git through commit 31170f6.
+
+| Record | Decision and reason |
+| --- | --- |
+| 01 | Keep the journal local by default. DuckDB stores normalized records. Discard raw uploads after staging. Export a backup before changing machines. |
+| 02 | Compute results in application code. AI explanations are optional. |
+| 03 | Keep the web app and API together with pnpm and uv lockfiles so contract changes can be checked together. |
+| 04 | Keep the synthetic 100k trade fixture and manifest for repeatable benchmarks. |
+| 05 | Use ECharts for interactive dashboard charts. |
+| 06 | Virtualize trade rows with TanStack Virtual and plain columns to bound DOM size. |
+| 07 | Use browser animation APIs and honor reduced motion. |
+| 08 | Render the calendar and heatmap with CSS grids so individual cells remain accessible. |
+| 09 | The [provider catalog](../api/src/trade_ledger/llm/providers.py) lists supported services. Ollama remains planned. |
+| 10 | Keep provider credentials in the OS keychain or in memory for temporary sessions. Keep keys out of exports. |
+| 11 | Check AI figures against tool results from the same turn. |
+| 12 | Control false discoveries across Coach comparisons. See the statistical decision below. |
+| 13 | Use browser printing for PDF output to avoid a server-side rendering service. |
+| 14 | Detect trade formats by content and require preview and confirmation before committing records. |
+| 15 | Bind the first verified, allowed Google subject to one journal. No multi-user separation is provided. |
+| 16 | Parse uploads in a constrained worker and use the internal container network for deployment isolation. |
+| 17 | Version database changes and test replay and rollback before upgrades. |
+
+## Coach statistics
+
+Testing many slices of a small trading journal can surface chance differences as apparent strengths or leaks.
+
+The Coach requires minimum sample sizes for a slice and its comparison group, adjusts the Coach comparison family with Benjamini–Hochberg, and reserves high confidence for sufficiently large samples with an interval excluding zero and a small adjusted q-value. Low-confidence slices are not ranked as findings.
+
+- Findings are evidence triage, not proof of a durable trading edge.
+- “No finding cleared the filter” means no result met the configured evidence rules; it does not prove that no effect exists.

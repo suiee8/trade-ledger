@@ -69,7 +69,7 @@ For a containerized deployment, apply these controls in the hosting configuratio
 
 ## Production boundary
 
-Nothing is unbypassable. Session IDs, OIDC transaction state and the owner binding are assets alongside the journal. A stolen cookie can exercise owner privileges until invalidation. A compromised dependency or local account may read the data even when access checks pass. A scanner can miss new formats. Keep public access disabled pending the release gates in production-ledger.md. The first approved Google subject owns this installation.
+Nothing is unbypassable. Session IDs, OIDC transaction state and the owner binding are assets alongside the journal. A stolen cookie can exercise owner privileges until invalidation. A compromised dependency or local account may read the data even when access checks pass. A scanner can miss new formats. Keep public access disabled pending the release gates in release-checklist.md. The first approved Google subject owns this installation.
 
 ### Windows local mode
 The parser inherits only required pipes and a minimal environment. A Job Object limits committed memory and active processes and terminates members on last handle close. A Python audit hook denies socket calls. Native code can bypass that hook. Local OS-level outbound isolation requires administrator-managed policy. Use the internal Docker network for an independent boundary. The startup ACL check protects the dedicated root. Review legacy child ACLs, backups and administrator access separately.

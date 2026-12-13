@@ -22,4 +22,4 @@ Run `pnpm verify:local` from the repository root after bootstrap. It runs each c
 
 ## Scope of evidence
 
-Linux results are dated in [the ledger](production-ledger.md). Local mocked Windows calls cannot establish native enforcement. The Docker verifier uses a disposable login-free profile to inspect readiness, with no published ports. It does not verify public DNS, owner authentication or recovery. The hosted checks, native ACL and Job Object, current antivirus definitions, container runtime and ZAP require separate evidence. See [the release checklist](release-checklist.md) for the owner checks.
+Use the current clean commit’s verification report. Earlier run summaries remain in Git history. Local mocked Windows calls cannot establish native enforcement. The Docker verifier uses a disposable login-free profile to inspect readiness, with no published ports. It does not verify public DNS, owner authentication or recovery. The hosted checks, native ACL and Job Object, current antivirus definitions, container runtime and ZAP require separate evidence. See [the release checklist](release-checklist.md) for the owner checks.

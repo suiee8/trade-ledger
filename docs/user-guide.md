@@ -54,7 +54,7 @@ Missing prices, fees, stops, and P&L stay unavailable; the app never substitutes
 
 The Coach works with AI turned off. When using an AI provider, the current application offers optional cloud providers; each requires your own key and explicit consent. AI output is explanatory and does not change the underlying metrics.
 
-The optional cloud catalog includes Z.ai, Moonshot, and OpenRouter. **Settings → AI provider** lists the models available in the app. Ollama is a planned adapter and currently runs independently of Ledger. See the [model-runtime decision](adr/0009-ollama-local-model-no-new-paid-providers.md).
+The optional cloud catalog includes Z.ai, Moonshot, and OpenRouter. **Settings → AI provider** lists the models available in the app. Ollama is a planned adapter and currently runs independently of Ledger. See the [model-runtime decision](architecture.md#design-decisions).
 
 ## Privacy choices
 
