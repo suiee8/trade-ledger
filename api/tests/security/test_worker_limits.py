@@ -79,6 +79,12 @@ active = wintypes.BOOL()
 assert kernel.IsProcessInJob(wintypes.HANDLE(-1), None, ctypes.byref(active))
 assert active.value
 try:
+    bytearray(513 * 1024 * 1024)
+except MemoryError:
+    pass
+else:
+    raise AssertionError("Job memory limit did not apply")
+try:
     socket.socket()
 except PermissionError:
     pass

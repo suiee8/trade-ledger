@@ -45,6 +45,7 @@ jobs:
       - name: Install API dependencies
         run: uv sync --directory api --frozen
 
+      - run: node --test scripts/verification.test.mjs
       - name: Check brand naming
         run: node scripts/check-brand.mjs
 

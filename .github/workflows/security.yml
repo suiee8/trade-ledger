@@ -37,7 +37,9 @@ jobs:
       - name: pnpm audit (fails on high or critical)
         run: pnpm audit --audit-level high
       - name: pip-audit (fails on any known vulnerability)
-        run: uvx pip-audit --requirement <(uv export --directory api --frozen --no-hashes --no-emit-project)
+        run: |
+          uv export --directory api --frozen --no-hashes --no-emit-project > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit --requirement "$RUNNER_TEMP/requirements.txt"
         shell: bash
       # Failures need a recorded exception in docs/security.md before they may be ignored.
 

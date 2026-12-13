@@ -6,6 +6,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "verify:local": "node scripts/verify-local.mjs",
+    "release": "node scripts/release-gate.mjs",
     "api:generate": "node web/scripts/api-contract.mjs",
     "api:contract": "node web/scripts/api-contract.mjs --check",
     "coverage:web": "pnpm -C web exec vitest run --coverage",
