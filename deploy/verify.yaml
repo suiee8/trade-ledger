@@ -6,3 +6,11 @@ services:
       LEDGER_CORS_ORIGINS: "https://localhost:8443"
   proxy:
     ports: !reset []
+    # Java clients can omit SNI for the single-label localhost host.
+    # Select the disposable certificate for those handshakes too.
+    command:
+      - sh
+      - -ec
+      - |
+        sed '1a\    default_sni localhost' /etc/caddy/Caddyfile > /tmp/verify.Caddyfile
+        exec caddy run --config /tmp/verify.Caddyfile --adapter caddyfile
