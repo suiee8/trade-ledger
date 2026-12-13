@@ -9,13 +9,22 @@ from trade_ledger.main import create_app
 from trade_ledger.settings import Settings
 
 
-def _defaults() -> Settings:
-    # model_validate applies field defaults without reading .env or LEDGER_* variables.
-    return Settings.model_validate({})
+def test_factory_import_has_no_journal_side_effects(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import subprocess
+    import sys
+
+    directory = tmp_path / "default-journal"
+    monkeypatch.setenv("TRADE_LEDGER_DATA_DIR", str(directory))
+    subprocess.run(  # noqa: S603 - fixed import, no shell
+        [sys.executable, "-c", "from trade_ledger.main import create_app"], check=True
+    )
+    assert not directory.exists()
 
 
-def test_health() -> None:
-    client = TestClient(create_app(_defaults()), base_url="http://127.0.0.1")
+def test_health(tmp_path: Path) -> None:
+    client = TestClient(create_app(Settings(data_dir=tmp_path)), base_url="http://127.0.0.1")
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
@@ -58,8 +67,8 @@ def test_ready_reports_down_and_database_locked_message(tmp_path: Path) -> None:
     assert response.json()["checks"]["database_message"] == "database_locked"
 
 
-def test_root_names_phase() -> None:
-    client = TestClient(create_app(_defaults()), base_url="http://127.0.0.1")
+def test_root_names_phase(tmp_path: Path) -> None:
+    client = TestClient(create_app(Settings(data_dir=tmp_path)), base_url="http://127.0.0.1")
     body = client.get("/").json()
     assert body["service"] == "trade-ledger"
     assert body["phase"] == "1"
@@ -69,13 +78,13 @@ def test_default_bind_is_loopback(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("LEDGER_HOST", raising=False)
     monkeypatch.delenv("LEDGER_PORT", raising=False)
     monkeypatch.delenv("LEDGER_CORS_ORIGINS", raising=False)
-    settings = _defaults()
+    settings = Settings()
     assert settings.host == "127.0.0.1"
     assert settings.port == 8000
 
 
-def test_cors_allows_only_configured_origins() -> None:
-    client = TestClient(create_app(_defaults()), base_url="http://127.0.0.1")
+def test_cors_allows_only_configured_origins(tmp_path: Path) -> None:
+    client = TestClient(create_app(Settings(data_dir=tmp_path)), base_url="http://127.0.0.1")
     blocked = client.get("/health", headers={"Origin": "http://evil.example"})
     assert "access-control-allow-origin" not in {key.lower() for key in blocked.headers}
     allowed = client.get("/health", headers={"Origin": "http://127.0.0.1:5173"})

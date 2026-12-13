@@ -232,4 +232,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
-app = create_app()
+def __getattr__(name: str) -> FastAPI:
+    # Uvicorn imports main:app. Importing the factory for tests must not also
+    # acquire the default journal lock or change its Windows ACL.
+    if name != "app":
+        raise AttributeError(name)
+    instance = create_app()
+    globals()["app"] = instance
+    return instance
