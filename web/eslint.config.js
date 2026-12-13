@@ -31,4 +31,21 @@ export default tseslint.config(
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
     },
   },
+  // Hooks v7 adds compiler diagnostics. Track existing findings as warnings
+  // during migration, keeping the recommended errors for all other files.
+  {
+    files: [
+      "src/components/FilterSheet.tsx",
+      "src/components/TradeDrawer.tsx",
+      "src/lib/coach.ts",
+      "src/lib/useCountUp.ts",
+      "src/screens/Settings.tsx",
+      "src/shader/SapphireAurora.tsx",
+    ],
+    rules: { "react-hooks/set-state-in-effect": "warn" },
+  },
+  {
+    files: ["src/components/charts/BrushScatter.tsx", "src/lib/useChart.ts", "src/screens/Import.tsx"],
+    rules: { "react-hooks/refs": "warn" },
+  },
 );
