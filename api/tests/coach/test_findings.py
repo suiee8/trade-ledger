@@ -5,8 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
+from trade_ledger.coach import effects
 from trade_ledger.coach.fmt import figure
 from trade_ledger.coach.models import CoachReport, Figure, Unit
 from trade_ledger.coach.service import CoachService
@@ -213,3 +215,11 @@ def test_the_bootstrap_is_reproducible(planted: Dataset) -> None:
     second = again.top_leaks[0].interval_currency
     assert first is not None and second is not None
     assert first.low.value == second.low.value and first.high.value == second.high.value
+
+
+def test_mean_bootstrap_preserves_draws_across_batches(monkeypatch: pytest.MonkeyPatch) -> None:
+    values = np.array([-8.0, -2.0, 1.0, 3.0, 12.0])
+    draws = np.random.default_rng(42).integers(0, values.size, size=(17, values.size))
+    expected = np.percentile(values[draws].mean(axis=1), [2.5, 97.5])
+    monkeypatch.setattr(effects, "ELEMENT_BUDGET", 3 * values.size)
+    assert effects.mean_bootstrap(values, 17, 42) == tuple(expected)

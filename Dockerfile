@@ -14,6 +14,8 @@ RUN --mount=type=secret,id=ca_bundle \
     && find .venv -type d -name __pycache__ -prune -exec rm -rf {} + \
     && chmod -R a+rX /app/.venv
 FROM base AS api
+# Bound nested compute pools for concurrent analytics and Coach requests.
+ENV OPENBLAS_NUM_THREADS=1 POLARS_MAX_THREADS=4
 COPY --from=builder /app/.venv /app/.venv
 RUN python -c "import ctypes; ctypes.CDLL('libseccomp.so.2')" \
     && install -d -m 0700 -o 10001 -g 10001 /data

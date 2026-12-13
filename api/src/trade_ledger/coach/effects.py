@@ -141,6 +141,12 @@ def mean_bootstrap(values: Array, resamples: int, seed: int) -> tuple[float, flo
     if values.size < 2:
         return None
     rng = np.random.default_rng(seed)
-    means = values[rng.integers(0, values.size, size=(resamples, values.size))].mean(axis=1)
+    # Bound both the index array and the sampled values without changing the RNG stream.
+    chunk = max(1, ELEMENT_BUDGET // values.size)
+    means = np.empty(resamples, dtype=np.float64)
+    for start in range(0, resamples, chunk):
+        batch = means[start : start + chunk]
+        indices = rng.integers(0, values.size, size=(batch.size, values.size))
+        batch[:] = values[indices].mean(axis=1)
     low, high = np.percentile(means, [2.5, 97.5])
     return float(low), float(high)

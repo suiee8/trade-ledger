@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 import os
 import random
-import shutil
+import subprocess
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
@@ -17,6 +17,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from trade_ledger.main import create_app
+from trade_ledger.security.scanner import detect_scanner
 from trade_ledger.settings import Settings
 
 from .live_api import live_api
@@ -162,19 +163,33 @@ def test_json_with_prototype_keys_is_inert(client: TestClient) -> None:
     assert client.get("/health").status_code == 200
 
 
-@pytest.mark.skipif(
-    not os.getenv("LEDGER_VERIFY_AV")
-    and shutil.which("clamdscan") is None
-    and shutil.which("clamscan") is None,
-    reason="EICAR needs an installed scanner (ClamAV).",
-)
 def test_eicar_is_refused_when_a_scanner_is_present(tmp_path: Path) -> None:
+    scanner = os.getenv("LEDGER_VERIFY_AV") or detect_scanner()
+    if not scanner:
+        pytest.skip("EICAR needs ClamAV or Windows Defender.")
+    data_dir = tmp_path / "data"
+    if os.name == "nt":
+        # Python's private temp folders carry explicit group entries. Give only
+        # this empty fixture the current user's ACL before the API verifies it.
+        data_dir.mkdir()
+        system = Path(os.environ["SystemRoot"]) / "System32"
+        user = subprocess.check_output([str(system / "whoami.exe")], text=True).strip()
+        subprocess.run(
+            [
+                str(system / "icacls.exe"),
+                str(data_dir),
+                "/inheritance:r",
+                "/grant:r",
+                f"{user}:(OI)(CI)F",
+                "/remove",
+                "*S-1-3-4",
+                "*S-1-5-18",
+                "*S-1-5-32-544",
+            ],
+            check=True,
+        )
     config = Settings.model_validate(
-        {
-            "data_dir": str(tmp_path / "data"),
-            "persist_journal": True,
-            "scanner": os.getenv("LEDGER_VERIFY_AV", "clamd"),
-        }
+        {"data_dir": str(data_dir), "persist_journal": True, "scanner": scanner}
     )
     eicar = rb"X5O!P%@AP[4\PZX54(P^)7CC)7}$" + b"EICAR-STANDARD-" + b"ANTIVIRUS-TEST-FILE!$H+H*"
     with live_api(config) as scanning:
