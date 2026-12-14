@@ -46,6 +46,9 @@ export default function GlyphFieldBackground() {
     let last = 0, lastInput = 0;
     let pointer: { x: number; y: number } | undefined;
     let glow: typeof pointer;
+    let touching = false;
+    let scrollTop = window.scrollY;
+    const fadeDuration = 580;
 
     function composite() {
       ctx!.globalCompositeOperation = "copy";
@@ -82,8 +85,9 @@ export default function GlyphFieldBackground() {
     function tick(now: number) {
       frame = 0;
       if (paused() || !pointer || !atlas || !width || !height) return;
+      if (phone.matches && now - lastInput >= fadeDuration) return leave();
       const dt = last ? now - last : 16.67;
-      if (last && !reduced.matches && stage < 3) {
+      if (!phone.matches && last && !reduced.matches && stage < 3) {
         sampleStart ||= now;
         samples++;
         if (dt > 20) slow++;
@@ -97,11 +101,11 @@ export default function GlyphFieldBackground() {
       }
       last = now;
       glow ??= { ...pointer };
-      const alpha = reduced.matches ? 1 : easing(dt);
+      const alpha = reduced.matches ? 1 : easing(phone.matches ? dt * 2 : dt);
       glow.x += (pointer.x - glow.x) * alpha;
       glow.y += (pointer.y - glow.y) * alpha;
       paintHover(now, glow);
-      if (!reduced.matches && (now - lastInput < 120 || Math.hypot(pointer.x - glow.x, pointer.y - glow.y) > 0.1)) {
+      if (phone.matches || (!reduced.matches && (now - lastInput < 120 || Math.hypot(pointer.x - glow.x, pointer.y - glow.y) > 0.1))) {
         schedule();
       } else {
         sampleStart = samples = slow = last = 0;
@@ -114,7 +118,8 @@ export default function GlyphFieldBackground() {
       paintGlyphs(ctx!, atlas!, width, height, ambientTime, {
         x: center.x - left,
         y: center.y - top,
-        radius: CONFIG.radius * (stage >= 2 ? 0.75 : 1),
+        radius: phone.matches ? 112 : CONFIG.radius * (stage >= 2 ? 0.75 : 1),
+        strength: phone.matches ? Math.min(1, Math.max(0, (fadeDuration - now + lastInput) / 440)) : 1,
         time: reduced.matches ? 0 : now * 0.001 * CONFIG.speed,
       }, undefined, undefined, glyphs().length);
     }
@@ -125,10 +130,39 @@ export default function GlyphFieldBackground() {
 
     function leave() {
       pointer = glow = undefined;
+      canvas!.classList.remove("touch-glow");
       sampleStart = samples = slow = last = 0;
       cancelAnimationFrame(frame);
       frame = 0;
       if (!paused() && atlas && width && height) composite();
+    }
+
+    // Passive touch events keep arriving after native scrolling cancels pointer events.
+    function followTouch(event: TouchEvent) {
+      if (!phone.matches || reduced.matches || paused()) return;
+      touching = event.touches.length === 1;
+      if (!touching) return;
+      const finger = event.touches[0];
+      pointer = { x: finger.clientX, y: finger.clientY };
+      scrollTop = window.scrollY;
+      lastInput = performance.now();
+      canvas!.classList.add("touch-glow");
+      schedule();
+    }
+
+    function endTouch() {
+      touching = false;
+    }
+
+    function scroll() {
+      queueMeasure();
+      const delta = window.scrollY - scrollTop;
+      scrollTop = window.scrollY;
+      // Carry the last touch along with the page during momentum scrolling.
+      if (!delta || touching || !phone.matches || reduced.matches || !pointer || paused()) return;
+      pointer.y = Math.max(top, Math.min(top + height, pointer.y - delta * 0.35));
+      lastInput = performance.now();
+      schedule();
     }
 
     function move(event: PointerEvent) {
@@ -227,9 +261,14 @@ export default function GlyphFieldBackground() {
     });
     region.addEventListener("pointermove", move, { passive: true, signal });
     region.addEventListener("pointerdown", move, { passive: true, signal });
-    region.addEventListener("pointerleave", leave, { signal });
-    region.addEventListener("pointercancel", leave, { signal });
-    window.addEventListener("scroll", queueMeasure, { passive: true, capture: true, signal });
+    const leaveDesktop = () => { if (!phone.matches) leave(); };
+    region.addEventListener("pointerleave", leaveDesktop, { signal });
+    region.addEventListener("pointercancel", leaveDesktop, { signal });
+    region.addEventListener("touchstart", followTouch, { passive: true, signal });
+    region.addEventListener("touchmove", followTouch, { passive: true, signal });
+    region.addEventListener("touchend", endTouch, { passive: true, signal });
+    region.addEventListener("touchcancel", endTouch, { passive: true, signal });
+    window.addEventListener("scroll", scroll, { passive: true, capture: true, signal });
     window.addEventListener("resize", queueMeasure, { passive: true, signal });
     window.addEventListener("focus", sync, { signal });
     window.addEventListener("blur", sync, { signal });

@@ -1058,6 +1058,7 @@ body > .agent-panel {
   }
 }
 @media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
+  .main .wave-grid-layer canvas.touch-glow,
   .main .wave-grid-layer canvas.intro-sweep {
     opacity: .96;
   }

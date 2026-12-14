@@ -79,7 +79,7 @@ export function trailLevel(x: number, y: number, width: number, height: number, 
   return Math.round((LEVELS - 1) * Math.exp(-((distance / spread) ** 2)));
 }
 
-type Hover = { x: number; y: number; radius: number; time: number };
+type Hover = { x: number; y: number; radius: number; strength: number; time: number };
 
 export function paintGlyphs(
   ctx: CanvasRenderingContext2D,
@@ -126,7 +126,7 @@ export function paintGlyphs(
       const dx = x - hover.x;
       const dy = y - hover.y;
       const distanceSquared = dx * dx + dy * dy;
-      const k = influence(distanceSquared, hover.radius);
+      const k = influence(distanceSquared, hover.radius) * hover.strength;
       if (k < 0.01) continue;
       const push = CONFIG.push * k / (Math.sqrt(distanceSquared) || 1);
       ctx.clearRect(x - SIZE / 2, y - SIZE / 2, SIZE, SIZE);
