@@ -112,3 +112,10 @@ a.btn {
     padding: 16px;
   }
 }
+.coach-review p {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.dashboard .kpi {
+  min-width: 0;
+}

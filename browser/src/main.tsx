@@ -1,3 +1,4 @@
+import { review } from "./coach.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { group, summary, type Trade } from "./analysis.ts";
@@ -43,7 +44,7 @@ function Chart({ values }: { values: number[] }) {
   return (
     <svg
       role="img"
-      aria-label="Cumulative net profit and loss by closing time"
+      aria-label="Cumulative profit and loss by closing time"
       viewBox="0 0 900 200"
       preserveAspectRatio="none"
     >
@@ -68,6 +69,100 @@ function Chart({ values }: { values: number[] }) {
     </svg>
   );
 }
+function Coach({ trades, currency }: { trades: Trade[]; currency: string }) {
+  const r = useMemo(() => review(trades), [trades]);
+  const [focus, setFocus] = useState("Performance");
+  const money = (n: number | null) =>
+    n === null ? "—" : fmt(n) + " " + currency;
+  const best = r.comparisons[0],
+    low = r.comparisons.at(-1);
+  return (
+    <section className="glass panel coach-review">
+      <h2 className="panel-title">Review your results</h2>
+      <p className="muted">
+        Local analysis of {trades.length} selected trades.{" "}
+        {trades.length < 20
+          ? "Small sample. Treat these results as preliminary."
+          : "Historical results cannot predict future returns."}
+      </p>
+      <div className="row-actions">
+        {["Performance", "Risk", "Patterns"].map((label) => (
+          <button
+            key={label}
+            className={focus === label ? "btn btn-primary" : "btn"}
+            aria-pressed={focus === label}
+            onClick={() => setFocus(label)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div aria-live="polite">
+        {focus === "Performance" ? (
+          <>
+            <p>
+              Average per trade <strong>{money(r.average)}</strong>. Average win{" "}
+              {money(r.averageWin)}. Average loss size {money(r.averageLoss)}.
+            </p>
+            <p>
+              {r.averageLoss === null
+                ? "No losses recorded. Check that the export includes losing trades before assessing risk."
+                : r.averageWin === null
+                  ? "No wins recorded. Review the entry criteria and planned exits for these trades."
+                  : r.averageLoss > r.averageWin
+                    ? "The average loss exceeds the average win. Compare your actual exits against your planned stops."
+                    : "Compare your largest losses with a typical win in the Risk review."}
+            </p>
+          </>
+        ) : focus === "Risk" ? (
+          <>
+            <p>
+              {r.worst ? (
+                <>
+                  Largest loss <strong>{money(r.worst.pnl)}</strong> on{" "}
+                  {r.worst.symbol}, {r.worst.date.slice(0, 10)} UTC. Longest
+                  losing streak {r.longest}. Check the position size and exit
+                  against your original risk limit.
+                </>
+              ) : (
+                "No losing trades in this selection. A loss limit still matters."
+              )}
+            </p>
+            {trades[0]?.fills && (
+              <p>
+                {r.liquidations} liquidation fills across {r.affected} closed
+                positions.{" "}
+                {r.affected > 0 &&
+                  "Review margin and leverage on those positions before comparing strategies."}
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <p>
+              Comparing average results by {r.by} with at least five trades per
+              group.
+            </p>
+            {best && low && best.average > low.average ? (
+              <p>
+                {best.name} averaged {money(best.average)} over {best.count}{" "}
+                trades. {low.name} averaged {money(low.average)} over{" "}
+                {low.count}. Compare the trade sizes and market conditions
+                before attributing the gap to strategy.
+              </p>
+            ) : (
+              <p>
+                No clear comparison yet. Include more trades across different
+                markets or add setup labels.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function Report({ rows, tab }: { rows: Trade[]; tab: string }) {
   const [symbol, setSymbol] = useState(""),
     [page, setPage] = useState(0);
@@ -95,13 +190,21 @@ function Report({ rows, tab }: { rows: Trade[]; tab: string }) {
   );
   const sides = useMemo(() => group(trades, "side"), [trades]);
   const currency = rows[0].currency;
+  const estimate = !!rows[0].fills;
+  const labelPnl = estimate ? "Est. gross P&L" : "Net P&L";
   function download() {
     const blob = new Blob(
       [
         JSON.stringify(
           {
             currency,
-            net: m.total,
+            ...(estimate
+              ? {
+                  estimatedGross: m.total,
+                  assumptions:
+                    "Linear unit contracts, one net position per market starting flat, before fees and funding",
+                }
+              : { net: m.total }),
             drawdown: m.dd,
             count: m.count,
             wins: m.wins,
@@ -170,15 +273,31 @@ function Report({ rows, tab }: { rows: Trade[]; tab: string }) {
             </select>
           </div>
           <p>
-            Original net {fmt(summary(selected).total)} {currency} · Difference{" "}
-            {fmt(m.total - summary(selected).total)} {currency}. Filters leave
-            your imported trades unchanged.
+            Original {labelPnl} {fmt(summary(selected).total)} {currency} ·
+            Difference {fmt(m.total - summary(selected).total)} {currency}.
+            Filters leave your imported trades unchanged.
+          </p>
+        </section>
+      )}
+      {estimate && (
+        <section className="glass panel" role="note">
+          <strong>
+            Estimated gross P&L ·{" "}
+            {trades.reduce((n, t) => n + (t.fills ?? 0), 0)} fills ·{" "}
+            {trades.reduce((n, t) => n + (t.liquidations ?? 0), 0)} liquidation
+            fills
+          </strong>
+          <p>
+            Each trade runs from flat to flat. Assumes one account starting
+            flat, one net position per market, linear contracts with multiplier
+            1 and a shared quote currency. Fees and funding are excluded. Use
+            closed trades with net P&L for exact results.
           </p>
         </section>
       )}
       <div className="kpi-strip">
         {[
-          ["Net P&L · " + currency, fmt(m.total)],
+          [labelPnl + " · " + currency, fmt(m.total)],
           ["Closed trades", m.count],
           ["Win rate", pct(m.wins, m.count)],
           ["Max drawdown", fmt(m.dd)],
@@ -201,8 +320,8 @@ function Report({ rows, tab }: { rows: Trade[]; tab: string }) {
                     "Close · UTC",
                     "Market",
                     "Direction",
-                    "Setup",
-                    "Net P&L",
+                    estimate ? "Exit details" : "Setup",
+                    labelPnl,
                   ].map((v) => (
                     <th key={v}>{v}</th>
                   ))}
@@ -214,7 +333,14 @@ function Report({ rows, tab }: { rows: Trade[]; tab: string }) {
                     <td>{t.date.slice(0, 16).replace("T", " ")}</td>
                     <td>{t.symbol}</td>
                     <td>{t.side}</td>
-                    <td>{t.setup}</td>
+                    <td>
+                      {estimate
+                        ? t.fills +
+                          " fills · " +
+                          t.liquidations +
+                          " liquidation fills"
+                        : t.setup}
+                    </td>
                     <td className={tone(t.pnl)}>{fmt(t.pnl)}</td>
                   </tr>
                 ))}
@@ -240,31 +366,7 @@ function Report({ rows, tab }: { rows: Trade[]; tab: string }) {
           </div>
         </section>
       ) : tab === "Coach" ? (
-        <section className="glass panel">
-          <small>Local review · No external AI</small>
-          <h2 className="panel-title">Review your results</h2>
-          <p>
-            Your average result was {fmt(m.total / m.count)} {currency} per
-            trade. Winning trades earned {fmt(m.profit)} in total and losing
-            trades cost {fmt(m.loss)}.
-          </p>
-          {groups.length > 1 ? (
-            <p>
-              Compare your highest and lowest net setups. {groups[0].name}{" "}
-              returned {fmt(groups[0].total)} across {groups[0].count} trades.{" "}
-              {groups.at(-1)!.name} returned {fmt(groups.at(-1)!.total)} across{" "}
-              {groups.at(-1)!.count}. Try excluding either in Simulator to
-              measure its effect on drawdown.
-            </p>
-          ) : (
-            <p>Add a setup column to compare strategies across trades.</p>
-          )}
-          <p>
-            Review your largest loss (
-            {fmt(trades.reduce((v, t) => Math.min(v, t.pnl), 0))} {currency})
-            against your risk plan. Past outcomes do not predict future results.
-          </p>
-        </section>
+        <Coach trades={trades} currency={currency} />
       ) : (
         <>
           {tab !== "Behavior" && (
@@ -285,7 +387,9 @@ function Report({ rows, tab }: { rows: Trade[]; tab: string }) {
                 ["Plan followed", groups],
                 ["Direction", sides],
               ] as const)
-            : ([["Setup", groups]] as const)
+            : ([
+                [estimate ? "Direction" : "Setup", estimate ? sides : groups],
+              ] as const)
           ).map(([label, list]) => (
             <section className="glass panel" key={label}>
               <h2 className="panel-title">{label}</h2>
@@ -296,7 +400,7 @@ function Report({ rows, tab }: { rows: Trade[]; tab: string }) {
                       <th>{label}</th>
                       <th>Trades</th>
                       <th>Win rate</th>
-                      <th>Net P&L</th>
+                      <th>{labelPnl}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -405,6 +509,7 @@ function App() {
         job.current = null;
         setBusy(false);
         setError(message);
+        window.scrollTo(0, 0);
       }
     }
     try {
@@ -468,7 +573,6 @@ function App() {
       filters={null}
       status={
         <div className="row-actions">
-          <small className="health-badge">Tab only</small>
           {auth.enabled &&
             (auth.signed ? (
               <button
@@ -513,6 +617,17 @@ function App() {
         <p role="alert">
           {error || "Google sign-in did not finish. Please try again."}{" "}
           {data && error && "Your current report is unchanged."}
+          {error && (
+            <>
+              {" "}
+              <a href="/template.csv" download>
+                Download template
+              </a>{" "}
+              <button className="btn" onClick={() => input.current?.click()}>
+                Try another file
+              </button>
+            </>
+          )}
         </p>
       )}
       {data && (
@@ -656,8 +771,14 @@ function App() {
               successful import replaces the previous batch.
             </p>
             <p>
-              Include symbol, ISO exit date and net P&L. USD is assumed when
-              currency is missing. Use the template for simple stock trades.{" "}
+              For confirmed perpetual futures fills, select the complete history
+              for one account, including opening and closing fills. The app
+              estimates gross results from price and quantity.
+            </p>
+            <p>
+              For closed trades, include symbol, ISO exit date and net P&L. USD
+              is assumed when currency is missing. Use the template for simple
+              stock trades.{" "}
               <a href="/template.csv" download>
                 Download template
               </a>
