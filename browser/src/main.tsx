@@ -1,3 +1,4 @@
+import { CoachPanel } from "./CoachPanel";
 import { review } from "./coach.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -163,7 +164,17 @@ function Coach({ trades, currency }: { trades: Trade[]; currency: string }) {
   );
 }
 
-function Report({ rows, tab }: { rows: Trade[]; tab: string }) {
+function Report({
+  rows,
+  tab,
+  coach,
+  close,
+}: {
+  rows: Trade[];
+  tab: string;
+  coach: boolean;
+  close: () => void;
+}) {
   const [symbol, setSymbol] = useState(""),
     [page, setPage] = useState(0);
   const [exclude, setExclude] = useState(""),
@@ -225,6 +236,23 @@ function Report({ rows, tab }: { rows: Trade[]; tab: string }) {
   }
   return (
     <>
+      {coach && (
+        <CoachPanel
+          key={JSON.stringify([symbol, simulated, exclude, side])}
+          rows={trades}
+          scope={
+            (symbol || "All markets") +
+            (simulated
+              ? " · Simulator " +
+                (side || "both sides") +
+                (exclude ? " excluding " + exclude : "")
+              : "")
+          }
+          close={close}
+        >
+          <Coach trades={trades} currency={currency} />
+        </CoachPanel>
+      )}
       <div className="row">
         <h1 className="screen-title">{tab}</h1>
         <div className="row-actions">
@@ -365,8 +393,6 @@ function Report({ rows, tab }: { rows: Trade[]; tab: string }) {
             </button>
           </div>
         </section>
-      ) : tab === "Coach" ? (
-        <Coach trades={trades} currency={currency} />
       ) : (
         <>
           {tab !== "Behavior" && (
@@ -552,8 +578,9 @@ function App() {
       {busy ? "Analyzing…" : data ? "Replace trades" : "Import trades"}
     </button>
   );
-  const report =
-    coach || ["analytics", "behavior", "simulator", "trades"].includes(route);
+  const report = ["analytics", "behavior", "simulator", "trades"].includes(
+    route,
+  );
   const sampleButton = (
     <button className="btn" disabled={busy} onClick={() => load([], true)}>
       Explore 1,000 sample trades
@@ -565,7 +592,7 @@ function App() {
       onNavigate={navigate}
       busy={busy}
       coachOpen={coach}
-      showCoach={!!data}
+      showCoach={true}
       onToggleCoach={() => {
         setCoach(!coach);
         window.scrollTo(0, 0);
@@ -644,12 +671,26 @@ function App() {
           </div>
         </div>
       )}
+      {coach && (!data || !report) && (
+        <CoachPanel
+          key={data?.id ?? 0}
+          rows={data?.rows ?? []}
+          scope="All markets"
+          close={() => setCoach(false)}
+        >
+          {data && (
+            <Coach trades={data.rows} currency={data.rows[0].currency} />
+          )}
+        </CoachPanel>
+      )}
       {data && report ? (
         <div className="dashboard">
           <Report
             key={data.id}
             rows={data.rows}
-            tab={coach ? "Coach" : ROUTE_LABELS[route]}
+            tab={ROUTE_LABELS[route]}
+            coach={coach}
+            close={() => setCoach(false)}
           />
         </div>
       ) : route === "dashboard" ? (

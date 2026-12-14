@@ -13,3 +13,9 @@ For an end-to-end check start the production preview on port 4179. From the web 
 Use one complete, non-overlapping history for a single account with columns `id,created_at,side,instrument_type,underlying,price,qty,trade_type,status`. Use ISO timestamps with time zones, positive quantities and prices, buy/sell sides, perpetual_future instruments, trade/liquidation types and confirmed status. Select split files together. Do not mix execution files and closed trades.
 
 The importer orders fills by time, nets quantities by underlying and counts a position from flat to flat. It assumes a flat start, no hedging, a common quote currency and linear contracts with unit multipliers. Gross estimates exclude fees and funding. For other terms or incomplete histories, export closed positions with net P&L. Coach uses the current market selection, counts liquidation executions separately from affected positions and compares groups with at least five observations each.
+
+## Browser Coach
+
+Open Coach to analyze the selected market and any active simulator exclusions. Report runs in a cancellable local worker. It compares setup, market, side, recorded plan adherence, closing hour (UTC), high activity days and trades following a loss. Each side needs 30 observations. The largest 100 eligible groups enter two-sided Welch comparisons with Benjamini–Hochberg adjustment. Up to six results with q below 0.05 get 1,000 seeded bootstrap resamples. Intervals assume independent trades and overlapping groups can describe the same effect. Descriptive Patterns comparisons have a lower threshold and are exploratory.
+
+Ask the Coach routes supported questions to local calculations, including replay without longs or shorts. It does not call the Python API or an external language model. Changing the selection resets the conversation. Download review saves a plain-text summary.
