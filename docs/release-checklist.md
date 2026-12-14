@@ -4,7 +4,7 @@ Keep the site private until the checks below pass. Use disposable journals with 
 
 ## Windows close-out in order
 
-Trade Ledger supports **one owner**. Public source code, an internet-facing owner login and a service shared by several people are different decisions. Do not invite unrelated users into the same journal. Give testers separate local installations with synthetic data. A shared hosted product requires tenant isolation and separate authentication, storage, authorization, backup and deletion tests.
+This checklist covers **one owner**. The optional [multi-user Google configuration](google-signin-setup.md) requires additional release testing. Public source code, an internet-facing owner login and a service shared by several people are different decisions. Do not invite unrelated users into the same journal. Give testers separate local installations with synthetic data. A shared hosted product requires tenant isolation and separate authentication, storage, authorization, backup and deletion tests.
 
 ### 1. Prepare a clean workspace
 

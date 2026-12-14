@@ -23,7 +23,7 @@ ORIGIN = "https://ledger.example"
 KEY = RSAKey.generate_key(2048, parameters={"kid": "sample"})
 
 
-def hosted(tmp_path: Path, rate: int = 100) -> Any:
+def hosted(tmp_path: Path, rate: int = 100, *, multi: bool = False) -> Any:
     app = create_app(
         Settings.model_validate(
             dict(
@@ -35,7 +35,9 @@ def hosted(tmp_path: Path, rate: int = 100) -> Any:
                 google_client_secret="mock",
                 session_secret="a" * 32,
                 google_redirect_uri=ORIGIN + "/api/auth/callback",
-                auth_allowed_emails="owner@example.com",
+                auth_allowed_emails="" if multi else "owner@example.com",
+                multi_user=multi,
+                persist_journal=True,
                 requests_per_minute=rate,
             )
         )
@@ -135,3 +137,26 @@ def test_limits(tmp_path: Path) -> None:
     assert not sessions.validate(idle)
     clock[0] = 28800
     assert not sessions.validate(token)
+
+
+def test_private_google_journals(tmp_path: Path) -> None:
+    with hosted(tmp_path, multi=True) as client:
+        assert attempt(client, "email_verified").headers["location"] == "/?signin=denied"
+        assert attempt(client, "email").headers["location"] == "/"
+        assert client.get("/api/trades").status_code == 200
+        first = client.app.state.sessions.account(client.cookies[SESSION_COOKIE])
+        saved = client.post(
+            "/api/views",
+            headers={"Origin": ORIGIN, "X-Ledger-Client": "web"},
+            json={"name": "Private", "config": {"sort": "net_pnl_base", "dir": "asc"}},
+        )
+        assert saved.status_code == 201
+        assert attempt(client, "sub").headers["location"] == "/"
+        views = client.get("/api/views", headers={"X-Ledger-Workspace": first})
+        assert views.status_code == 200
+        assert "Private" not in [view["name"] for view in views.json()]
+        assert not (tmp_path / "owner.sub").exists()
+    with hosted(tmp_path, multi=True) as client:
+        assert attempt(client, "ok").headers["location"] == "/"
+        assert client.app.state.sessions.account(client.cookies[SESSION_COOKIE]) == first
+        assert "Private" in [view["name"] for view in client.get("/api/views").json()]

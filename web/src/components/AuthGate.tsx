@@ -27,7 +27,7 @@ function LoginScreen({ offline }: { offline: boolean }) {
           <p>We couldn’t check your session. Check the API connection and try again.</p>
           <button type="button" className="btn" onClick={() => location.reload()}>Try again</button>
         </> : <>
-          <p>Only the journal owner can sign in. Google verifies your email and receives no trade records.</p>
+          <p>Sign in to access your private journal. Google verifies your email and receives no trade records.</p>
           {reason && <p role="alert">{reason === "denied" ? "This Google account is not allowed" : "Sign-in didn’t finish. Please try again."}</p>}
           <a className="btn" href={apiBase() + "/api/auth/login"}>Sign in with Google</a>
         </>}

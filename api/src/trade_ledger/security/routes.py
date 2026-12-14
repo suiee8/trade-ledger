@@ -1,4 +1,4 @@
-"""Single-owner sign-in. Authlib owns the state, nonce, code and signature checks."""
+"""Google sign-in. Authlib owns the state, nonce, code and signature checks."""
 
 from __future__ import annotations
 
@@ -45,6 +45,7 @@ async def callback(request: Request) -> Response:
     if not owner:
         return Response(status_code=404)
     sessions: SessionStore = request.app.state.sessions
+    account = None
     failure = "failed"
     try:
         request.scope["session"] = owner.consume(request.cookies.get(FLOW_COOKIE, ""))
@@ -61,7 +62,8 @@ async def callback(request: Request) -> Response:
                 "iat": {"essential": True},
             },
         )
-        if owner.accept(token["userinfo"]):
+        account = owner.accept(token["userinfo"])
+        if account:
             failure = ""
         else:
             failure = "denied"
@@ -70,12 +72,12 @@ async def callback(request: Request) -> Response:
         failure = "failed"
     response = RedirectResponse("/?signin=" + failure if failure else "/", 303)
     response.delete_cookie(FLOW_COOKIE, secure=True, httponly=True, samesite="lax")
-    if failure:
+    if failure or not account:
         request.app.state.security_log.record("auth_failure", reason=failure)
     else:
         sessions.destroy(request.cookies.get(SESSION_COOKIE))
         response.set_cookie(
-            SESSION_COOKIE, sessions.create(), secure=True, httponly=True, samesite="lax"
+            SESSION_COOKIE, sessions.create(account), secure=True, httponly=True, samesite="lax"
         )
         request.app.state.security_log.record("auth_success")
     return response

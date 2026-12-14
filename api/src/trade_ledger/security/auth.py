@@ -1,4 +1,4 @@
-"""Single-owner OIDC. Only opaque handles cross the browser boundary."""
+"""Google OIDC. Only opaque handles cross the browser boundary."""
 
 from __future__ import annotations
 
@@ -26,9 +26,9 @@ class SessionStore:
     def __init__(self, idle_seconds: float, clock: Callable[[], float] = time.monotonic) -> None:
         self.clock = clock
         self.idle = min(idle_seconds, 1800)
-        self.sessions: dict[str, tuple[float, float]] = {}
+        self.sessions: dict[str, tuple[float, float, str]] = {}
 
-    def create(self) -> str:
+    def create(self, account: str = "owner") -> str:
         now = self.clock()
         self.sessions = {
             k: v
@@ -36,19 +36,24 @@ class SessionStore:
             if now - v[0] < ABSOLUTE_SECONDS and now - v[1] < self.idle
         }
         token = secrets.token_urlsafe(32)
-        self.sessions[token] = (now, now)
+        self.sessions[token] = (now, now, account)
         return token
 
     def validate(self, token: str | None) -> bool:
         if not token or token not in self.sessions:
             return False
-        start, seen = self.sessions[token]
+        start, seen, account = self.sessions[token]
         now = self.clock()
         if now - start >= ABSOLUTE_SECONDS or now - seen >= self.idle:
             self.destroy(token)
             return False
-        self.sessions[token] = (start, now)
+        self.sessions[token] = (start, now, account)
         return True
+
+    def account(self, token: str | None) -> str | None:
+        if token and self.validate(token):
+            return self.sessions[token][2]
+        return None
 
     def destroy(self, token: str | None) -> None:
         if token:
@@ -72,10 +77,13 @@ class GoogleOwner:
         self.allowed = {
             s.strip().casefold() for s in settings.auth_allowed_emails.split(",") if s.strip()
         }
+        self.multi_user = settings.multi_user
+        if self.multi_user and self.allowed:
+            raise RuntimeError("Choose either multi-user access or an email allowlist.")
         self.client_id = settings.google_client_id
         self.secret = settings.session_secret.get_secret_value().encode()
         if (
-            not self.allowed
+            (not self.allowed and not self.multi_user)
             or not self.client_id
             or not settings.google_client_secret.get_secret_value()
             or len(self.secret) < 32
@@ -119,21 +127,26 @@ class GoogleOwner:
             raise ValueError("Expired sign-in attempt.")
         return session
 
-    def accept(self, claims: dict[str, Any]) -> bool:
+    def accept(self, claims: dict[str, Any]) -> str | None:
         email = claims.get("email")
         sub = claims.get("sub")
         if (
             not isinstance(email, str)
-            or email.casefold() not in self.allowed
+            or not email.strip()
+            or (not self.multi_user and email.casefold() not in self.allowed)
             or claims.get("email_verified") is not True
             or not isinstance(sub, str)
             or not sub
             or claims.get("aud") != self.client_id
         ):
-            return False
+            return None
         digest = hmac.new(self.secret, sub.encode(), hashlib.sha256).hexdigest()
+        if self.multi_user:
+            return digest
         # One API process. No await between checking and installing the binding.
         if not self.binding.exists():
             with atomic_path(self.binding) as temp:
                 temp.write_text(digest, encoding="ascii")
-        return hmac.compare_digest(digest, self.binding.read_text(encoding="ascii"))
+        if hmac.compare_digest(digest, self.binding.read_text(encoding="ascii")):
+            return digest
+        return None

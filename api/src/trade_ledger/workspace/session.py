@@ -82,7 +82,13 @@ class JournalManager:
     def __init__(self, settings: Settings, security_log: SecurityLog) -> None:
         self.settings = settings
         self.security_log = security_log
-        self.default = Journal(settings, security_log)
+        # Never open an existing owner's database in multi-user mode.
+        default_settings = (
+            settings.model_copy(update={"persist_journal": False})
+            if settings.multi_user
+            else settings
+        )
+        self.default = Journal(default_settings, security_log)
         self._journals: dict[str, _OpenJournal] = {}
         self._lock = threading.Lock()
 
@@ -92,7 +98,15 @@ class JournalManager:
             if existing is None:
                 if len(self._journals) >= MAX_WORKSPACES:
                     return None
-                existing = _OpenJournal(Journal(self.settings, self.security_log), monotonic())
+                settings = self.settings
+                if settings.multi_user:
+                    settings = settings.model_copy(
+                        update={
+                            "data_dir": settings.data_dir / "accounts" / token,
+                            "llm_secret_store": "memory",
+                        }
+                    )
+                existing = _OpenJournal(Journal(settings, self.security_log), monotonic())
                 self._journals[token] = existing
             if existing.ended:
                 return None
@@ -145,6 +159,14 @@ class JournalMiddleware:
             await self.app(scope, receive, send)
             return
 
+        if self.manager.settings.multi_user:
+            account = scope.get("state", {}).get("account")
+            if not isinstance(account, str) or not re.fullmatch(r"[0-9a-f]{64}", account):
+                await Response(status_code=401)(scope, receive, send)
+                return
+            await self.serve(account, scope, receive, send)
+            return
+
         if self.manager.settings.persist_journal:
             scope.setdefault("state", {})["journal"] = self.manager.default
             await self.app(scope, receive, send)
@@ -170,6 +192,9 @@ class JournalMiddleware:
             await Response(status_code=204)(scope, receive, send)
             return
 
+        await self.serve(token, scope, receive, send)
+
+    async def serve(self, token: str, scope: Scope, receive: Receive, send: Send) -> None:
         journal = await run_in_threadpool(self.manager.acquire, token)
         if journal is None:
             await JSONResponse(

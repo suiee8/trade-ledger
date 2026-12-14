@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     allowed_hosts: str = "127.0.0.1,localhost"
     # Opt-in public mode: login required, docs off, explicit origins required.
     public: bool = False
+    multi_user: bool = False
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")
     auth_allowed_emails: str = ""
