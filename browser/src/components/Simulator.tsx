@@ -96,7 +96,7 @@ export function Simulator({
     ["Per trade", a.average, b.average],
   ];
   return (
-    <>
+    <div className="report-surface simulation-workbench">
       <Panel
         title="What-if rules"
         tools={
@@ -153,7 +153,7 @@ export function Simulator({
         title="Before and after"
         tools={<small>Original in gold · Replay in blue</small>}
       >
-        <div className="report-pair">
+        <div className="replay-comparison">
           <div className="axis-pad">
             <Curve
               axis
@@ -227,6 +227,6 @@ export function Simulator({
           another period before drawing conclusions.
         </p>
       </Panel>
-    </>
+    </div>
   );
 }

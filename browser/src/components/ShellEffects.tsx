@@ -1,5 +1,16 @@
 import type { CSSProperties } from "react";
 
+export function LiquidFilter() {
+  return (
+    <svg className="shell-liquid-filter" width="0" height="0" aria-hidden="true">
+      <filter id="ledger-liquid-edge">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035 0.08" numOctaves="2" seed="4" />
+        <feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+  );
+}
+
 export function FlipBrand() {
   const name = "Trade Ledger";
   return (
@@ -40,6 +51,12 @@ export function SocialFooter() {
   return (
     <footer className="shell-social-footer">
       <nav className="shell-social-links" aria-label="Social links">
+        <svg className="social-orbit" viewBox="0 0 86 42" aria-hidden="true">
+          {[0,1,2,3,4,5].map(i => (
+            <rect key={i} x="1" y="1" width="84" height="40" rx="20" pathLength="100"
+              strokeDasharray={`${3+i*3} ${97-i*3}`} opacity={1/(1+i)} style={{animationDelay:`-${(5-i)*.09}s`}} />
+          ))}
+        </svg>
         {SOCIALS.map(({ label, letter, href }, index) => (
           <a
             key={label}

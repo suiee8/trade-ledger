@@ -4,8 +4,8 @@ import { bucket } from "../performance";
 import { summary } from "../analysis";
 import {
   Panel,
+  Chapter,
   Breakdown,
-  Figures,
   fmt,
   pct,
   type ReportProps,
@@ -20,23 +20,53 @@ export function Behavior({ rows, inspect }: ReportProps) {
   const plans = b.plans;
   return (
     <>
-      <div className="report-pair">
-        <Panel
-          title="Discipline score"
-          tools={
-            <strong className="score">
-              {b.score === null
-                ? "Unavailable"
-                : Math.round(b.score) + " / 100"}
-            </strong>
-          }
-        >
-          <Figures
-            items={b.components.map(([k, w, v]) => [
-              k + " · " + w + "%",
-              v === null ? "—" : pct(v),
-            ])}
-          />
+      <div className="report-surface">
+        <Panel title="Discipline score" className="discipline">
+          <div className="discipline-body">
+            <div className="dial">
+              <svg viewBox="0 0 160 160" aria-hidden="true">
+                <circle
+                  cx="80"
+                  cy="80"
+                  r="68"
+                  fill="none"
+                  stroke="#ffffff12"
+                  strokeWidth="12"
+                />
+                {b.score !== null && b.score > 0 && (
+                  <circle
+                    cx="80"
+                    cy="80"
+                    r="68"
+                    pathLength="100"
+                    strokeDasharray={b.score + " 100"}
+                    fill="none"
+                    stroke="#8caeff"
+                    strokeLinecap="round"
+                    strokeWidth="12"
+                    transform="rotate(-90 80 80)"
+                  />
+                )}
+              </svg>
+              <div>
+                <strong>{b.score === null ? "—" : Math.round(b.score)}</strong>
+                <small>out of 100</small>
+              </div>
+            </div>
+            <div className="score-lines">
+              {b.components.map(([k, w, v]) => (
+                <div key={k}>
+                  <span>
+                    {k} <small>· {w}%</small>
+                  </span>
+                  <div className="score-track">
+                    <i style={{ width: pct(v ?? 0) }} />
+                  </div>
+                  <strong>{v === null ? "—" : pct(v)}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
           <details>
             <summary>How the score works</summary>
             <p>
@@ -49,6 +79,9 @@ export function Behavior({ rows, inspect }: ReportProps) {
             </p>
           </details>
         </Panel>
+      </div>
+      <Chapter id="entry-patterns" number="01" title="After a loss" />
+      <div className="report-surface">
         <Panel title="Performance after a loss">
           {b.timed ? (
             <>
@@ -76,105 +109,106 @@ export function Behavior({ rows, inspect }: ReportProps) {
             </p>
           )}
         </Panel>
-      </div>
-      {b.timed > 0 && (
-        <Panel
-          title="Daily behavior"
-          tools={
-            <div className="row-actions">
-              <button
-                className="btn"
-                disabled={offset + 42 >= b.timeline.length}
-                onClick={() => setOffset(offset + 42)}
-              >
-                Earlier
-              </button>
-              <button
-                className="btn"
-                disabled={!offset}
-                onClick={() => setOffset(offset - 42)}
-              >
-                Later
-              </button>
-            </div>
-          }
-        >
-          <p>
-            {b.timed} of {rows.length} trades have entry times. Showing{" "}
-            {days[0]?.date} to {days.at(-1)?.date} by UTC entry date.
-          </p>
-          {(
-            [
-              [
-                "flagged",
-                "Revenge",
-                b.flagged.length +
-                  " entries within 10 minutes of a loss or at least 50% larger in quantity.",
-              ],
-              [
-                "tilt",
-                "Tilt",
-                b.tilt.length +
-                  " entries after three or more consecutive losses on the same day.",
-              ],
-              [
-                "items",
-                "Overtrading",
-                b.busy.length + " days with more than 10 entries.",
-              ],
-            ] as const
-          ).map(([k, label, desc]) => {
-            const max = Math.max(1, ...days.map((d) => d[k].length));
-            return (
-              <div className="timeline" key={k}>
-                <div>
-                  <strong>{label}</strong>
-                  <small>{desc}</small>
-                </div>
-                <div className="day-bars">
-                  {days.map((d) => {
-                    const list = d[k],
-                      text =
-                        d.date +
-                        " · " +
-                        label +
-                        " · " +
-                        list.length +
-                        " trades · " +
-                        fmt(summary(list).total);
-                    return (
-                      <button
-                        key={d.date}
-                        title={text}
-                        aria-label={text}
-                        disabled={!list.length}
-                        onClick={() => inspect(text, list)}
-                      >
-                        <i
-                          style={{
-                            height:
-                              Math.max(3, (100 * list.length) / max) + "%",
-                            background: !list.length
-                              ? "#354057"
-                              : k === "items" && list.length <= 10
-                                ? "#749be7"
-                                : "#ee907a",
-                          }}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
+        {b.timed > 0 && (
+          <Panel
+            title="Daily behavior"
+            tools={
+              <div className="row-actions">
+                <button
+                  className="btn"
+                  disabled={offset + 42 >= b.timeline.length}
+                  onClick={() => setOffset(offset + 42)}
+                >
+                  Earlier
+                </button>
+                <button
+                  className="btn"
+                  disabled={!offset}
+                  onClick={() => setOffset(offset - 42)}
+                >
+                  Later
+                </button>
               </div>
-            );
-          })}
-          <p>
-            These flags describe timing and quantity. They cannot establish
-            intent. Quantities may use different units across markets.
-          </p>
-        </Panel>
-      )}
-      <div className="report-pair">
+            }
+          >
+            <p>
+              {b.timed} of {rows.length} trades have entry times. Showing{" "}
+              {days[0]?.date} to {days.at(-1)?.date} by UTC entry date.
+            </p>
+            {(
+              [
+                [
+                  "flagged",
+                  "Revenge",
+                  b.flagged.length +
+                    " entries within 10 minutes of a loss or at least 50% larger in quantity.",
+                ],
+                [
+                  "tilt",
+                  "Tilt",
+                  b.tilt.length +
+                    " entries after three or more consecutive losses on the same day.",
+                ],
+                [
+                  "items",
+                  "Overtrading",
+                  b.busy.length + " days with more than 10 entries.",
+                ],
+              ] as const
+            ).map(([k, label, desc]) => {
+              const max = Math.max(1, ...days.map((d) => d[k].length));
+              return (
+                <div className="timeline" key={k}>
+                  <div>
+                    <strong>{label}</strong>
+                    <small>{desc}</small>
+                  </div>
+                  <div className="day-bars">
+                    {days.map((d) => {
+                      const list = d[k],
+                        text =
+                          d.date +
+                          " · " +
+                          label +
+                          " · " +
+                          list.length +
+                          " trades · " +
+                          fmt(summary(list).total);
+                      return (
+                        <button
+                          key={d.date}
+                          title={text}
+                          aria-label={text}
+                          disabled={!list.length}
+                          onClick={() => inspect(text, list)}
+                        >
+                          <i
+                            style={{
+                              height:
+                                Math.max(3, (100 * list.length) / max) + "%",
+                              background: !list.length
+                                ? "#354057"
+                                : k === "items" && list.length <= 10
+                                  ? "#749be7"
+                                  : "#ee907a",
+                            }}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+            <p>
+              These flags describe timing and quantity. They cannot establish
+              intent. Quantities may use different units across markets.
+            </p>
+          </Panel>
+        )}
+      </div>
+      <Chapter id="journal-tags" number="02" title="Your trading habits" />
+      <div className="report-surface">
         <Panel title="Plan followed">
           {rows.some((t) => t.plan) ? (
             <Breakdown groups={plans} inspect={inspect} />
@@ -185,15 +219,15 @@ export function Behavior({ rows, inspect }: ReportProps) {
         <Panel title="Direction">
           <Breakdown groups={bucket(rows, (t) => t.side)} inspect={inspect} />
         </Panel>
+        {rows.some((t) => t.emotion) && (
+          <Panel title="Recorded emotion">
+            <Breakdown
+              groups={bucket(rows, (t) => t.emotion ?? "Unknown")}
+              inspect={inspect}
+            />
+          </Panel>
+        )}
       </div>
-      {rows.some((t) => t.emotion) && (
-        <Panel title="Recorded emotion">
-          <Breakdown
-            groups={bucket(rows, (t) => t.emotion ?? "Unknown")}
-            inspect={inspect}
-          />
-        </Panel>
-      )}
     </>
   );
 }

@@ -25,6 +25,8 @@ import "./components/shell-effects.css";
 import "./style.css";
 import "./journal.css";
 import "./reports.css";
+import "./curves.css";
+import { tone } from "./components/ReportUI";
 
 const fmt = (n: number) =>
   n.toLocaleString("en-US", {
@@ -33,7 +35,7 @@ const fmt = (n: number) =>
   });
 const pct = (n: number, d: number) =>
   d ? ((100 * n) / d).toFixed(1) + "%" : "—";
-const tone = (n: number) => (n < 0 ? "tone-loss" : "tone-profit");
+
 function Coach({ trades, currency }: { trades: Trade[]; currency: string }) {
   const r = useMemo(() => review(trades), [trades]);
   const [focus, setFocus] = useState("Performance");
@@ -246,7 +248,7 @@ function Report({
           <Coach trades={trades} currency={currency} />
         </CoachPanel>
       )}
-      <div className="row">
+      <div className="row report-heading">
         <h1 className="screen-title">{tab}</h1>
         <div className="row-actions report-filters">
           <select
@@ -302,7 +304,7 @@ function Report({
               Reset filters
             </button>
           )}
-          <button className="btn" onClick={download}>
+          <button className="btn export" onClick={download}>
             Export report
           </button>
         </div>
@@ -333,36 +335,48 @@ function Report({
           </p>
         </details>
       )}
-      <div className="kpi-strip">
-        {[
-          [labelPnl + " · " + currency, fmt(m.total)],
-          ["Closed trades", m.count],
-          ["Win rate", pct(m.wins, m.decided)],
-          ["Max drawdown", fmt(m.dd)],
-        ].map(([name, value], i) => (
-          <section className="glass panel kpi" key={name}>
-            <small className="label">{name}</small>
-            <strong className={"kpi-value " + (i === 0 ? tone(m.total) : "")}>
-              {value}
-            </strong>
-            <span className="kpi-info">
-              {
-                [
-                  estimate
-                    ? "Before fees and funding"
-                    : "Sum of closed results",
-                  "Ordered by close time",
-                  m.wins +
-                    " wins · " +
-                    (m.count - m.decided) +
-                    " flat excluded",
-                  "Largest peak-to-trough drop",
-                ][i]
-              }
-            </span>
-          </section>
-        ))}
-      </div>
+      <section aria-label="Performance summary" className="balance-line">
+        <div className="balance-total">
+          <span>
+            {labelPnl} · {currency}
+          </span>
+          <strong className={"kpi-value " + tone(m.total)}>
+            {fmt(m.total)}
+          </strong>
+          <small>
+            {estimate
+              ? "Before fees and funding"
+              : m.count
+                ? day(trades[0]) + " – " + day(trades[m.count - 1])
+                : "No matching trades"}
+          </small>
+        </div>
+        <div>
+          <span>Closed trades</span>
+          <strong className="kpi-value">
+            {m.count.toLocaleString("en-US")}
+          </strong>
+          <small>{m.count - m.decided} flat</small>
+        </div>
+        <div className="balance-wins">
+          <span>Win rate</span>
+          <strong className="kpi-value">{pct(m.wins, m.decided)}</strong>
+          <small>
+            <b className="tone-profit">{m.wins} wins</b> ·{" "}
+            <b className="tone-loss">{m.decided - m.wins} losses</b>
+          </small>
+          {!!m.decided && (
+            <div className="win-bar" aria-hidden="true">
+              <i style={{ width: (100 * m.wins) / m.decided + "%" }} />
+            </div>
+          )}
+        </div>
+        <div>
+          <span>Max drawdown</span>
+          <strong className={"kpi-value " + tone(-m.dd)}>{fmt(m.dd)}</strong>
+          <small>Peak to trough</small>
+        </div>
+      </section>
       {simulated && outcome && (
         <p className="estimate">
           Outcome filters use information only available after closing. Reset
@@ -406,6 +420,16 @@ function App() {
   } | null>(null);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [imported, setImported] = useState<{
+    id: number;
+    count: number;
+    positions: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!imported) return;
+    const timer = window.setTimeout(() => setImported(null), 6500);
+    return () => window.clearTimeout(timer);
+  }, [imported]);
   const [auth, setAuth] = useState({ enabled: false, signed: false });
   const job = useRef<Worker | null>(null),
     serial = useRef(0),
@@ -415,6 +439,7 @@ function App() {
     job.current?.terminate();
     job.current = null;
     setData(null);
+    setImported(null);
     navigate("dashboard");
     setError("");
     setBusy(false);
@@ -449,6 +474,7 @@ function App() {
   ) {
     const id = ++serial.current;
     job.current?.terminate();
+    setImported(null);
     setBusy(true);
     setError("");
     function fail(message: string) {
@@ -484,6 +510,12 @@ function App() {
         job.current = null;
         setBusy(false);
         setData({ rows: reply.result, sample, id });
+        if (!sample)
+          setImported({
+            id,
+            count: reply.result.length,
+            positions: !!reply.result[0]?.fills,
+          });
         navigate(destination === "coach" ? "analytics" : destination);
         if (destination === "coach") setCoach(true);
       };
@@ -521,7 +553,45 @@ function App() {
         setCoach(!coach);
         window.scrollTo(0, 0);
       }}
-      filters={null}
+      filters={
+        <div
+          className="notification-slot"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {imported && (
+            <div key={imported.id} className="import-success" role="status">
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="m7.5 12 3 3 6-6" />
+              </svg>
+              <span>
+                Import successful <span aria-hidden="true">·</span>{" "}
+                {imported.count.toLocaleString("en-US")}{" "}
+                {imported.positions ? "position" : "trade"}
+                {imported.count === 1 ? "" : "s"}
+              </span>
+              <button
+                type="button"
+                aria-label="Dismiss import notification"
+                onClick={() => setImported(null)}
+              >
+                ×
+              </button>
+            </div>
+          )}
+        </div>
+      }
       status={
         <div className="row-actions">
           {auth.enabled &&

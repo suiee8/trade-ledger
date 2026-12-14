@@ -198,6 +198,11 @@ SOFTWARE.
   border-bottom: 1px solid var(--palette-border);
 }
 
+.shell-liquid-filter {
+  position: absolute;
+  pointer-events: none;
+}
+
 .shell .rail-button {
   width: var(--frame-control);
   height: var(--frame-control);
@@ -233,6 +238,47 @@ SOFTWARE.
   .shell .rail-button,
   .shell .rail-button svg { transition: none; }
   .shell .rail-button:is(:hover, :active) svg { transform: none; }
+}
+
+.topbar :is(.coach-toggle, .health-badge, .filters-toggle, .filter-bar button) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.topbar :is(.coach-toggle, .health-badge, .filters-toggle, .filter-bar button)[data-liquid-click]::before {
+  display: block;
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: inherit;
+  background: var(--palette-white);
+  mix-blend-mode: difference;
+  filter: url(#ledger-liquid-edge);
+  pointer-events: none;
+  animation: shell-liquid-click 520ms ease-out both;
+}
+
+
+@keyframes shell-liquid-click {
+  0% {
+    clip-path: circle(0 at var(--liquid-x) var(--liquid-y));
+    opacity: 1;
+  }
+
+  24% {
+    clip-path: circle(calc(var(--liquid-radius) * 0.73) at var(--liquid-x) var(--liquid-y));
+  }
+
+  53%, 100% {
+    clip-path: circle(var(--liquid-radius) at var(--liquid-x) var(--liquid-y));
+  }
+
+  65% { opacity: 1; }
+  100% { opacity: var(--liquid-end-opacity, 0); }
 }
 
 /* Character stagger and two rotating faces follow the VengeanceUI FlipText reference. */
@@ -302,6 +348,21 @@ SOFTWARE.
   background: #0b1329;
   box-shadow: inset 0 0 0 1px var(--white-12);
 }
+.social-orbit {
+  position:absolute;
+  inset:0;
+  overflow:visible;
+  pointer-events:none;
+  fill:none;
+  stroke:#e2f2ff;
+  stroke-width:1.5;
+  stroke-linecap:round;
+  filter:drop-shadow(0 0 4px #5091ff);
+}
+.social-orbit rect {animation: social-lap 3s linear infinite;}
+@keyframes social-lap {to {stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){ .social-orbit rect{animation:none} }
+
 .shell-social-link {
   display: block;
   position: relative;
@@ -489,6 +550,10 @@ SOFTWARE.
   text-shadow: 0 1px 4px var(--shell-black);
 }
 
+.ai-provider-panel {
+  width: 100%;
+  max-width: 32rem;
+}
 
 body {
   -webkit-font-smoothing: antialiased;

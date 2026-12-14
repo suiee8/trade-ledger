@@ -12,12 +12,14 @@ export function Curve({
   comparison,
   label = "Cumulative P&L",
   axis = false,
+  drawdown = false,
 }: {
   rows: Trade[];
   values: number[];
   comparison?: number[];
   label?: string;
   axis?: boolean;
+  drawdown?: boolean;
 }) {
   const gradient = useId();
   const [point, setPoint] = useState<number | null>(null);
@@ -74,7 +76,7 @@ export function Curve({
     );
   const pos = (100 * i) / rows.length;
   return (
-    <div className="curve">
+    <div className={drawdown ? "curve loss-curve" : "curve"}>
       <svg
         role="img"
         aria-label={label + " by closing order"}
@@ -83,8 +85,15 @@ export function Curve({
       >
         <defs>
           <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-            <stop stopColor="#417aff" stopOpacity=".55" />
-            <stop offset="1" stopColor="#2c5fff" stopOpacity=".015" />
+            <stop
+              stopColor={drawdown ? "#ff7081" : "#417aff"}
+              stopOpacity=".55"
+            />
+            <stop
+              offset="1"
+              stopColor={drawdown ? "#ec4860" : "#2c5fff"}
+              stopOpacity=".015"
+            />
           </linearGradient>
         </defs>
         {[20, 60, 100, 140, 180].map((v) => (
@@ -96,10 +105,13 @@ export function Curve({
           />
         ))}
         <path stroke="#adc2ff60" d={"M0 " + y(0) + "h900"} />
-        <path fill={"url(#" + gradient + ")"} d={path + "L900 200H0Z"} />
+        <path
+          fill={"url(#" + gradient + ")"}
+          d={path + (drawdown ? "L900 " + y(0) + "H0Z" : "L900 200H0Z")}
+        />
         <path
           fill="none"
-          stroke="#78a5ff"
+          stroke={drawdown ? "#ff8592" : "#82afff"}
           strokeWidth="1.9"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"

@@ -36,7 +36,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={"glass panel sheet " + className}>
+    <section className={"panel sheet " + className}>
       <div className="row sheet-title">
         <h2 className="panel-title">{title}</h2>
         {tools}
@@ -78,7 +78,7 @@ export function Breakdown({
                 </td>
                 <td>{s.count}</td>
                 <td>{pct(s.wins, s.decided)}</td>
-                <td>{fmt(s.total / s.count)}</td>
+                <td className={tone(s.total)}>{fmt(s.total / s.count)}</td>
                 <td className={tone(s.total)}>
                   {s.count ? fmt(s.total) : "—"}
                 </td>
@@ -88,5 +88,22 @@ export function Breakdown({
         </tbody>
       </table>
     </div>
+  );
+}
+
+export function Chapter({
+  id,
+  number,
+  title,
+}: {
+  id: string;
+  number: string;
+  title: string;
+}) {
+  return (
+    <header className="chapter" id={id} tabIndex={-1}>
+      <span>{number}</span>
+      <h2>{title}</h2>
+    </header>
   );
 }

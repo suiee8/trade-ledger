@@ -8,6 +8,7 @@ import {
   IconSimulator,
   IconTrades,
 } from "./icons";
+import { tone } from "./ReportUI";
 import { Curve } from "./Curve";
 
 export const chapters = [
@@ -15,28 +16,28 @@ export const chapters = [
     route: "analytics",
     title: "Analytics",
     icon: IconAnalytics,
-    heading: "Trading performance",
-    copy: "Compare returns by market, setup and holding time. Select a day to see its trades, or check how long it took to recover from a drawdown.",
+    heading: "Where did your returns come from?",
+    copy: "Follow your P&L from the first close to the last. Select a day to see the trades behind it, or compare returns by market, setup and holding time.",
   },
   {
     route: "behavior",
     title: "Behavior",
     icon: IconBehavior,
-    heading: "Plan adherence",
+    heading: "Did you stick to your plan?",
     copy: "Compare trades on and off plan. Review entries after a loss, changes in position size and days with more than ten trades.",
   },
   {
     route: "simulator",
     title: "Simulator",
     icon: IconSimulator,
-    heading: "Long and short positions",
+    heading: "What if you only took longs?",
     copy: "Replay the journal with a daily loss cap or a limit on entries. Compare the result with the original trades.",
   },
   {
     route: "trades",
     title: "Trades",
     icon: IconTrades,
-    heading: "Recent trades",
+    heading: "A closer look at each trade.",
     copy: "Check entry and exit prices, fees, time held and planned risk. For futures, review the fills and liquidations behind each position.",
   },
 ] as const;
@@ -81,9 +82,7 @@ function Snapshot({
               <span>{r.date.slice(0, 10)}</span>
               <b>{r.symbol}</b>
               <span>{r.side}</span>
-              <span className={r.pnl < 0 ? "tone-loss" : "tone-profit"}>
-                {format(r.pnl)}
-              </span>
+              <span className={tone(r.pnl)}>{format(r.pnl)}</span>
             </div>
           ))}
       </div>
@@ -148,7 +147,7 @@ function Snapshot({
             <small>{label}</small>
             <strong
               className={
-                i === 0 ? (stats.total < 0 ? "tone-loss" : "tone-profit") : ""
+                i === 0 ? tone(stats.total) : i === 2 ? tone(-stats.dd) : ""
               }
             >
               {n}
@@ -208,20 +207,35 @@ export function Introduction({
     <div className="journal-home">
       <header className="intro">
         <p className="overline">Private trading journal</p>
-        <h1>Trade Ledger</h1>
+        <h1>
+          Your trades,
+          <br />
+          <em>in perspective.</em>
+        </h1>
         <p className="intro-copy">
-          Import your broker statement to review P&L, drawdowns and execution
-          history. Compare setups, check what happened after a loss and test
-          trading rules against your own records.
+          See which trades shaped your returns. Trade Ledger brings performance,
+          risk and trading habits together in one private journal.
         </p>
         <div className="row-actions">{actions}</div>
         <p className="privacy-line">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            strokeWidth="1.8"
+            aria-hidden="true"
+          >
+            <rect x="5" y="10" width="14" height="11" rx="3" />
+            <path d="M8 10V7a4 4 0 018 0v3M12 14v3" />
+          </svg>
           Files stay in your browser. Refreshing clears your journal.
         </p>
       </header>
       <section className="tour" aria-labelledby="tour-title">
         <div className="tour-head">
-          <h2 id="tour-title">Journal preview</h2>
+          <h2 id="tour-title">Explore the journal</h2>
           <div className="tour-tabs">
             {chapters.map((item) => (
               <button
@@ -247,7 +261,7 @@ export function Introduction({
               disabled={busy}
               onClick={() => open(section.route)}
             >
-              {rows ? "Open" : "Open sample"} {section.title}
+              {rows ? "Open" : "Try"} {section.title}
               <IconArrow />
             </button>
           </div>
@@ -267,7 +281,7 @@ export function Introduction({
       <section className="walkthrough">
         <div>
           <p className="overline">Getting started</p>
-          <h2>File requirements</h2>
+          <h2>From export to review</h2>
           <p>
             Start with a file from your broker, or use the template to build a
             journal from scratch.
@@ -292,7 +306,7 @@ export function Introduction({
             ],
           ].map(([title, copy], i) => (
             <li key={title}>
-              <b>{i + 1}</b>
+              <b>0{i + 1}</b>
               <div>
                 <h3>{title}</h3>
                 <p>{copy}</p>
@@ -311,46 +325,53 @@ export function Introduction({
           ))}
         </ol>
       </section>
-      <section className="guide">
-        <h2>Before you import</h2>
-        <details>
-          <summary>What columns do I need?</summary>
-          <p>
-            For completed trades, include a symbol, exit date and net P&L. For
-            simple stocks, you can supply entry and exit prices, side and
-            quantity instead. Add a setup and whether you followed your plan for
-            a more detailed review.
-          </p>
-          <button className="text-link" onClick={() => open("import")}>
-            View import guide <IconArrow />
-          </button>
-        </details>
-        <details>
-          <summary>How are perpetual futures handled?</summary>
-          <p>
-            Use confirmed executions for one account with complete opening and
-            closing fills. Each position starts and ends flat. Gross estimates
-            assume linear contracts with a multiplier of one and a common quote
-            currency. They exclude fees and funding.
-          </p>
-        </details>
-        <details>
-          <summary>How does Coach find patterns?</summary>
-          <p>
-            Coach compares groups of at least 30 trades against at least 30
-            other trades, adjusts for multiple comparisons and shows examples
-            behind its findings. Smaller journals still get a risk review. These
-            historical comparisons cannot predict future returns.
-          </p>
-        </details>
-        <details>
-          <summary>Where is my data stored?</summary>
-          <p>
-            Trade data stays in the current tab. Signing in doesn’t sync your
-            journal. Closing or refreshing clears it, so download any results
-            you want to keep first.
-          </p>
-        </details>
+      <section className="guide home-help">
+        <header>
+          <p className="overline">Common questions</p>
+          <h2>
+            Before you <em>import.</em>
+          </h2>
+        </header>
+        <div>
+          <details>
+            <summary>What columns do I need?</summary>
+            <p>
+              For completed trades, include a symbol, exit date and net P&L. For
+              simple stocks, you can supply entry and exit prices, side and
+              quantity instead. Add a setup and whether you followed your plan
+              for a more detailed review.
+            </p>
+            <button className="text-link" onClick={() => open("import")}>
+              View import guide <IconArrow />
+            </button>
+          </details>
+          <details>
+            <summary>How are perpetual futures handled?</summary>
+            <p>
+              Use confirmed executions for one account with complete opening and
+              closing fills. Each position starts and ends flat. Gross estimates
+              assume linear contracts with a multiplier of one and a common
+              quote currency. They exclude fees and funding.
+            </p>
+          </details>
+          <details>
+            <summary>How does Coach find patterns?</summary>
+            <p>
+              Coach compares groups of at least 30 trades against at least 30
+              other trades, adjusts for multiple comparisons and shows examples
+              behind its findings. Smaller journals still get a risk review.
+              These historical comparisons cannot predict future returns.
+            </p>
+          </details>
+          <details>
+            <summary>Where is my data stored?</summary>
+            <p>
+              Trade data stays in the current tab. Signing in doesn’t sync your
+              journal. Closing or refreshing clears it, so download any results
+              you want to keep first.
+            </p>
+          </details>
+        </div>
       </section>
     </div>
   );

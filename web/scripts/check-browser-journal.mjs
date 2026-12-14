@@ -30,6 +30,8 @@ import assert from "node:assert/strict";
     await text("Import trades");
     await input.setInputFiles("../browser/test/trades.xlsx");
     await text("33.75");
+    const success = p.getByRole("status").filter({ hasText: "Import successful" });
+    await success.waitFor();
     console.log("xlsx passed");
     await input.setInputFiles({
       name: "bad.csv",
@@ -37,13 +39,19 @@ import assert from "node:assert/strict";
       buffer: Buffer.from("abc,def\n1,2"),
     });
     await p.getByRole("alert").waitFor();
+    assert.equal(await success.count(), 0);
     await text("33.75");
     console.log("rejected invalid replacement");
     await input.setInputFiles("../browser/public/template.csv");
     await text("10.90");
+    assert.match(await success.innerText(), /3 trades/);
+    await click("Dismiss import notification");
+    assert.equal(await success.count(), 0);
     assert(!(await p.locator("body").innerText()).includes("TESTXLS"));
     await click("Trades");
     await p.getByRole("cell", { name: "AAPL" }).waitFor();
+    await p.locator(".trade-strip button").first().click();
+    assert(await p.locator("#close-0").evaluate(row => row === document.activeElement));
     await click("Behavior");
     await text("Plan followed");
     await click("Simulator");
@@ -83,6 +91,7 @@ import assert from "node:assert/strict";
         () => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth,
       ),
     );
+    assert.equal(await success.count(), 0);
     await text("Monte Carlo fan");
     await click("Drawdown");
     await p.getByLabel("Group trades by").selectOption({ label: "Holding time" });

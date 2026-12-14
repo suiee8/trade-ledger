@@ -1,76 +1,8 @@
-/* Shared controls and numerals */
-.main .panel-title::before {
-  display: none;
-}
-.main .btn,
-.shell .rail-button,
-.tour-tabs button {
-  border-radius: 7px;
-}
-.main .guide,
-.main .tour,
-.agent-panel,
-.agent-panel section {
-  border-radius: 12px;
-  box-shadow: none;
-}
-.main .overline {
-  text-transform: none;
-  letter-spacing: 0;
-  font:
-    500 14px Manrope,
-    sans-serif;
-  color: #aec5e7;
-}
-.main .walkthrough li b {
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: #afc2df;
-}
-.main .intro h1 {
-  letter-spacing: -0.055em;
-}
-.main .intro-copy {
-  max-width: min(54%, 520px);
-}
 .main .dashboard {
   gap: 16px;
   grid-template-columns: minmax(0, 1fr);
   font-size: 14px;
 }
-.main .dashboard .screen-title {
-  font-size: 32px;
-  letter-spacing: -0.04em;
-}
-.main .dashboard .glass.panel,
-.dashboard .kpi-strip {
-  background: #0a1120f7;
-  border: 1px solid #26354d;
-  box-shadow: none;
-  border-radius: 10px;
-  padding: 20px 22px;
-}
-.dashboard .kpi-strip {
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-}
-.main .dashboard .glass.kpi {
-  border: 0;
-  border-radius: 0;
-  background: none;
-  min-height: 0;
-}
-.main .dashboard .glass.kpi + .kpi {
-  border-left: 1px solid #233049;
-}
-.dashboard .kpi-value {
-  font-size: clamp(19px, 2vw, 28px);
-  margin: 8px 0 4px;
-  font-weight: 500;
-}
-.dashboard .kpi-info,
 .dashboard small,
 .sheet p,
 .sheet details,
@@ -316,7 +248,7 @@
   font:
     12px "JetBrains Mono",
     monospace;
-  border-radius: 3px;
+  border-radius: 12px;
   color: #b2c2dc;
 }
 .pnl-month b {
@@ -345,7 +277,7 @@
 .heat button {
   height: 28px;
   border: 0;
-  border-radius: 2px;
+  border-radius: 8px;
   background: #1d2941;
   padding: 0;
   min-width: 0;
@@ -477,17 +409,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 900px) {
-  .main .dashboard .glass.kpi:nth-child(3) {
-    border-left: none;
-  }
-  .main .dashboard .glass.kpi:nth-child(n + 3) {
-    border-top: 1px solid #233049;
-  }
-  .main .intro-copy {
-    max-width: 72%;
-  }
-}
 @media (max-width: 700px) {
   .dashboard .row-actions.report-filters {
     display: grid;
@@ -500,12 +421,8 @@
   .dashboard .report-filters .btn:only-of-type {
     grid-column: span 2;
   }
-  .main .intro-copy {
-    max-width: 100%;
-  }
-  .main .dashboard .glass.panel {
-    padding: 15px;
-  }
+
+
   .figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

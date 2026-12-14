@@ -10,7 +10,15 @@ import {
   weekday,
 } from "../performance";
 import { Curve } from "./Curve";
-import { Panel, Figures, fmt, pct, tone, type ReportProps } from "./ReportUI";
+import {
+  Chapter,
+  Panel,
+  Figures,
+  fmt,
+  pct,
+  tone,
+  type ReportProps,
+} from "./ReportUI";
 import { Distribution, MonteCarlo } from "./Distribution";
 
 function Calendar({ rows, inspect }: ReportProps) {
@@ -66,7 +74,7 @@ function Calendar({ rows, inspect }: ReportProps) {
       </div>
       <div className="row chart-foot">
         <span>{list.length} closes</span>
-        <strong>
+        <strong className={tone(summary(list).total)}>
           {fmt(summary(list).total)} {rows[0].currency}
         </strong>
       </div>
@@ -259,7 +267,12 @@ function Segments({ rows, inspect }: ReportProps) {
                           width: (Math.abs(v) / max) * 50 + "%",
                           left: v >= 0 ? "50%" : undefined,
                           right: v < 0 ? "50%" : undefined,
-                          background: v < 0 ? "#e68786" : "#6ca4f8",
+                          background:
+                            metric === "n" || metric === "rate"
+                              ? "#86afff"
+                              : v < 0
+                                ? "var(--pnl-loss)"
+                                : "var(--pnl-profit)",
                         }}
                       />
                     </div>
@@ -267,9 +280,9 @@ function Segments({ rows, inspect }: ReportProps) {
                   <td>{s.n}</td>
                   <td>{s.rate === null ? "—" : pct(s.rate)}</td>
                   <td className={tone(s.total)}>{fmt(s.total)}</td>
-                  <td>{fmt(s.mean)}</td>
+                  <td className={tone(s.mean)}>{fmt(s.mean)}</td>
                   <td>{fmt(s.factor)}</td>
-                  <td>{fmt(s.r)}</td>
+                  <td className={tone(s.r ?? 0)}>{fmt(s.r)}</td>
                   <td>
                     {s.margin === null
                       ? "—"
@@ -339,7 +352,29 @@ export function Analytics({ rows, inspect }: ReportProps) {
   const props = { rows, inspect };
   return (
     <>
-      <div className="report-pair primary-chart">
+      <nav className="report-index" aria-label="Analytics sections">
+        {["Performance", "Timing", "Breakdowns", "Risk"].map((label, i) => (
+          <button
+            key={label}
+            onClick={() => {
+              const el = document.getElementById("chapter-" + i);
+              el?.focus({ preventScroll: true });
+              el?.scrollIntoView({
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "instant"
+                  : "smooth",
+              });
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div
+        id="chapter-0"
+        tabIndex={-1}
+        className="report-pair primary-chart report-surface"
+      >
         <Panel
           title={dd ? "Drawdown" : "Cumulative P&L"}
           tools={
@@ -359,6 +394,7 @@ export function Analytics({ rows, inspect }: ReportProps) {
           <div className="axis-pad">
             <Curve
               axis
+              drawdown={dd}
               label={dd ? "Drawdown" : "Cumulative P&L"}
               values={dd ? s.underwater : s.curve}
               rows={rows}
@@ -377,14 +413,23 @@ export function Analytics({ rows, inspect }: ReportProps) {
           <Figures
             items={[
               ["Profit factor", fmt(s.factor)],
-              ["Expectancy", fmt(s.average)],
-              ["Average win", fmt(s.averageWin)],
-              ["Average loss", fmt(s.averageLoss)],
+              [
+                "Expectancy",
+                <span className={tone(s.average ?? 0)}>{fmt(s.average)}</span>,
+              ],
+              [
+                "Average win",
+                <span className="tone-profit">{fmt(s.averageWin)}</span>,
+              ],
+              [
+                "Average loss",
+                <span className="tone-loss">{fmt(s.averageLoss)}</span>,
+              ],
               ["Win / loss size", fmt(s.payoff)],
               [
                 "Best trade",
                 <button
-                  className="drill"
+                  className={"drill " + tone(s.best!.pnl)}
                   onClick={() => inspect("Best trade", [s.best!])}
                 >
                   {fmt(s.best!.pnl)}
@@ -393,7 +438,7 @@ export function Analytics({ rows, inspect }: ReportProps) {
               [
                 "Worst trade",
                 <button
-                  className="drill"
+                  className={"drill " + tone(s.worst!.pnl)}
                   onClick={() => inspect("Worst trade", [s.worst!])}
                 >
                   {fmt(s.worst!.pnl)}
@@ -407,117 +452,140 @@ export function Analytics({ rows, inspect }: ReportProps) {
           />
         </Panel>
       </div>
-      <Panel
-        title="Risk and recovery"
-        tools={
-          <label className="capital">
-            Starting equity{" "}
-            <input
-              type="number"
-              min="0"
-              step="any"
-              placeholder={rows[0].currency}
-              value={capital}
-              onChange={(e) => setCapital(e.target.value)}
-            />
-          </label>
-        }
-      >
-        <Figures
-          items={[
-            ["Peak to trough", s.duration + " trades"],
-            [
-              "Recovery",
-              s.recovery === null ? "Unrecovered" : s.recovery + " trades",
-            ],
-            ["Current drawdown", fmt(s.underwater.at(-1))],
-            ["Average R", s.r.n ? fmt(s.r.mean) : "—"],
-            ["SQN", s.r.sd ? fmt((Math.sqrt(s.r.n) * s.r.mean) / s.r.sd) : "—"],
-            [
-              "Recorded fees",
-              s.fees.length ? fmt(s.fees.reduce((x, y) => x + y, 0)) : "—",
-            ],
-            ["Drawdown %", s.depth !== null ? pct(s.depth) : "—"],
-            ["Sharpe", fmt(s.sharpe)],
-            ["Sortino", fmt(s.sortino)],
-            ["Calmar", fmt(s.calmar)],
-          ]}
-        />
-        <p>
-          {s.r.n} trades with R multiples. {s.fees.length} with fees. Enter
-          positive starting equity for return ratios. These use daily closes,
-          252 trading days per year and a zero risk-free rate. Short histories
-          can distort annualized results.
-        </p>
-      </Panel>
-      <PeriodResults {...props} />
-      <div className="report-pair">
-        <Calendar {...props} />
-        <Hours {...props} />
+      <Chapter id="chapter-1" number="01" title="When you trade" />
+      <div className="report-surface">
+        <div className="report-pair timing">
+          <Calendar {...props} />
+          <Hours {...props} />
+        </div>
+        <PeriodResults {...props} />
       </div>
-      <Segments {...props} />
-      <Distribution {...props} />
-      <Panel
-        title="Streaks"
-        tools={
-          <small>
-            Current run · {Math.abs(s.signed)}{" "}
-            {s.signed > 0 ? "wins" : s.signed < 0 ? "losses" : "flat"}
-          </small>
-        }
-      >
-        <div className="report-pair">
-          <div>
-            <p>
-              Longest winning run <strong>{s.maxWin}</strong> · Longest losing
-              run <strong>{s.maxLoss}</strong>
-            </p>
-            <div className="run-list">
-              {sizes.map(([n, [w, l]]) => (
-                <div key={n}>
-                  <span>{n} in a row</span>
-                  <b className="tone-profit">{w} winning</b>
-                  <b className="tone-loss">{l} losing</b>
-                </div>
-              ))}
+      <Chapter id="chapter-2" number="02" title="What drove your results" />
+      <div className="report-surface">
+        <Segments {...props} />
+        <Distribution {...props} />
+        <Panel
+          title="Streaks"
+          tools={
+            <small>
+              Current run · {Math.abs(s.signed)}{" "}
+              {s.signed > 0 ? "wins" : s.signed < 0 ? "losses" : "flat"}
+            </small>
+          }
+        >
+          <div className="report-pair">
+            <div>
+              <p>
+                Longest winning run <strong>{s.maxWin}</strong> · Longest losing
+                run <strong>{s.maxLoss}</strong>
+              </p>
+              <div className="run-list">
+                {sizes.map(([n, [w, l]]) => (
+                  <div key={n}>
+                    <span>{n} in a row</span>
+                    <b className="tone-profit">{w} winning</b>
+                    <b className="tone-loss">{l} losing</b>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Longest runs</th>
+                    <th>Closes</th>
+                    <th>P&L</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {longest.map((r) => {
+                    const text = day(rows[r.start]) + " – " + day(rows[r.end]);
+                    return (
+                      <tr key={r.start}>
+                        <td>
+                          <button
+                            className="drill"
+                            onClick={() =>
+                              inspect(text, rows.slice(r.start, r.end + 1))
+                            }
+                          >
+                            {text}
+                          </button>
+                        </td>
+                        <td>{r.end - r.start + 1}</td>
+                        <td className={tone(r.total)}>{fmt(r.total)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Longest runs</th>
-                  <th>Closes</th>
-                  <th>P&L</th>
-                </tr>
-              </thead>
-              <tbody>
-                {longest.map((r) => {
-                  const text = day(rows[r.start]) + " – " + day(rows[r.end]);
-                  return (
-                    <tr key={r.start}>
-                      <td>
-                        <button
-                          className="drill"
-                          onClick={() =>
-                            inspect(text, rows.slice(r.start, r.end + 1))
-                          }
-                        >
-                          {text}
-                        </button>
-                      </td>
-                      <td>{r.end - r.start + 1}</td>
-                      <td className={tone(r.total)}>{fmt(r.total)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        {!s.runs.length && <p>No winning or losing closes.</p>}
-      </Panel>
-      <MonteCarlo rows={rows} />
+          {!s.runs.length && <p>No winning or losing closes.</p>}
+        </Panel>
+      </div>
+      <Chapter id="chapter-3" number="03" title="Risk and resilience" />
+      <div className="report-surface">
+        <Panel
+          title="Risk and recovery"
+          tools={
+            <label className="capital">
+              Starting equity{" "}
+              <input
+                type="number"
+                min="0"
+                step="any"
+                placeholder={rows[0].currency}
+                value={capital}
+                onChange={(e) => setCapital(e.target.value)}
+              />
+            </label>
+          }
+        >
+          <Figures
+            items={[
+              ["Peak to trough", s.duration + " trades"],
+              [
+                "Recovery",
+                s.recovery === null ? "Unrecovered" : s.recovery + " trades",
+              ],
+              [
+                "Current drawdown",
+                <span className={tone(s.underwater.at(-1) ?? 0)}>
+                  {fmt(s.underwater.at(-1))}
+                </span>,
+              ],
+              ["Average R", s.r.n ? fmt(s.r.mean) : "—"],
+              [
+                "SQN",
+                s.r.sd ? fmt((Math.sqrt(s.r.n) * s.r.mean) / s.r.sd) : "—",
+              ],
+              [
+                "Recorded fees",
+                s.fees.length ? fmt(s.fees.reduce((x, y) => x + y, 0)) : "—",
+              ],
+              ["Drawdown %", s.depth !== null ? pct(s.depth) : "—"],
+              ["Sharpe", fmt(s.sharpe)],
+              ["Sortino", fmt(s.sortino)],
+              ["Calmar", fmt(s.calmar)],
+            ]}
+          />
+          <p>
+            {s.r.n} trades with R multiples. {s.fees.length} with fees. Enter
+            positive starting equity for return ratios. These use daily closes,
+            252 trading days per year and a zero risk-free rate. Short histories
+            can distort annualized results.
+          </p>
+        </Panel>
+        <MonteCarlo rows={rows} />
+      </div>
+      <button
+        className="text-link back-up"
+        onClick={() => window.scrollTo(0, 0)}
+      >
+        Back to performance ↑
+      </button>
     </>
   );
 }
