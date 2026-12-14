@@ -137,7 +137,6 @@ export function Shell({
             onClick={() => onNavigate(item.id)}
           >
             {item.icon}
-            <span className="nav-name" aria-hidden="true">{item.id === "dashboard" ? "Home" : ROUTE_LABELS[item.id]}</span>
           </button>
         ))}
       </nav>
@@ -155,7 +154,7 @@ export function Shell({
           </div>
         )}
         <TidalField />
-        {!touchOnly && shaderReady && (
+        {shaderReady && (
           <Suspense fallback={null}>
             <GlyphFieldBackground />
           </Suspense>

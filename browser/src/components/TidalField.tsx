@@ -2,12 +2,7 @@ import { useEffect, useRef } from "react";
 
 // Project successive depth slices of a folded surface. Paint once at display
 // resolution and move the composite in CSS, rather than redrawing on every frame.
-function paint(
-  canvas: HTMLCanvasElement,
-  width: number,
-  height: number,
-  inline: boolean,
-) {
+function paint(canvas: HTMLCanvasElement, width: number, height: number) {
   const ctx = canvas.getContext("2d");
   if (!ctx || !width || !height) return;
   const scale = Math.min(2, devicePixelRatio, 3000 / width);
@@ -18,7 +13,7 @@ function paint(
   const rand = () =>
     (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
   const { sin, cos, exp } = Math;
-  const phone = inline || width < 750;
+  const phone = width < 750;
   const ridge = (x: number, z: number) => {
     const u = phone ? 0.46 + x * 0.63 : x;
     const summit = exp(
@@ -32,7 +27,6 @@ function paint(
       0.092 * fold +
       0.038 * cos(u * 16 + 4 * z) +
       0.028 * sin(u * 22 - z * 7);
-    if (inline) return 0.03 + 0.88 * y;
     return phone ? 0.505 + 0.55 * y : y;
   };
   // Fine, irregular particles and occasional brighter specks above the crest.
@@ -103,10 +97,7 @@ function paint(
         0.045 * sin(17 * x - 1.35 * t) +
         0.15 * t +
         0.14 * sin(11 * x - 2.4 * t + 0.65);
-      ctx.lineTo(
-        x * width,
-        (inline ? 0.07 + 0.82 * y : phone ? 0.47 + 0.5 * y : y) * height,
-      );
+      ctx.lineTo(x * width, (phone ? 0.47 + 0.5 * y : y) * height);
     }
     ctx.lineWidth = i % 5 === 0 ? 1 : 0.6;
     ctx.globalAlpha = (0.06 + rand() * 0.23) * (1 - t);
@@ -116,23 +107,37 @@ function paint(
   ctx.globalCompositeOperation = "source-over";
 }
 
-export default function TidalField({ inline = false }: { inline?: boolean }) {
+export default function TidalField() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const element = ref.current!;
+    const field = element.parentElement!;
+    const phone = matchMedia("(max-width: 800px)");
+    const onScroll = () => field.toggleAttribute("data-scrolled", window.scrollY > 105);
+    function syncPhone() {
+      window.removeEventListener("scroll", onScroll);
+      if (phone.matches) {
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+      } else field.removeAttribute("data-scrolled");
+    }
+    phone.addEventListener("change", syncPhone);
+    syncPhone();
     let frame = 0;
     const observer = new ResizeObserver(([{ contentRect }]) => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() =>
-        paint(element, contentRect.width, contentRect.height, inline),
+        paint(element, contentRect.width, contentRect.height),
       );
     });
     observer.observe(element);
     return () => {
+      phone.removeEventListener("change", syncPhone);
+      window.removeEventListener("scroll", onScroll);
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [inline]);
+  }, []);
   return (
     <div className="tidal-field" aria-hidden="true">
       <canvas ref={ref} />

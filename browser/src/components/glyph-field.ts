@@ -15,12 +15,11 @@ export const influence = (distanceSquared: number, radius: number = CONFIG.radiu
 
 export const easing = (dt: number) => 1 - (1 - CONFIG.follow) ** (dt / 16.67);
 
-export function glyphIndex(i: number, j: number, t: number, k = 0, hoverTime = t) {
+export function glyphIndex(i: number, j: number, t: number, k = 0, hoverTime = t, count: number = CONFIG.glyphs.length) {
   const n = Math.sin(i * 0.31 + t * 2.1)
     + Math.cos(j * 0.27 - t * 1.7)
     + Math.sin((i + j) * 0.14 + t * 1.1)
     + k * 1.6 * Math.sin(hoverTime * 6 + i * 0.5 - j * 0.5);
-  const count = CONFIG.glyphs.length;
   return ((Math.floor((n + 3.2) * 0.9) % count) + count) % count;
 }
 
@@ -38,10 +37,10 @@ export const isPaused = (hidden: boolean, focused: boolean, visible: boolean, di
 const LEVELS = 24;
 const SIZE = CONFIG.cell;
 
-export function createAtlas(color: string, font: string, dpr: number) {
+export function createAtlas(color: string, font: string, dpr: number, glyphs: readonly string[] = CONFIG.glyphs) {
   const canvas = document.createElement("canvas");
   const tile = Math.round(CONFIG.fontSize * dpr);
-  canvas.width = tile * CONFIG.glyphs.length;
+  canvas.width = tile * glyphs.length;
   canvas.height = tile * LEVELS;
   const context = canvas.getContext("2d")!;
   context.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -51,7 +50,7 @@ export function createAtlas(color: string, font: string, dpr: number) {
   context.textBaseline = "middle";
   for (let level = 0; level < LEVELS; level++) {
     context.globalAlpha = CONFIG.baseAlpha + CONFIG.hoverAlpha * level / (LEVELS - 1);
-    CONFIG.glyphs.forEach((glyph, index) => {
+    glyphs.forEach((glyph, index) => {
       context.fillText(glyph, (index + 0.5) * tile / dpr, (level + 0.5) * tile / dpr);
     });
   }
@@ -71,6 +70,7 @@ export function paintGlyphs(
   hover?: Hover,
   indices?: Uint8Array,
   mirror?: CanvasRenderingContext2D,
+  glyphCount: number = CONFIG.glyphs.length,
 ) {
   const cols = Math.ceil(width / SIZE);
   const rows = Math.ceil(height / SIZE);
@@ -85,7 +85,7 @@ export function paintGlyphs(
       const x = i * SIZE;
       const y = j * SIZE;
       if (!hover) {
-        const index = glyphIndex(i, j, t);
+        const index = glyphIndex(i, j, t, 0, t, glyphCount);
         const offset = j * (cols + 1) + i;
         if (indices) {
           if (indices[offset] === index) continue;
@@ -109,5 +109,5 @@ export function paintGlyphs(
       cells.push({ i, j, k, x: x + dx * push, y: y + dy * push });
     }
   }
-  for (const { i, j, k, x, y } of cells) sprite(ctx, glyphIndex(i, j, t, k, hover?.time), k, x, y);
+  for (const { i, j, k, x, y } of cells) sprite(ctx, glyphIndex(i, j, t, k, hover?.time, glyphCount), k, x, y);
 }
