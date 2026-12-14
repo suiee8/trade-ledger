@@ -51,7 +51,9 @@ import assert from "node:assert/strict";
     await click("Trades");
     await p.getByRole("cell", { name: "AAPL" }).waitFor();
     await p.locator(".trade-strip button").first().click();
-    assert(await p.locator("#close-0").evaluate(row => row === document.activeElement));
+    assert(
+      await p.locator("#close-0").evaluate((row) => row === row.ownerDocument.activeElement),
+    );
     await click("Behavior");
     await text("Plan followed");
     await click("Simulator");
