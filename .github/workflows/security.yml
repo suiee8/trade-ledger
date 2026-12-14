@@ -60,6 +60,20 @@ jobs:
           name: zap
           path: artifacts/zap/
           retention-days: 7
+  # Private repositories without GitHub Code Security still get a source scan.
+  semgrep:
+    if: github.event.repository.visibility == 'private'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      - name: Check Python and web sources with Semgrep Community Edition
+        run: |
+          uvx --python 3.12 semgrep==1.189.0 scan --metrics=off --disable-version-check \
+            --config p/python --config p/javascript --config p/typescript \
+            --severity ERROR --error api/src web/src scripts
   codeql:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest

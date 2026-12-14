@@ -14,7 +14,7 @@ Trade Ledger is a local-first trading journal for reviewing completed trades. Im
 
 **Requirements:** Node.js 22+, pnpm 12.23.0, Python 3.12, and [uv](https://docs.astral.sh/uv/).
 
-Linux also requires libseccomp2 for file imports. Keep the API on loopback for local use. The default journal is temporary and a reload starts a new one. Export first or configure LEDGER_PERSIST_JOURNAL=true. Public single-owner mode needs [Google setup](docs/google-signin-setup.md) and remains under [release review](docs/release-checklist.md). See the [FAQ](docs/faq.md).
+Linux also requires libseccomp2 for file imports. Keep the API on loopback for local use. The default journal is temporary and a reload starts a new one. Export first or configure LEDGER_PERSIST_JOURNAL=true. Public access with separate journals or a single owner needs [Google setup](docs/google-signin-setup.md) and remains under [release review](docs/release-checklist.md). See the [FAQ](docs/faq.md).
 
 Run these commands from the repository root in PowerShell or a terminal:
 

@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { API } from "./helpers";
+
 const template = resolve(process.cwd(), "public/templates/trade-ledger-template.csv");
 
 async function openImport(page: Page) {
@@ -25,7 +27,13 @@ async function checkAndImport(page: Page) {
 }
 
 test("a second tab and a reload start with empty journals", async ({ page, context }) => {
-  test.skip(process.env.TRADE_LEDGER_PERSIST_JOURNAL !== "false", "Requires temporary journals");
+  // Both tabs and the reload must use the same non-persistent server.
+  const temporaryPort = process.env.E2E_TEMP_API_PORT || "19304";
+  await context.route(API + "/**", (route) => {
+    const url = new URL(route.request().url());
+    url.port = temporaryPort;
+    return route.continue({ url: url.href });
+  });
   await openImport(page);
   await page.getByLabel("Trade file", { exact: true }).setInputFiles({
     name: "session-trades.csv",
@@ -74,15 +82,20 @@ test("the intro guides an empty journal from Import to personal analytics", asyn
     buffer: Buffer.from("trade_id,symbol,side,entry_time,exit_time,qty,net_pnl\n"
       + "intro-check,PERSONAL,long,2026-01-06T10:00:00Z,2026-01-06T11:00:00Z,1,18\n"),
   });
-  const analysis = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/dashboard" && response.ok());
-  await checkAndImport(page);
+  await expect(page.getByText("Malware scan · Not scanned", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Check import", exact: true }).click();
+  const save = page.getByRole("button", { name: "Import records", exact: true });
+  await expect(save).toBeEnabled();
+  await Promise.all([
+    page.waitForResponse((response) => new URL(response.url()).pathname === "/api/dashboard" && response.ok()),
+    save.click(),
+  ]);
   const notice = page.locator(".import-status-success");
   await expect(notice).toBeInViewport();
   await expect(notice.locator(".import-status-mark")).toHaveCSS("background-color", "rgb(61, 220, 151)");
   await expect(notice.getByRole("status")).toContainText("Import successful.");
   await expect(notice.getByText("Import successful.", { exact: true })).toHaveCSS("color", "rgb(61, 220, 151)");
   await expect(rail.getByRole("button", { name: "Analytics", exact: true })).toHaveAttribute("aria-current", "page");
-  await analysis;
   await expect(page.getByRole("region", { name: "Headline numbers" }).getByText("Net P&L", { exact: true })).toBeVisible();
   await notice.getByRole("button", { name: "View imported trades" }).click();
   await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");

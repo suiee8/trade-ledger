@@ -153,14 +153,13 @@ class AccessControlMiddleware:
         method = str(scope.get("method", "GET")).upper()
         path = str(scope.get("path", ""))
         if method != "OPTIONS":
-            if (
-                self.public
-                and path not in PUBLIC_PATHS
-                and not self.sessions.validate(self._cookie(scope))
-            ):
-                _note(scope, "auth_failure", "login_required")
-                await _reject(send, 401, "auth_required", "Sign in to continue.")
-                return
+            if self.public and path not in PUBLIC_PATHS:
+                account = self.sessions.account(self._cookie(scope))
+                if not account:
+                    _note(scope, "auth_failure", "login_required")
+                    await _reject(send, 401, "auth_required", "Sign in to continue.")
+                    return
+                scope.setdefault("state", {})["account"] = account
             if (
                 self.read_only
                 and method not in SAFE_METHODS

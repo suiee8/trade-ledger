@@ -12,6 +12,17 @@ $ErrorActionPreference = 'Stop'
 $id = [Security.Principal.WindowsIdentity]::GetCurrent().User
 # Windows PowerShell 5.1 has the .NET Framework ACL API even without module autoload.
 $acl = [System.IO.Directory]::GetAccessControl($env:LEDGER_ACL_ROOT)
+if ($env:LEDGER_ACL_ACTION -eq 'claim') {
+    # New folders may belong to Administrators and have explicit Python 0700 entries.
+    $private = [System.Security.AccessControl.DirectorySecurity]::new()
+    $private.SetOwner($id)
+    $private.SetAccessRuleProtection($true, $false)
+    $rule = [Security.AccessControl.FileSystemAccessRule]::new(
+        $id, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow')
+    $private.AddAccessRule($rule)
+    [System.IO.Directory]::SetAccessControl($env:LEDGER_ACL_ROOT, $private)
+    exit 0
+}
 if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $id.Value) {exit 21}
 if ($env:LEDGER_ACL_ACTION -eq 'owner') {[Console]::WriteLine($id.Value); exit 0}
 $rules = @($acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]))
@@ -24,7 +35,7 @@ exit 0
 """
 
 
-def windows_acl(root: Path, *, apply: bool) -> bool:
+def windows_acl(root: Path, *, apply: bool, claim_owner: bool = False) -> bool:
     system = Path(os.environ["SystemRoot"]) / "System32"
     env = {"SystemRoot": str(system.parent), "LEDGER_ACL_ROOT": str(root.absolute())}
     for key in ("USERPROFILE", "LOCALAPPDATA", "APPDATA", "TEMP", "TMP", "WINDIR", "ProgramFiles"):
@@ -38,7 +49,10 @@ def windows_acl(root: Path, *, apply: bool) -> bool:
         ).stdout
 
     query = [str(shell), "-NoProfile", "-NonInteractive", "-Command", _ACL]
-    if apply:
+    if apply and claim_owner:
+        env["LEDGER_ACL_ACTION"] = "claim"
+        invoke(query)
+    elif apply:
         env["LEDGER_ACL_ACTION"] = "owner"
         sid = invoke(query).decode("ascii").strip()
         if not sid.startswith("S-1-") or not sid[2:].replace("-", "").isdigit():
@@ -70,6 +84,15 @@ def private_data_dir(root: Path) -> bool:
 
 
 def restrict_data_dir(data_dir: Path) -> None:
+    """Only a successful exclusive mkdir permits setting the folder owner."""
+    try:
+        data_dir.mkdir(parents=True, mode=0o700)
+    except FileExistsError:
+        if not data_dir.is_dir():
+            raise
+        created = False
+    else:
+        created = True
     if (
         data_dir.is_symlink()
         or data_dir.is_junction()
@@ -78,7 +101,7 @@ def restrict_data_dir(data_dir: Path) -> None:
         raise PermissionError("Use a dedicated private journal directory.")
     if os.name == "nt":
         try:
-            if windows_acl(data_dir, apply=True):
+            if windows_acl(data_dir, apply=True, claim_owner=created):
                 return
         except subprocess.CalledProcessError as exc:
             if Path(exc.cmd[0]).name.lower() == "icacls.exe":

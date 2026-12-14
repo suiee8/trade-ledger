@@ -48,7 +48,9 @@ async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
             await asyncio.sleep(60)
             await run_in_threadpool(manager.expire)
 
-    cleanup = None if manager.settings.persist_journal else asyncio.create_task(expire_journals())
+    cleanup = None
+    if not manager.settings.persist_journal or manager.settings.multi_user:
+        cleanup = asyncio.create_task(expire_journals())
     try:
         yield
     finally:
@@ -79,15 +81,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None if resolved.public else "/redoc",
         openapi_url=None if resolved.public else "/openapi.json",
     )
+    if resolved.multi_user and not (resolved.public and resolved.persist_journal):
+        raise RuntimeError("Multi-user journals require public authentication and persistence.")
     app.state.settings = resolved
     app.state.sessions = SessionStore(resolved.session_idle_minutes * 60)
     app.state.owner = GoogleOwner(resolved) if resolved.public else None
-    resolved.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     restrict_data_dir(resolved.data_dir)
     app.state.security_log = SecurityLog(resolved.data_dir)
     manager = JournalManager(resolved, app.state.security_log)
     app.state.journals = manager
-    if resolved.persist_journal:
+    if resolved.persist_journal and not resolved.multi_user:
         for name, value in vars(manager.default).items():
             if not name.startswith("_"):
                 setattr(app.state, name, value)

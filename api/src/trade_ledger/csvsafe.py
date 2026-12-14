@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import io
+from collections.abc import Iterable
 from typing import Any, Final
 
 import polars as pl
@@ -45,8 +46,12 @@ def neutralize_frame(frame: pl.DataFrame) -> pl.DataFrame:
 
 def neutralize_csv(value: str) -> str:
     """Neutralize every serialized CSV cell, including numeric values written by dataframes."""
-    reader = csv.reader(io.StringIO(value))
-    buffer = io.StringIO()
+    return safe_csv_rows(csv.reader(io.StringIO(value)))
+
+
+def safe_csv_rows(rows: Iterable[Iterable[str]]) -> str:
+    """Write text rows with formula protection applied at the serialization boundary."""
+    buffer = io.StringIO(newline="")
     writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerows([[neutralize_cell(cell) for cell in row] for row in reader])
+    writer.writerows([neutralize_cell(cell) for cell in row] for row in rows)
     return buffer.getvalue()

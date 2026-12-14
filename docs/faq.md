@@ -10,7 +10,7 @@ No scanner completed the scan. Structural validation still applies. Import only 
 
 ## Can I share a server with other traders?
 
-The journal belongs to a single owner. There is no tenant separation. Run independent installations with separate storage for different owners.
+Use the [multi-user Google configuration](google-signin-setup.md) to give each verified account a separate saved journal. Keep login-free installations private. The restricted owner configuration supports one journal only.
 
 ## How do I report a problem?
 

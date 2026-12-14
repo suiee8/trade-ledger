@@ -7,12 +7,13 @@ import { defineConfig } from "@playwright/test";
 // Each run gets a fresh data folder, so tests never depend on earlier runs. Playwright starts the
 // API and the built web app itself. The web app must be built first (`pnpm -C web test:e2e` does).
 const port = Number(process.env.E2E_API_PORT || 19301);
+const temporaryPort = Number(process.env.E2E_TEMP_API_PORT || 19304);
 const webPort = Number(process.env.E2E_WEB_PORT || 19302);
 const mockPort = Number(process.env.E2E_MOCK_PORT || 19303);
 const origin = "http://127.0.0.1:" + webPort;
 const output = process.env.E2E_OUTPUT_DIR || "dist";
 if (!/^dist(-e2e-[0-9]+)?$/.test(output)) throw Error("Invalid browser build directory");
-for (const value of [mockPort,webPort]) {
+for (const value of [mockPort, webPort, temporaryPort]) {
   if (!Number.isInteger(value) || value < 1 || value > 65535) throw Error("Invalid test port");
 }
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid test API port");
@@ -20,8 +21,9 @@ const dataDir = mkdtempSync(join(tmpdir(), "ledger-e2e-"));
 
 export default defineConfig({
   testDir: "e2e",
-  timeout: 60_000,
-  expect: { timeout: 15_000 },
+  retries: 0,
+  timeout: 120_000,
+  expect: { timeout: 30_000 },
   workers: 1,
   fullyParallel: false,
   reporter: [["list"]],
@@ -37,28 +39,28 @@ export default defineConfig({
     viewport: { width: 1440, height: 1000 },
     trace: "retain-on-failure",
     // Without these, a locator that matches nothing waits for the whole test timeout.
-    actionTimeout: 10_000,
-    navigationTimeout: 20_000,
+    actionTimeout: 30_000,
+    navigationTimeout: 30_000,
   },
   webServer: [
-    {
-      command: "uv run --directory ../api uvicorn trade_ledger.main:app --host 127.0.0.1 --port " + port + " --no-access-log",
-      url: "http://127.0.0.1:" + port + "/health",
+    ...[port, temporaryPort].map((apiPort) => ({
+      command: "uv run --directory ../api uvicorn trade_ledger.main:app --host 127.0.0.1 --port " + apiPort + " --no-access-log",
+      url: "http://127.0.0.1:" + apiPort + "/health/ready",
       reuseExistingServer: false,
       // Keys live in memory for the run, never in your Windows Credential Manager. The mock below
       // is offered as an extra "Test model" provider; no real AI provider is ever contacted.
       env: {
-        TRADE_LEDGER_DATA_DIR: dataDir,
+        TRADE_LEDGER_DATA_DIR: join(dataDir, String(apiPort)),
         TRADE_LEDGER_PUBLIC: "false",
         TRADE_LEDGER_CORS_ORIGINS: origin,
         TRADE_LEDGER_ALLOW_SAMPLE_IMPORTS: "true",
         TRADE_LEDGER_SCANNER: "off",
-        TRADE_LEDGER_PERSIST_JOURNAL: process.env.TRADE_LEDGER_PERSIST_JOURNAL ?? "true",
+        TRADE_LEDGER_PERSIST_JOURNAL: String(apiPort === port),
         TRADE_LEDGER_LLM_SECRET_STORE: "memory",
         TRADE_LEDGER_LLM_TEST_PROVIDER_URL: "http://127.0.0.1:" + mockPort + "/v1",
       },
       timeout: 120_000,
-    },
+    })),
     {
       // A scripted OpenAI-compatible model (api/tests/llm/mock_server.py). Standard library only.
       command: "uv run --directory ../api python tests/llm/mock_server.py --port " + mockPort,

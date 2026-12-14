@@ -123,6 +123,19 @@ def test_windows_limits_with_mock_kernel() -> None:
             restrictions.configure_windows_job(123456)
 
 
+def test_only_a_new_directory_can_claim_ownership(tmp_path: Path) -> None:
+    from trade_ledger.security import perms
+
+    journal = tmp_path / "journal"
+    with patch.object(perms, "os") as platform, patch.object(perms, "windows_acl") as acl:
+        platform.name = "nt"
+        perms.restrict_data_dir(journal)
+        acl.assert_called_once_with(journal, apply=True, claim_owner=True)
+        acl.reset_mock()
+        perms.restrict_data_dir(journal)
+        acl.assert_called_once_with(journal, apply=True, claim_owner=False)
+
+
 def test_windows_acl_verifies_after_icacls(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from trade_ledger.security import perms
 

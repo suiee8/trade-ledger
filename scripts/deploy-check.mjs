@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { statfsSync, mkdirSync, mkdtempSync, chmodSync, copyFileSync, rmSync } from "node:fs";
+import { statfsSync, mkdirSync, mkdtempSync, chmodSync, copyFileSync, rmSync, lstatSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
@@ -71,6 +71,8 @@ print("PASS liveness, readiness, privileges and blocked API outbound")
 function baseline(proxy){
   const reports = resolve("artifacts", "zap");
   mkdirSync(reports,{recursive:true});
+  const files = ["baseline.html", "baseline.json"];
+  for (const file of files) rmSync(resolve(reports, file), { force: true });
   const name = id+"-zap";
   // The baseline spider and passive scanner are restricted to the disposable proxy.
   const image = "ghcr.io/zaproxy/zaproxy:stable";
@@ -86,14 +88,28 @@ function baseline(proxy){
     "-v",scratch+":/zap/wrk:rw",image,
     "zap-baseline.py","-t","https://localhost:8443/","-m","1","-I",
     "-c","rules.tsv","-r","baseline.html","-J","baseline.json");
-  try {
-    docker("start",name);
-    const status = docker("wait",name);
-    for (const file of ["baseline.html","baseline.json"])
-      docker("cp",name+":/zap/wrk/"+file,resolve(reports,file));
-    if(status!=="0") throw Error("ZAP exit "+status+" (see artifacts/zap)");
-  } finally {docker("rm","-f",name);}
-  } finally {rmSync(parent,{recursive:true,force:true});}
+    try {
+      docker("start", name);
+      const status = docker("wait", name);
+      spawnSync("docker", ["logs", name], { stdio: "inherit", timeout: 30000 });
+
+      // /zap/wrk is bind-mounted. Read it on the host even after the container exits.
+      const missing = [];
+      for (const file of files) {
+        const source = resolve(scratch, file);
+        const info = lstatSync(source, { throwIfNoEntry: false });
+        if (!info?.isFile() || !info.size) {
+          missing.push(file);
+          continue;
+        }
+        const destination = resolve(reports, file);
+        copyFileSync(source, destination);
+        chmodSync(destination, 0o644);
+      }
+      if (missing.length) throw Error("ZAP exit "+status+" (missing or empty: "+missing.join(", ")+")");
+      if (status !== "0") throw Error("ZAP exit "+status+" (see artifacts/zap)");
+    } finally { docker("rm", "-f", name); }
+  } finally { rmSync(parent, { recursive: true, force: true }); }
 }
 try {main();} catch(error) {
   if(error.message==="disk exhausted") skip(error.message);

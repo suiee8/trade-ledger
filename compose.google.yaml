@@ -1,0 +1,6 @@
+# Google token exchange and signing-key retrieval require outbound HTTPS.
+services:
+  api:
+    networks: [oauth]
+networks:
+  oauth: {}
