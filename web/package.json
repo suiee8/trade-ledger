@@ -13,7 +13,7 @@
     "test:e2e": "node scripts/e2e-run.mjs"
   },
   "dependencies": {
-    "@fontsource/jetbrains-mono": "^5.2.5",
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/manrope": "^5.2.5",
     "@fontsource/sora": "^5.2.5",
     "@tanstack/react-query": "^5.107.1",
