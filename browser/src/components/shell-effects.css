@@ -1,0 +1,707 @@
+/*
+MIT License
+
+Copyright (c) 2025-2026 Ashutoshx7
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
+:root {
+  --shell-black: #000000;
+  --frame-edge: 1.5cm;
+  /* The top band is thicker than the other three. */
+  --frame-edge-top: 1.8cm;
+  /* Inner (window) corner. The outer corner is concentric, so its radius is the band plus this. */
+  --frame-radius: var(--radius-lg);
+  --frame-outer-radius: calc(var(--frame-edge) + var(--frame-radius));
+  --frame-outer-radius-top: calc(var(--frame-edge-top) + var(--frame-radius));
+  /* Controls in a band get the same gap to both band edges. */
+  --frame-control: 36px;
+  --frame-gap: calc((var(--frame-edge-top) - var(--frame-control)) / 2);
+  --frame-corner-fill: var(--palette-surface3);
+  --frame-content-inset: clamp(12px, 2.2vw, 32px);
+  --frame-pulse-height: 2px;
+  --frame-content-top: var(--frame-edge-top);
+  --frame-coach-max: calc(100vw - 160px - 2 * var(--frame-edge));
+  --frame-coach-width: min(var(--coach-offset, 0px), var(--frame-coach-max));
+  --cursor-artwork: url("/cursor-arrow.svg");
+  cursor: var(--cursor-artwork) 3 2, default;
+}
+
+:where(a[href], [role="button"]) {
+  cursor: pointer;
+}
+
+:where(
+  input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"]),
+  textarea, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]
+) {
+  cursor: text;
+}
+
+:where(select) {
+  cursor: default;
+}
+
+:is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+.shell {
+  /* The window sits between four bands of equal width. The page scrolls under the frame, and the
+     header, rail and footer are fixed inside the bands. */
+  box-sizing: border-box;
+  padding: var(--frame-edge-top) var(--frame-edge) var(--frame-edge);
+  background: transparent;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "main";
+}
+
+/* Inner curve: a rounded window cut out of a black sheet. Its radius is --frame-radius. */
+.shell::after {
+  content: "";
+  position: fixed;
+  inset: var(--frame-edge-top) var(--frame-edge) var(--frame-edge);
+  z-index: 5;
+  border-radius: var(--frame-radius);
+  /* The hairline and the soft inner shade make the window edge read as one clean curve. */
+  box-shadow:
+    0 0 0 100vmax var(--shell-black),
+    inset 0 0 0 1px var(--white-6),
+    inset 0 0 28px color-mix(in srgb, var(--shell-black) 35%, transparent);
+  pointer-events: none;
+}
+
+/* Outer curve: concentric with the inner one, so the band keeps its width around every corner. */
+.shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  /* Elliptical corners stay concentric with the inner curve when the bands differ in width. */
+  border-radius:
+    var(--frame-outer-radius) var(--frame-outer-radius) var(--frame-outer-radius) var(--frame-outer-radius)
+    / var(--frame-outer-radius-top) var(--frame-outer-radius-top) var(--frame-outer-radius) var(--frame-outer-radius);
+  box-shadow: 0 0 0 100vmax var(--frame-corner-fill);
+  pointer-events: none;
+}
+
+.shell > :is(.topbar, .rail, .shell-social-footer, .pulse-bar) {
+  position: fixed;
+  z-index: 6;
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+}
+
+/* Top band. The side inset puts the first and last control on the straight part of the curve, so
+   every control is the same distance from the frame edge. */
+.shell > .topbar {
+  inset: 0 0 auto 0;
+  height: var(--frame-edge-top);
+  padding: 0 var(--frame-outer-radius);
+  gap: 12px;
+}
+
+.shell > .topbar :is(.coach-toggle, .health-badge, .filters-toggle, .filter-bar button, .filter-bar select, .filter-bar input):not(.filter-sheet *) {
+  box-sizing: border-box;
+  height: var(--frame-control);
+  padding-block: 0;
+  /* Pills echo the frame curve. */
+  border-radius: calc(var(--frame-control) / 2);
+  /* A resting lift would put the control closer to the top edge than the bottom one. */
+  transform: none;
+}
+
+.shell > .topbar .filter-bar:not(.filter-sheet *) {
+  flex-wrap: nowrap;
+}
+
+.shell > .pulse-bar {
+  inset: calc(var(--frame-edge-top) - var(--frame-pulse-height)) var(--frame-outer-radius) auto;
+  height: var(--frame-pulse-height);
+}
+
+/* Left band. The first and last button start where the inner curve ends. */
+.shell > .rail {
+  inset: var(--frame-edge-top) auto var(--frame-edge) 0;
+  width: var(--frame-edge);
+  align-items: center;
+  gap: 6px;
+  padding: var(--frame-radius) 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+.shell .rail-button {
+  width: var(--frame-control);
+  height: var(--frame-control);
+  flex: none;
+  border-radius: calc(var(--frame-control) / 3);
+}
+
+/* Bottom band. */
+.shell > .shell-social-footer {
+  inset: auto 0 0 0;
+  height: var(--frame-edge);
+  padding: 0;
+}
+
+.shell > .pulse-bar:not(.is-busy) {
+  background: transparent;
+}
+
+.shell > .skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.shell > .skip-link:focus {
+  position: fixed;
+  z-index: 7;
+  top: var(--frame-gap);
+  left: var(--frame-outer-radius);
+}
+
+.shell > .main {
+  border-radius: 0;
+  background: var(--palette-background);
+  padding: var(--space-3) var(--frame-content-inset);
+  margin-right: var(--frame-coach-width);
+}
+
+.main > :is(.dashboard, .page, .import-screen) {
+  margin-inline: auto;
+}
+
+.main::before {
+  border-radius: 0;
+}
+
+.main > .shell-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.coach-drawer,
+.main .drawer {
+  top: var(--frame-content-top);
+  bottom: var(--frame-edge);
+  border-radius: var(--frame-radius);
+}
+
+.coach-drawer {
+  right: var(--frame-edge);
+  max-width: var(--frame-coach-max);
+  /* The glow would spill onto the black band. */
+  box-shadow: none;
+}
+
+.main .drawer {
+  right: calc(var(--frame-edge) + var(--frame-coach-width) + 12px);
+  max-width: calc(100vw - 2 * var(--frame-edge) - 12px);
+}
+
+.undo-hint {
+  right: calc(var(--frame-edge) + 20px);
+  bottom: calc(var(--frame-edge) + 20px);
+}
+
+.filter-sheet-scrim {
+  inset: var(--frame-edge-top) var(--frame-edge) var(--frame-edge);
+  border-radius: var(--frame-radius);
+}
+
+.filter-sheet {
+  border-radius: var(--frame-radius);
+  border-bottom: 1px solid var(--palette-border);
+}
+
+.shell-liquid-filter {
+  position: absolute;
+  pointer-events: none;
+}
+
+.shell .rail-button {
+  width: var(--frame-control);
+  height: var(--frame-control);
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--white-12);
+  background: transparent;
+  color: var(--palette-white);
+  box-shadow: none;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.shell .rail-button:is(:hover, :focus-visible) {
+  background: var(--white-12);
+  border-color: var(--white-24);
+}
+
+.shell .rail-button[aria-current="page"] {
+  background: var(--palette-white);
+  color: var(--shell-black);
+}
+
+.shell .rail-button svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 180ms ease-out;
+}
+
+.shell .rail-button:hover svg { transform: translateY(-1px); }
+.shell .rail-button:active svg { transform: scale(0.92); }
+
+@media (prefers-reduced-motion: reduce) {
+  .shell .rail-button,
+  .shell .rail-button svg { transition: none; }
+  .shell .rail-button:is(:hover, :active) svg { transform: none; }
+}
+
+.topbar :is(.coach-toggle, .health-badge, .filters-toggle, .filter-bar button) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.topbar :is(.coach-toggle, .health-badge, .filters-toggle, .filter-bar button)[data-liquid-click]::before {
+  display: block;
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: inherit;
+  background: var(--palette-white);
+  mix-blend-mode: difference;
+  filter: url(#ledger-liquid-edge);
+  pointer-events: none;
+  animation: shell-liquid-click 520ms ease-out both;
+}
+
+
+@keyframes shell-liquid-click {
+  0% {
+    clip-path: circle(0 at var(--liquid-x) var(--liquid-y));
+    opacity: 1;
+  }
+
+  24% {
+    clip-path: circle(calc(var(--liquid-radius) * 0.73) at var(--liquid-x) var(--liquid-y));
+  }
+
+  53%, 100% {
+    clip-path: circle(var(--liquid-radius) at var(--liquid-x) var(--liquid-y));
+  }
+
+  65% { opacity: 1; }
+  100% { opacity: var(--liquid-end-opacity, 0); }
+}
+
+/* Character stagger and two rotating faces follow the VengeanceUI FlipText reference. */
+.shell-flip-brand {
+  display: inline-block;
+  line-height: 1;
+  white-space: nowrap;
+  perspective: 1000px;
+  transform-style: preserve-3d;
+}
+
+.shell-flip-brand > span {
+  display: inline-block;
+  position: relative;
+  height: 1.2em;
+  line-height: 1.2;
+  vertical-align: middle;
+  -webkit-text-fill-color: transparent;
+  transform-style: preserve-3d;
+  animation: shell-brand-flip 2.2s var(--flip-delay) infinite ease;
+}
+
+.shell-flip-brand > span::before,
+.shell-flip-brand > span::after {
+  content: attr(data-char);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  -webkit-text-fill-color: currentColor;
+  backface-visibility: hidden;
+  animation: shell-brand-fade 2.2s var(--flip-delay) infinite ease;
+}
+
+.shell-flip-brand > span::after { transform: translateZ(0.6em); }
+
+.shell-flip-brand > span::before {
+  transform: rotateX(-90deg) translateZ(0.6em);
+  --flip-face-opacity: 1;
+}
+
+@keyframes shell-brand-flip {
+  0% { transform: rotateX(0deg); }
+  25%, 100% { transform: rotateX(90deg); }
+}
+
+@keyframes shell-brand-fade {
+  0% { opacity: 1; }
+  30%, 100% { opacity: var(--flip-face-opacity, 0); }
+}
+
+.shell-social-footer {
+  grid-area: social;
+  display: grid;
+  place-items: center;
+}
+
+/* The pill is exactly one control tall, so it has the same gap to the band edges as the header. */
+.shell-social-links {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--frame-control);
+  gap: 6px;
+  position: relative;
+  padding: 0 10px;
+  background: var(--shell-black);
+  border: 1px solid var(--white-12);
+  border-radius: calc(var(--frame-control) / 2);
+}
+
+.shell-social-links::before,
+.shell-social-links::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--white-24), transparent) no-repeat;
+  background-size: 60% 100%;
+  pointer-events: none;
+  animation: shell-social-shimmer 2.5s linear infinite;
+}
+
+.shell-social-links::before { top: 0; }
+.shell-social-links::after { bottom: 0; animation-direction: reverse; }
+
+@keyframes shell-social-shimmer {
+  from { background-position: -150% 0; }
+  to { background-position: 250% 0; }
+}
+
+.shell-social-link {
+  display: block;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  perspective: 1000px;
+}
+
+.shell-social-card {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 800ms var(--social-delay) linear(0, 0.07, 0.23, 0.43, 0.61, 0.77, 0.89, 0.96, 1.01, 1.04, 1.05, 1.05, 1.04, 1.03, 1.02, 1.01, 1);
+}
+
+.shell-social-links:is(:hover, :focus-within) .shell-social-card {
+  transform: rotateY(180deg);
+}
+
+.shell-social-front,
+.shell-social-back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  backface-visibility: hidden;
+}
+
+.shell-social-back svg {
+  width: 14px;
+  height: 14px;
+}
+
+.shell-social-front {
+  border-radius: 6px;
+  color: var(--palette-white);
+  background: var(--palette-surface1);
+}
+
+.shell-social-back {
+  border-radius: 6px;
+  color: var(--shell-black);
+  background: var(--palette-white);
+  transform: rotateY(180deg);
+}
+
+.shell-social-tooltip {
+  z-index: 1;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--shell-black);
+  background: var(--palette-white);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -4px) scale(0.95);
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+
+.shell-social-tooltip::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+
+.shell-social-link:is(:hover, :focus-visible) .shell-social-tooltip {
+  opacity: 1;
+  transform: translate(-50%, -10px) scale(1);
+}
+
+@media (max-width: 800px) {
+  :root {
+    --frame-radius: 14px;
+    --frame-control: 30px;
+  }
+
+  .shell {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "main" "social";
+  }
+
+  /* The rail moves to the bottom band. The footer stays in the page flow, because the band is
+     taken. */
+  .shell > .rail {
+    inset: auto 0 0 0;
+    width: auto;
+    height: var(--frame-edge);
+    flex-direction: row;
+    justify-content: center;
+    gap: 0;
+    padding: 0 var(--frame-outer-radius);
+    overflow: auto hidden;
+  }
+
+  .shell > .topbar {
+    padding-inline: var(--frame-edge);
+  }
+
+  .shell > .pulse-bar {
+    inset-inline: var(--frame-edge);
+  }
+
+  .shell > .shell-social-footer {
+    position: static;
+    height: auto;
+    padding: 14px 0 6px;
+  }
+}
+
+@media (max-width: 900px) {
+  .shell > .main {
+    margin-right: 0;
+  }
+
+  .coach-drawer {
+    left: var(--frame-edge);
+    width: auto !important;
+    max-width: none;
+  }
+
+  .main .drawer {
+    right: var(--frame-edge);
+    max-width: calc(100vw - 2 * var(--frame-edge));
+  }
+}
+
+@media (max-width: 365px) {
+  :root {
+    --frame-control: 28px;
+  }
+
+  .shell > .topbar {
+    gap: 4px;
+  }
+
+  .shell > .topbar :is(.coach-toggle, .filters-toggle) {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+}
+
+/* Touch-only screens use the existing static wordmark and footer. */
+@media (prefers-reduced-motion: reduce), (pointer: coarse) and (hover: none) {
+  .shell-flip-brand > span {
+    -webkit-text-fill-color: currentColor;
+    animation: none;
+  }
+
+  .shell-flip-brand > span::before,
+  .shell-flip-brand > span::after,
+  .shell-social-links::before,
+  .shell-social-links::after { display: none; }
+
+  .shell-social-card,
+  .shell-social-tooltip { transition: none; }
+}
+
+.main > .wave-grid-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.wave-grid-layer canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Keep the panel tint without reblurring the animated backdrop on every frame. */
+.main .glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-shader="off"] .main > .wave-grid-layer {
+  display: none;
+}
+
+.main :is(.screen-title, .hero .eyebrow, .hero .lede) {
+  text-shadow: 0 1px 4px var(--shell-black);
+}
+
+.ai-provider-panel {
+  width: 100%;
+  max-width: 32rem;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Right band: scroll progress. The window scrollbar is hidden so it cannot widen the right band;
+   this slim track gives the same cue and mirrors the rail in the left band.
+   --------------------------------------------------------------------------------------------- */
+.frame-scroll {
+  display: none;
+  position: fixed;
+  z-index: 6;
+  top: calc(var(--frame-edge-top) + var(--frame-radius));
+  bottom: calc(var(--frame-edge) + var(--frame-radius));
+  right: calc((var(--frame-edge) - 3px) / 2);
+  width: 3px;
+  border-radius: 3px;
+  background: var(--white-6);
+  pointer-events: none;
+}
+
+.frame-scroll > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--palette-royal300), var(--palette-royal500));
+  box-shadow: 0 0 10px var(--glow-royal);
+  transform: scaleY(0);
+  transform-origin: top;
+}
+
+@supports (animation-timeline: scroll()) {
+  .frame-scroll {
+    display: block;
+  }
+
+  .frame-scroll > span {
+    animation: frame-scroll-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes frame-scroll-progress {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Polish
+   --------------------------------------------------------------------------------------------- */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+:is(h1, h2, h3, .screen-title, .panel-title) {
+  text-wrap: balance;
+}
+
+:is(p, .lede, .card-note) {
+  text-wrap: pretty;
+}
+
+::selection {
+  color: var(--palette-white);
+  background: color-mix(in srgb, var(--palette-royal500) 55%, transparent);
+}
+
+/* Inner scroll areas (Coach, drawers, the trades grid) get a slim scrollbar in the palette. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--palette-border) transparent;
+}
+
+.main .glass.panel:hover {
+  box-shadow: var(--elev-3);
+}
+
+
+/* Each screen settles in from just below. Transform only, so contrast never dips mid-animation. */
+.main > :is(.dashboard, .page, .import-screen, .trades) {
+  animation: frame-screen-in 320ms var(--motion-ease) both;
+}
+
+@keyframes frame-screen-in {
+  from { transform: translateY(8px); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main > :is(.dashboard, .page, .import-screen, .trades) {
+    animation: none;
+  }
+
+}
