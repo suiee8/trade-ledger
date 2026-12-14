@@ -15,29 +15,29 @@ export const chapters = [
     route: "analytics",
     title: "Analytics",
     icon: IconAnalytics,
-    heading: "Where did your returns come from?",
-    copy: "Trace your running profit and loss from the first close to the last. Compare markets and setups to see how much each contributed and how far your results fell from their peak.",
+    heading: "Trading performance",
+    copy: "Compare returns by market, setup and holding time. Select a day to see its trades, or check how long it took to recover from a drawdown.",
   },
   {
     route: "behavior",
     title: "Behavior",
     icon: IconBehavior,
-    heading: "Did following the plan matter?",
-    copy: "Compare win rates and results for trades that followed your rules and those that didn’t. Record plan adherence in your export to see this breakdown alongside long and short positions.",
+    heading: "Plan adherence",
+    copy: "Compare trades on and off plan. Review entries after a loss, changes in position size and days with more than ten trades.",
   },
   {
     route: "simulator",
     title: "Simulator",
     icon: IconSimulator,
-    heading: "What if you only took longs?",
-    copy: "Replay the same journal with one direction or leave out a setup. See what changes in the total and drawdown while the original trades stay intact.",
+    heading: "Long and short positions",
+    copy: "Replay the journal with a daily loss cap or a limit on entries. Compare the result with the original trades.",
   },
   {
     route: "trades",
     title: "Trades",
     icon: IconTrades,
-    heading: "Which trades tell the story?",
-    copy: "Look up the closes behind the curve. Check direction, setup and results by market, or see how many executions and liquidation fills made up a futures position.",
+    heading: "Recent trades",
+    copy: "Check entry and exit prices, fees, time held and planned risk. For futures, review the fills and liquidations behind each position.",
   },
 ] as const;
 const format = (v: number) =>
@@ -98,9 +98,18 @@ function Snapshot({
               <span>
                 {plan ? planLabel(g.name) : g.name} · {g.count} trades
               </span>
-              <b>{((g.wins / g.count) * 100).toFixed(1)}%</b>
+              <b>
+                {g.decided
+                  ? ((g.wins / g.decided) * 100).toFixed(1) + "%"
+                  : "—"}
+              </b>
             </div>
-            <meter min={0} max={g.count} value={g.wins} aria-label={g.name} />
+            <meter
+              min={0}
+              max={g.decided || 1}
+              value={g.wins}
+              aria-label={g.name}
+            />
           </div>
         ))}
       </div>
@@ -129,8 +138,8 @@ function Snapshot({
           ],
           [
             "Win rate",
-            stats.count
-              ? ((100 * stats.wins) / stats.count).toFixed(1) + "%"
+            stats.decided
+              ? ((100 * stats.wins) / stats.decided).toFixed(1) + "%"
               : "—",
           ],
           ["Max drawdown", format(stats.dd)],
@@ -199,36 +208,20 @@ export function Introduction({
     <div className="journal-home">
       <header className="intro">
         <p className="overline">Private trading journal</p>
-        <h1>
-          Your trades,
-          <br />
-          <em>in perspective.</em>
-        </h1>
+        <h1>Trade Ledger</h1>
         <p className="intro-copy">
-          Trade Ledger turns your broker or exchange history into a personal
-          trading journal. See where you made money, how much you risked and
-          which habits shaped your results.
+          Import your broker statement to review P&L, drawdowns and execution
+          history. Compare setups, check what happened after a loss and test
+          trading rules against your own records.
         </p>
         <div className="row-actions">{actions}</div>
         <p className="privacy-line">
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            fill="none"
-            strokeWidth="1.8"
-            aria-hidden="true"
-          >
-            <rect x="5" y="10" width="14" height="11" rx="3" />
-            <path d="M8 10V7a4 4 0 018 0v3M12 14v3" />
-          </svg>
           Files stay in your browser. Refreshing clears your journal.
         </p>
       </header>
       <section className="tour" aria-labelledby="tour-title">
         <div className="tour-head">
-          <h2 id="tour-title">Explore the journal</h2>
+          <h2 id="tour-title">Journal preview</h2>
           <div className="tour-tabs">
             {chapters.map((item) => (
               <button
@@ -245,7 +238,7 @@ export function Introduction({
         <div className="tour-body">
           <div className="tour-copy">
             <p className="overline">
-              {rows ? "Your journal" : "Interactive sample"}
+              {rows ? "Your journal" : "Sample data · 1,000 trades"}
             </p>
             <h3>{section.heading}</h3>
             <p>{section.copy}</p>
@@ -254,7 +247,7 @@ export function Introduction({
               disabled={busy}
               onClick={() => open(section.route)}
             >
-              {rows ? "Open" : "Try"} {section.title}
+              {rows ? "Open" : "Open sample"} {section.title}
               <IconArrow />
             </button>
           </div>
@@ -274,7 +267,7 @@ export function Introduction({
       <section className="walkthrough">
         <div>
           <p className="overline">Getting started</p>
-          <h2>From export to review</h2>
+          <h2>File requirements</h2>
           <p>
             Start with a file from your broker, or use the template to build a
             journal from scratch.
@@ -290,16 +283,16 @@ export function Introduction({
               "Choose CSV or XLSX files in one currency. Select multiple files together if your history is split across exports.",
             ],
             [
-              "Review the evidence",
+              "Review trades with Coach",
               "Open Coach to inspect losses, strengths and streaks. Ask how your drawdown would change without short trades, then check the supporting results.",
             ],
             [
-              "Keep a record",
+              "Export reports",
               "Download your Coach review and seven-day plan, or export your filtered report with the underlying trades. Keep the original files to reopen your journal.",
             ],
           ].map(([title, copy], i) => (
             <li key={title}>
-              <b>0{i + 1}</b>
+              <b>{i + 1}</b>
               <div>
                 <h3>{title}</h3>
                 <p>{copy}</p>

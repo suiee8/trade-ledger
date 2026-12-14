@@ -2,11 +2,16 @@ import { CoachPanel } from "./CoachPanel";
 import { review } from "./coach.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { group, summary, type Trade } from "./analysis.ts";
+import { summary, type Trade } from "./analysis.ts";
 import { Shell } from "./components/Shell";
 import { ROUTE_LABELS, type Route } from "./routes";
-import { Introduction, chapters, planLabel } from "./components/Introduction";
-import { Curve } from "./components/Curve";
+import { Introduction } from "./components/Introduction";
+import { Analytics } from "./components/Analytics";
+import { Behavior } from "./components/Behavior";
+import { Simulator } from "./components/Simulator";
+import { Trades } from "./components/Trades";
+import { defaults, replay } from "./replay";
+import { day } from "./performance";
 import { Guide } from "./components/Guide";
 import { IconArrow, IconImport } from "./components/icons";
 import "@fontsource/jetbrains-mono/latin-400.css";
@@ -19,6 +24,7 @@ import "./theme.css";
 import "./components/shell-effects.css";
 import "./style.css";
 import "./journal.css";
+import "./reports.css";
 
 const fmt = (n: number) =>
   n.toLocaleString("en-US", {
@@ -123,6 +129,7 @@ function Coach({ trades, currency }: { trades: Trade[]; currency: string }) {
 }
 
 function Report({
+  navigate,
   rows,
   tab,
   coach,
@@ -130,34 +137,72 @@ function Report({
 }: {
   rows: Trade[];
   tab: string;
+  navigate: (route: Route) => void;
   coach: boolean;
   close: () => void;
 }) {
   const [symbol, setSymbol] = useState(""),
-    [page, setPage] = useState(0);
-  const [exclude, setExclude] = useState(""),
-    [side, setSide] = useState("");
-  const selected = useMemo(
-    () => rows.filter((t) => !symbol || symbol === t.symbol),
-    [rows, symbol],
-  );
+    [from, setFrom] = useState(""),
+    [to, setTo] = useState(""),
+    [outcome, setOutcome] = useState("");
+  const [rules, setRules] = useState(defaults);
+  const [selection, setSelection] = useState<{
+    name: string;
+    items: Trade[];
+  } | null>(null);
   const simulated = tab === "Simulator";
-  const trades = useMemo(
+  const drill = tab === "Trades" ? selection : null;
+  useEffect(() => {
+    if (tab !== "Trades") setSelection(null);
+  }, [tab]);
+  const selected = useMemo(
     () =>
-      simulated
-        ? selected.filter(
-            (t) =>
-              (!exclude || t.setup !== exclude) && (!side || t.side === side),
-          )
-        : selected,
-    [selected, exclude, side, simulated],
+      rows.filter(
+        (t) =>
+          (!symbol || t.symbol === symbol) &&
+          (!from || day(t) >= from) &&
+          (!to || day(t) <= to) &&
+          (!outcome || Math.sign(t.pnl) === +outcome),
+      ),
+    [rows, symbol, from, to, outcome],
   );
+  const simulation = useMemo(
+    () => (simulated ? replay(selected, rules) : null),
+    [selected, rules, simulated],
+  );
+  const trades = simulation?.trades ?? drill?.items ?? selected;
   const m = useMemo(() => summary(trades), [trades]);
-  const groups = useMemo(
-    () => group(trades, tab === "Behavior" ? "plan" : "setup"),
-    [trades, tab],
-  );
-  const sides = useMemo(() => group(trades, "side"), [trades]);
+  const scope = [
+    symbol || "All markets",
+    from && "From " + from,
+    to && "Through " + to,
+    outcome && { "1": "Wins", "-1": "Losses", "0": "Flat" }[outcome],
+    drill?.name,
+    simulated && "Simulator",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const inspect = (name: string, items: Trade[]) => {
+    const members = new Set(items);
+    setSelection({ name, items: selected.filter((t) => members.has(t)) });
+    navigate("trades");
+  };
+  function reset() {
+    setSelection(null);
+    setSymbol("");
+    setFrom("");
+    setTo("");
+    setOutcome("");
+    setRules(defaults);
+  }
+  const reportKey = JSON.stringify([
+    symbol,
+    from,
+    to,
+    outcome,
+    drill?.name,
+    simulated && rules,
+  ]);
   const currency = rows[0].currency;
   const estimate = !!rows[0].fills;
   const labelPnl = estimate ? "Est. gross P&L" : "Net P&L";
@@ -167,6 +212,8 @@ function Report({
         JSON.stringify(
           {
             currency,
+            scope,
+            ...(simulated ? { simulationRules: rules } : {}),
             ...(estimate
               ? {
                   estimatedGross: m.total,
@@ -195,100 +242,102 @@ function Report({
   return (
     <>
       {coach && (
-        <CoachPanel
-          key={JSON.stringify([symbol, simulated, exclude, side])}
-          rows={trades}
-          scope={
-            (symbol || "All markets") +
-            (simulated
-              ? " · Simulator " +
-                (side || "both sides") +
-                (exclude ? " excluding " + exclude : "")
-              : "")
-          }
-          close={close}
-        >
+        <CoachPanel key={reportKey} rows={trades} scope={scope} close={close}>
           <Coach trades={trades} currency={currency} />
         </CoachPanel>
       )}
       <div className="row">
         <h1 className="screen-title">{tab}</h1>
-        <div className="row-actions">
+        <div className="row-actions report-filters">
           <select
             aria-label="Market"
             value={symbol}
             onChange={(e) => {
+              setSelection(null);
               setSymbol(e.target.value);
-              setPage(0);
             }}
           >
             <option value="">All markets</option>
-            {[...new Set(rows.map((t) => t.symbol))].sort().map((s) => (
-              <option key={s}>{s}</option>
+            {[...new Set(rows.map((t) => t.symbol))].sort().map((v) => (
+              <option key={v}>{v}</option>
             ))}
           </select>
+          <select
+            aria-label="Outcome"
+            value={outcome}
+            onChange={(e) => {
+              setSelection(null);
+              setOutcome(e.target.value);
+            }}
+          >
+            <option value="">All outcomes</option>
+            <option value="1">Winners</option>
+            <option value="-1">Losers</option>
+            <option value="0">Flat</option>
+          </select>
+          <label>
+            From{" "}
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => {
+                setSelection(null);
+                setFrom(e.target.value);
+              }}
+            />
+          </label>
+          <label>
+            To{" "}
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => {
+                setSelection(null);
+                setTo(e.target.value);
+              }}
+            />
+          </label>
+          {(symbol || from || to || outcome || drill) && (
+            <button className="btn" onClick={reset}>
+              Reset filters
+            </button>
+          )}
           <button className="btn" onClick={download}>
             Export report
           </button>
         </div>
       </div>
-      <p className="report-intro">
-        {chapters.find((c) => c.title === tab)?.copy}
-      </p>
-      {simulated && (
-        <section className="glass panel">
-          <h2 className="panel-title">Replay with filters</h2>
-          <div className="row-actions">
-            <select
-              aria-label="Exclude setup"
-              value={exclude}
-              onChange={(e) => setExclude(e.target.value)}
-            >
-              <option value="">Keep all setups</option>
-              {[...new Set(rows.map((t) => t.setup))].map((s) => (
-                <option key={s} value={s}>
-                  Exclude {s}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Direction"
-              value={side}
-              onChange={(e) => setSide(e.target.value)}
-            >
-              <option value="">All directions</option>
-              <option>Long</option>
-              <option>Short</option>
-            </select>
-          </div>
-          <p>
-            Original {labelPnl} {fmt(summary(selected).total)} {currency} ·
-            Difference {fmt(m.total - summary(selected).total)} {currency}.
-            Filters leave your imported trades unchanged.
-          </p>
-        </section>
+      {drill && (
+        <div className="row">
+          <strong>
+            {drill.name} · {trades.length} trades
+          </strong>
+          <button className="btn" onClick={() => setSelection(null)}>
+            Clear selection
+          </button>
+        </div>
       )}
       {estimate && (
-        <section className="glass panel" role="note">
-          <strong>
+        <details className="estimate">
+          <summary>
             Estimated gross P&L ·{" "}
             {trades.reduce((n, t) => n + (t.fills ?? 0), 0)} fills ·{" "}
             {trades.reduce((n, t) => n + (t.liquidations ?? 0), 0)} liquidation
-            fills
-          </strong>
+            fills · Before fees and funding
+          </summary>
           <p>
             Each trade runs from flat to flat. Assumes one account starting
             flat, one net position per market, linear contracts with multiplier
             1 and a shared quote currency. Fees and funding are excluded. Use
             closed trades with net P&L for exact results.
           </p>
-        </section>
+        </details>
       )}
       <div className="kpi-strip">
         {[
           [labelPnl + " · " + currency, fmt(m.total)],
           ["Closed trades", m.count],
-          ["Win rate", pct(m.wins, m.count)],
+          ["Win rate", pct(m.wins, m.decided)],
           ["Max drawdown", fmt(m.dd)],
         ].map(([name, value], i) => (
           <section className="glass panel kpi" key={name}>
@@ -303,7 +352,10 @@ function Report({
                     ? "Before fees and funding"
                     : "Sum of closed results",
                   "Ordered by close time",
-                  m.wins + " profitable trades",
+                  m.wins +
+                    " wins · " +
+                    (m.count - m.decided) +
+                    " flat excluded",
                   "Largest peak-to-trough drop",
                 ][i]
               }
@@ -311,135 +363,31 @@ function Report({
           </section>
         ))}
       </div>
-      {tab === "Trades" ? (
-        <section className="glass panel">
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    "Close · UTC",
-                    "Market",
-                    "Direction",
-                    estimate ? "Exit details" : "Setup",
-                    labelPnl,
-                  ].map((v) => (
-                    <th key={v}>{v}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {trades.slice(page * 25, page * 25 + 25).map((t, i) => (
-                  <tr key={i}>
-                    <td>{t.date.slice(0, 16).replace("T", " ")}</td>
-                    <td>{t.symbol}</td>
-                    <td>{t.side}</td>
-                    <td>
-                      {estimate
-                        ? t.fills +
-                          " fills · " +
-                          t.liquidations +
-                          " liquidation fills"
-                        : t.setup}
-                    </td>
-                    <td className={tone(t.pnl)}>{fmt(t.pnl)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="row">
-            <button
-              className="btn"
-              disabled={!page}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </button>
-            {page + 1} / {Math.ceil(trades.length / 25)}
-            <button
-              className="btn"
-              disabled={(page + 1) * 25 >= trades.length}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </button>
-          </div>
-        </section>
-      ) : (
-        <>
-          {tab !== "Behavior" && (
-            <section className="glass panel">
-              <div className="row">
-                <h2 className="panel-title">Cumulative P&L</h2>
-                <small>{currency} · Zero baseline</small>
-              </div>
-              <Curve values={m.curve} rows={trades} />
-              <div className="row">
-                <small>{trades[0]?.date.slice(0, 10)}</small>
-                <small>{trades.at(-1)?.date.slice(0, 10)}</small>
-              </div>
-            </section>
-          )}
-          {(tab === "Behavior"
-            ? ([
-                ["Plan followed", groups],
-                ["Direction", sides],
-              ] as const)
-            : ([
-                [estimate ? "Direction" : "Setup", estimate ? sides : groups],
-              ] as const)
-          ).map(([label, list]) => (
-            <section className="glass panel" key={label}>
-              <h2 className="panel-title">{label}</h2>
-              {label === "Plan followed" &&
-                list.length === 1 &&
-                list[0].name === "Unknown" && (
-                  <p className="muted">
-                    Add a plan_followed column with yes or no for each trade to
-                    compare outcomes.
-                  </p>
-                )}
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>{label}</th>
-                      <th>Trades</th>
-                      <th>Win rate</th>
-                      <th>{labelPnl}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {list.map((g) => (
-                      <tr key={g.name}>
-                        <td>
-                          {label === "Plan followed"
-                            ? planLabel(g.name)
-                            : g.name}
-                        </td>
-                        <td>{g.count}</td>
-                        <td>
-                          <div className="ratio">
-                            <meter
-                              min="0"
-                              max={g.count}
-                              value={g.wins}
-                              aria-label="Winning trades"
-                            />
-                            {pct(g.wins, g.count)}
-                          </div>
-                        </td>
-                        <td className={tone(g.total)}>{fmt(g.total)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ))}
-        </>
+      {simulated && outcome && (
+        <p className="estimate">
+          Outcome filters use information only available after closing. Reset
+          filters to replay the full history.
+        </p>
       )}
+      {simulated && simulation && selected.length > 0 && (
+        <Simulator
+          rows={selected}
+          rules={rules}
+          setRules={setRules}
+          result={simulation}
+        />
+      )}
+      {!trades.length ? (
+        <p className="glass panel">
+          No matching trades. Adjust the filters or reset the rules.
+        </p>
+      ) : tab === "Trades" ? (
+        <Trades key={reportKey} rows={trades} />
+      ) : tab === "Behavior" ? (
+        <Behavior key={reportKey} rows={trades} inspect={inspect} />
+      ) : tab === "Analytics" ? (
+        <Analytics key={reportKey} rows={trades} inspect={inspect} />
+      ) : null}
     </>
   );
 }
@@ -663,6 +611,7 @@ function App() {
         <div className="dashboard">
           <Report
             key={data.id}
+            navigate={navigate}
             rows={data.rows}
             tab={ROUTE_LABELS[route]}
             coach={coach}

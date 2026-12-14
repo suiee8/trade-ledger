@@ -6,34 +6,65 @@ const number = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 
-export function Curve({ rows, values }: { rows: Trade[]; values: number[] }) {
+export function Curve({
+  rows,
+  values,
+  comparison,
+  label = "Cumulative P&L",
+  axis = false,
+}: {
+  rows: Trade[];
+  values: number[];
+  comparison?: number[];
+  label?: string;
+  axis?: boolean;
+}) {
   const gradient = useId();
   const [point, setPoint] = useState<number | null>(null);
-  const { path, y } = useMemo(() => {
-    const min = values.reduce((a, b) => Math.min(a, b), 0),
-      max = values.reduce((a, b) => Math.max(a, b), 0);
+  const { path, y, reference, min, max } = useMemo(() => {
+    const min = values.reduce(
+        (a, b) => Math.min(a, b),
+        comparison?.reduce((a, b) => Math.min(a, b), 0) ?? 0,
+      ),
+      max = values.reduce(
+        (a, b) => Math.max(a, b),
+        comparison?.reduce((a, b) => Math.max(a, b), 0) ?? 0,
+      );
     const y = (v: number) => 180 - (160 * (v - min)) / (max - min || 1);
-    // Preserve the extremes of each pixel bucket even on very large journals.
-    const step = Math.max(1, Math.ceil(values.length / 1600));
-    let path = "M0 " + y(values[0]);
-    for (let start = 1; start < values.length; start += step) {
-      const end = Math.min(start + step, values.length);
-      let lo = start,
-        hi = start;
-      for (let i = start + 1; i < end; i++) {
-        if (values[i] < values[lo]) lo = i;
-        if (values[i] > values[hi]) hi = i;
+    function line(values: number[]) {
+      // Preserve the extremes of each pixel bucket even on very large journals.
+      const step = Math.max(1, Math.ceil(values.length / 1600));
+      let path = "M0 " + y(values[0]);
+      for (let start = 1; start < values.length; start += step) {
+        const end = Math.min(start + step, values.length);
+        let lo = start,
+          hi = start;
+        for (let i = start + 1; i < end; i++) {
+          if (values[i] < values[lo]) lo = i;
+          if (values[i] > values[hi]) hi = i;
+        }
+        for (const i of new Set([
+          Math.min(lo, hi),
+          Math.max(lo, hi),
+          end - 1,
+        ])) {
+          path +=
+            "L" +
+            ((900 * i) / (values.length - 1)).toFixed(2) +
+            " " +
+            y(values[i]).toFixed(2);
+        }
       }
-      for (const i of new Set([Math.min(lo, hi), Math.max(lo, hi), end - 1])) {
-        path +=
-          "L" +
-          ((900 * i) / (values.length - 1)).toFixed(2) +
-          " " +
-          y(values[i]).toFixed(2);
-      }
+      return path;
     }
-    return { path, y };
-  }, [values]);
+    return {
+      path: line(values),
+      y,
+      min,
+      max,
+      reference: comparison && line(comparison),
+    };
+  }, [values, comparison]);
   const i = Math.min(rows.length, point ?? rows.length);
   if (!rows.length)
     return (
@@ -46,7 +77,7 @@ export function Curve({ rows, values }: { rows: Trade[]; values: number[] }) {
     <div className="curve">
       <svg
         role="img"
-        aria-label="Cumulative profit and loss by closing order"
+        aria-label={label + " by closing order"}
         viewBox="0 0 900 200"
         preserveAspectRatio="none"
       >
@@ -74,7 +105,23 @@ export function Curve({ rows, values }: { rows: Trade[]; values: number[] }) {
           vectorEffect="non-scaling-stroke"
           d={path}
         />
+        {reference && (
+          <path
+            fill="none"
+            stroke="#e2b787"
+            strokeWidth="1.6"
+            vectorEffect="non-scaling-stroke"
+            d={reference}
+          />
+        )}
       </svg>
+      {axis && (
+        <div className="axis">
+          <span>{number.format(max)}</span>
+          <span>{number.format((max + min) / 2)}</span>
+          <span>{number.format(min)}</span>
+        </div>
+      )}
       <span
         className="curve-dot"
         style={{ left: pos + "%", top: y(values[i]) / 2 + "%" }}
@@ -84,16 +131,17 @@ export function Curve({ rows, values }: { rows: Trade[]; values: number[] }) {
           <output style={pos > 50 ? { right: 6 } : { left: 6 }}>
             {i ? rows[i - 1].date.slice(0, 10) : "Start"} ·{" "}
             {number.format(values[i])}
+            {comparison && " / " + number.format(comparison[i])}
           </output>
         </div>
       )}
       <input
-        aria-label="Inspect cumulative P&L by trade"
+        aria-label={"Inspect " + label + " by trade"}
         type="range"
         min={0}
         max={rows.length}
         value={i}
-        aria-valuetext={`After ${i} trades, ${number.format(values[i])}`}
+        aria-valuetext={`After ${i} trades, ${number.format(values[i])}{comparison&&" / "+number.format(comparison[i])}`}
         onChange={(e) => setPoint(+e.target.value)}
         onFocus={() => setPoint(i)}
         onBlur={() => setPoint(null)}

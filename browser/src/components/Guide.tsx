@@ -41,7 +41,8 @@ export function Guide({
           </dl>
           <p>
             Keep your CSV or XLSX to import again. A downloaded JSON report is a
-            record of the selected results, not a journal backup.
+            record of the selected results. Use the original file to reopen your
+            journal.
           </p>
         </section>
       </div>
@@ -100,6 +101,15 @@ export function Guide({
               timestamp) and <code>net_pnl</code> after costs. Include{" "}
               <code>currency</code> if it isn’t USD. For simple stocks the
               template uses prices, side and quantity instead.
+            </p>
+          </details>
+          <details>
+            <summary>Optional analysis columns</summary>
+            <p>
+              Include entry_time and exit_time with times for holding periods,
+              re-entry analysis and daily limits. Add qty, planned_risk,
+              r_multiple, fees and stop_loss for the risk report. Use setup,
+              session, plan_followed, emotion and account to group trades.
             </p>
           </details>
           <details>

@@ -80,7 +80,7 @@ export function analyze(rows: Trade[], progress = (s: string) => {}) {
     if (t.setup !== "Unlabeled") add("Setup · " + t.setup, i);
     if (t.side !== "Other") add("Direction · " + t.side, i);
     if (t.plan) add("Plan followed · " + t.plan, i);
-    add("Close hour · " + t.date.slice(11, 13) + ":00 UTC", i);
+    if (!t.dateOnly) add("Close hour · " + t.date.slice(11, 13) + ":00 UTC", i);
     if (days.get(t.date.slice(0, 10))! > limit) add("High activity days", i);
     if (i && rows[i - 1].pnl < 0) add("Following a loss", i);
   });
@@ -150,8 +150,10 @@ export function analyze(rows: Trade[], progress = (s: string) => {}) {
     " trades · " +
     fmt(m.total) +
     " total · " +
-    fmt((m.wins * 100) / m.count) +
-    "% wins · " +
+    (m.decided
+      ? fmt((m.wins * 100) / m.decided) + "% wins excluding flats"
+      : "All flat") +
+    " · " +
     fmt(m.total / m.count) +
     " average per trade.";
   const risk =

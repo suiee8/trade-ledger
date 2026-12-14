@@ -98,7 +98,7 @@
     background: #406df5;
     color: white;
     border-color: #8fabff93;
-    box-shadow: 0 3px 15px #225fff55;
+    box-shadow: none;
   }
   .shell .rail-button:is(:hover, :focus-visible) {
     background: #203872;
@@ -124,13 +124,6 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.overline:before {
-  content: "";
-  width: 28px;
-  height: 2px;
-  background: #628dff;
-  box-shadow: 0 0 12px #416aff;
-}
 .intro h1 {
   margin: 22px 0 24px;
   font:
@@ -138,13 +131,6 @@
     sans-serif;
   letter-spacing: -0.067em;
   color: #f6f9ff;
-}
-.intro em {
-  font-style: normal;
-  color: #9cbaff;
-  background: linear-gradient(108deg, #d3e4ff, #87a9ff 70%);
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 .intro-copy {
   color: #c4d0e8;
@@ -177,12 +163,10 @@
 }
 .main .btn-primary,
 .main .btn[aria-pressed="true"] {
-  background: linear-gradient(155deg, #527fff, #2858ec);
-  border-color: #85a6ff80;
-  box-shadow:
-    0 4px 22px #245bf944,
-    inset 0 1px #fff3;
-  color: white;
+  background: #d5e5ff;
+  border-color: #d5e5ff;
+  box-shadow: none;
+  color: #000;
 }
 .main .btn:hover {
   border-color: #afceff;
@@ -376,9 +360,6 @@
   background: #fff;
   border: 2px solid #6397ff;
   transform: translate(-50%, -50%);
-  box-shadow:
-    0 0 0 5px #5083ff30,
-    0 0 15px #578bff;
 }
 .probe {
   position: absolute;

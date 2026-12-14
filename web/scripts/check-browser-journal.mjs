@@ -83,6 +83,24 @@ import assert from "node:assert/strict";
         () => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth,
       ),
     );
+    await text("Monte Carlo fan");
+    await click("Drawdown");
+    await p.getByLabel("Group trades by").selectOption({ label: "Holding time" });
+    await p.getByLabel("Min P&L", { exact: true }).fill("0.01");
+    await click("View 485 trades");
+    await text("P&L selection · 485 trades");
+    await click("Clear selection");
+    await click("Behavior");
+    await text("Discipline score");
+    await click("After a loss");
+    await text("After a loss · 514 trades");
+    await click("Clear selection");
+    await click("Simulator");
+    await p.getByLabel("Most trades per day").fill("1");
+    await text("3,393.07");
+    await p.getByText(/1,000 paired bootstrap samples/).waitFor();
+    await click("Reset rules");
+    await text("5,083.08");
     console.log(
       "requests",
       requests.length,
