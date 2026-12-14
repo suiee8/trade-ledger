@@ -5,12 +5,10 @@ import { createRoot } from "react-dom/client";
 import { group, summary, type Trade } from "./analysis.ts";
 import { Shell } from "./components/Shell";
 import { ROUTE_LABELS, type Route } from "./routes";
-import {
-  IconAnalytics,
-  IconBehavior,
-  IconSimulator,
-  IconTrades,
-} from "./components/icons";
+import { Introduction, chapters, planLabel } from "./components/Introduction";
+import { Curve } from "./components/Curve";
+import { Guide } from "./components/Guide";
+import { IconArrow, IconImport } from "./components/icons";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "@fontsource/manrope/latin-400.css";
@@ -20,6 +18,7 @@ import "@fontsource/sora/latin-600.css";
 import "./theme.css";
 import "./components/shell-effects.css";
 import "./style.css";
+import "./journal.css";
 
 const fmt = (n: number) =>
   n.toLocaleString("en-US", {
@@ -29,47 +28,6 @@ const fmt = (n: number) =>
 const pct = (n: number, d: number) =>
   d ? ((100 * n) / d).toFixed(1) + "%" : "—";
 const tone = (n: number) => (n < 0 ? "tone-loss" : "tone-profit");
-function Chart({ values }: { values: number[] }) {
-  const low = values.reduce((a, b) => Math.min(a, b)),
-    high = values.reduce((a, b) => Math.max(a, b));
-  const y = (v: number) => 180 - (160 * (v - low)) / (high - low || 1);
-  const path = values
-    .map(
-      (v, i) =>
-        (i ? "L" : "M") +
-        ((900 * i) / Math.max(1, values.length - 1)).toFixed(2) +
-        " " +
-        y(v).toFixed(2),
-    )
-    .join(" ");
-  return (
-    <svg
-      role="img"
-      aria-label="Cumulative profit and loss by closing time"
-      viewBox="0 0 900 200"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <linearGradient id="area" x1="0" x2="0" y1="0" y2="1">
-          <stop stopColor="#6384ee" stopOpacity=".28" />
-          <stop offset="1" stopColor="#6384ee" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {[20, 60, 100, 140, 180].map((a) => (
-        <path key={a} stroke="#253543" d={"M0 " + a + "h900"} />
-      ))}
-      <path stroke="#8494a7" strokeDasharray="4 6" d={"M0 " + y(0) + "h900"} />
-      <path d={path + " L900 200 H0 Z"} fill="url(#area)" />
-      <path
-        d={path}
-        stroke="#6384ee"
-        strokeWidth="2"
-        fill="none"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  );
-}
 function Coach({ trades, currency }: { trades: Trade[]; currency: string }) {
   const r = useMemo(() => review(trades), [trades]);
   const [focus, setFocus] = useState("Performance");
@@ -274,6 +232,9 @@ function Report({
           </button>
         </div>
       </div>
+      <p className="report-intro">
+        {chapters.find((c) => c.title === tab)?.copy}
+      </p>
       {simulated && (
         <section className="glass panel">
           <h2 className="panel-title">Replay with filters</h2>
@@ -335,6 +296,18 @@ function Report({
             <strong className={"kpi-value " + (i === 0 ? tone(m.total) : "")}>
               {value}
             </strong>
+            <span className="kpi-info">
+              {
+                [
+                  estimate
+                    ? "Before fees and funding"
+                    : "Sum of closed results",
+                  "Ordered by close time",
+                  m.wins + " profitable trades",
+                  "Largest peak-to-trough drop",
+                ][i]
+              }
+            </span>
           </section>
         ))}
       </div>
@@ -401,7 +374,7 @@ function Report({
                 <h2 className="panel-title">Cumulative P&L</h2>
                 <small>{currency} · Zero baseline</small>
               </div>
-              <Chart values={m.curve} />
+              <Curve values={m.curve} rows={trades} />
               <div className="row">
                 <small>{trades[0]?.date.slice(0, 10)}</small>
                 <small>{trades.at(-1)?.date.slice(0, 10)}</small>
@@ -419,6 +392,14 @@ function Report({
           ).map(([label, list]) => (
             <section className="glass panel" key={label}>
               <h2 className="panel-title">{label}</h2>
+              {label === "Plan followed" &&
+                list.length === 1 &&
+                list[0].name === "Unknown" && (
+                  <p className="muted">
+                    Add a plan_followed column with yes or no for each trade to
+                    compare outcomes.
+                  </p>
+                )}
               <div className="table-wrap">
                 <table>
                   <thead>
@@ -432,9 +413,23 @@ function Report({
                   <tbody>
                     {list.map((g) => (
                       <tr key={g.name}>
-                        <td>{g.name}</td>
+                        <td>
+                          {label === "Plan followed"
+                            ? planLabel(g.name)
+                            : g.name}
+                        </td>
                         <td>{g.count}</td>
-                        <td>{pct(g.wins, g.count)}</td>
+                        <td>
+                          <div className="ratio">
+                            <meter
+                              min="0"
+                              max={g.count}
+                              value={g.wins}
+                              aria-label="Winning trades"
+                            />
+                            {pct(g.wins, g.count)}
+                          </div>
+                        </td>
                         <td className={tone(g.total)}>{fmt(g.total)}</td>
                       </tr>
                     ))}
@@ -448,31 +443,6 @@ function Report({
     </>
   );
 }
-const sections = [
-  {
-    title: "Trades",
-    icon: IconTrades,
-    description: "Inspect individual trades, markets and net results.",
-  },
-  {
-    title: "Analytics",
-    icon: IconAnalytics,
-    description:
-      "Review P&L, win rate, drawdown, and performance by market or setup.",
-  },
-  {
-    title: "Behavior",
-    icon: IconBehavior,
-    description:
-      "Compare results by direction and whether you followed your plan.",
-  },
-  {
-    title: "Simulator",
-    icon: IconSimulator,
-    description: "Compare what-if rules against your trading history.",
-  },
-];
-
 function App() {
   const [route, setRoute] = useState<Route>("dashboard");
   const [coach, setCoach] = useState(false);
@@ -524,7 +494,11 @@ function App() {
       window.removeEventListener("pageshow", restore);
     };
   }, []);
-  async function load(files: File[], sample = false) {
+  async function load(
+    files: File[],
+    sample = false,
+    destination: Route | "coach" = "analytics",
+  ) {
     const id = ++serial.current;
     job.current?.terminate();
     setBusy(true);
@@ -562,7 +536,8 @@ function App() {
         job.current = null;
         setBusy(false);
         setData({ rows: reply.result, sample, id });
-        navigate("analytics");
+        navigate(destination === "coach" ? "analytics" : destination);
+        if (destination === "coach") setCoach(true);
       };
       w.postMessage(files);
     } catch {
@@ -575,6 +550,7 @@ function App() {
       disabled={busy}
       onClick={() => input.current?.click()}
     >
+      <IconImport />
       {busy ? "Analyzing…" : data ? "Replace trades" : "Import trades"}
     </button>
   );
@@ -583,7 +559,7 @@ function App() {
   );
   const sampleButton = (
     <button className="btn" disabled={busy} onClick={() => load([], true)}>
-      Explore 1,000 sample trades
+      Explore 1,000 sample trades <IconArrow />
     </button>
   );
   return (
@@ -694,142 +670,61 @@ function App() {
           />
         </div>
       ) : route === "dashboard" ? (
-        <div className="journal-home">
-          <header className="glass panel journal-welcome">
-            <p className="eyebrow">Private trading journal</p>
-            <h1 className="screen-title">Trade Ledger</h1>
-            <p className="lede">
-              Understand your trading from your own records. Import a trade
-              history, review the results, and see which habits shape your
-              performance.
-            </p>
-            <div className="row-actions">
-              {data ? (
-                <>
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => navigate("trades")}
-                  >
-                    View trades
+        <Introduction
+          rows={data?.rows}
+          busy={busy}
+          open={(next) => {
+            if (next === "import") navigate("import");
+            else if (!data) void load([], true, next);
+            else if (next === "coach") {
+              window.scrollTo(0, 0);
+              setCoach(true);
+            } else navigate(next);
+          }}
+          actions={
+            data ? (
+              <>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => navigate("analytics")}
+                >
+                  Open Analytics
+                </button>
+                <button className="btn" onClick={() => navigate("trades")}>
+                  View trades
+                </button>
+              </>
+            ) : (
+              <>
+                {pick}
+                {sampleButton}
+                {busy && (
+                  <button className="btn" onClick={clear}>
+                    Cancel
                   </button>
-                  <button className="btn" onClick={() => navigate("analytics")}>
-                    Open Analytics
-                  </button>
-                </>
-              ) : (
-                <>
-                  {pick}
-                  <a className="btn" href="/template.csv" download>
-                    Download template
-                  </a>
-                  {sampleButton}
-                  {busy && (
-                    <button className="btn" onClick={clear}>
-                      Cancel
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-            <p className="muted">
-              Your files stay in this tab. Closing or refreshing it clears the
-              analysis.
-            </p>
-          </header>
-          <section className="glass panel journal-start">
-            <h2 className="panel-title">Get started</h2>
-            <ol>
-              <li>
-                Download a trade history CSV or XLSX from your exchange or
-                broker.
-              </li>
-              <li>
-                Import up to 20 MB and 100,000 trades together. See Import for
-                column requirements.
-              </li>
-              <li>Export your report before closing the tab to keep a copy.</li>
-            </ol>
-          </section>
-          <section>
-            <h2 className="panel-title">Explore your journal</h2>
-            <div className="journal-sections">
-              {sections.map(({ title, icon: Icon, description }) => (
-                <article className="glass panel" key={title}>
-                  <Icon />
-                  <h3>{title}</h3>
-                  <p className="muted">{description}</p>
-                </article>
-              ))}
-            </div>
-          </section>
-        </div>
+                )}
+              </>
+            )
+          }
+        />
       ) : (
-        <div className="import-screen">
-          <h1 className="screen-title">{ROUTE_LABELS[route]}</h1>
-          {route === "settings" ? (
-            <section className="glass panel">
-              <h2 className="panel-title">Private workspace</h2>
-              <p>
-                Trades stay in this tab. Closing or refreshing it clears your
-                journal. Sign-in does not save your trades.
-              </p>
-            </section>
-          ) : (
+        <Guide
+          route={route}
+          data={!!data}
+          busy={busy}
+          pick={() => input.current?.click()}
+          load={(files) => void load(files)}
+          actions={
             <>
-              {report && (
-                <p className="lede">
-                  Import trades or explore the sample journal to see your
-                  results.
-                </p>
-              )}
-              <button
-                className="dropzone glass"
-                disabled={busy}
-                onClick={() => input.current?.click()}
-              >
-                {busy
-                  ? "Analyzing…"
-                  : data
-                    ? "Select replacement files"
-                    : "Import trades"}
-              </button>
-              {!data && (
-                <div className="row-actions">
-                  {sampleButton}
-                  {busy && (
-                    <button className="btn" onClick={clear}>
-                      Cancel
-                    </button>
-                  )}
-                </div>
+              {sampleButton}
+              {busy && (
+                <button className="btn" onClick={clear}>
+                  Cancel
+                </button>
               )}
             </>
-          )}
-          <section className="glass panel import-notes">
-            <p>
-              CSV or XLSX · First worksheet · 20 MB and 100,000 trades per
-              batch. Select multiple files together to combine them. A
-              successful import replaces the previous batch.
-            </p>
-            <p>
-              For confirmed perpetual futures fills, select the complete history
-              for one account, including opening and closing fills. The app
-              estimates gross results from price and quantity.
-            </p>
-            <p>
-              For closed trades, include symbol, ISO exit date and net P&L. USD
-              is assumed when currency is missing. Use the template for simple
-              stock trades.{" "}
-              <a href="/template.csv" download>
-                Download template
-              </a>
-            </p>
-            <p>
-              Only reports you explicitly download are saved. Keep your original
-              files. No investment advice.
-            </p>
-          </section>
-        </div>
+          }
+        />
       )}
     </Shell>
   );

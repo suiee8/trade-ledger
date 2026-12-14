@@ -1,0 +1,841 @@
+/* One continuous night sky. The wave sits behind the main content and the navigation. */
+.shell > .main {
+  background:
+    radial-gradient(ellipse 52% 510px at 5% 65%, #0f235788, transparent 93%),
+    radial-gradient(ellipse 95% 720px at 90% 100%, #10245bb0, transparent 75%),
+    #070b16;
+  overflow: clip;
+}
+.main::before {
+  display: none;
+}
+.main > .tidal-field {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: clamp(660px, 55vw, 900px);
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 36% 42% at 80% 37%,
+      #315ed8 0%,
+      #153c9f 32%,
+      transparent 83%
+    ),
+    radial-gradient(ellipse 50% 63% at 93% 7%, #1b419b, transparent 80%),
+    radial-gradient(ellipse 55% 40% at 61% 51%, #123486, transparent 85%),
+    radial-gradient(ellipse 39% 64% at 0 28%, #102350, transparent 85%);
+  mask-image: linear-gradient(#000 65%, transparent);
+}
+.tidal-field canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(100deg, #0007, #0001 26%, #0002 42%, #000 61%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tidal-field canvas {
+    animation: tide 19s ease-in-out infinite alternate;
+    transform-origin: 70% 50%;
+  }
+  @keyframes tide {
+    0% {
+      transform: scale(1.045) translate(-1%, 1%);
+    }
+    100% {
+      transform: scale(1.11) translate(1%, -2%) rotate(-2deg);
+    }
+  }
+}
+.shell:not([data-route="dashboard"]) .tidal-field {
+  opacity: 0.56;
+}
+.shell .topbar {
+  padding-inline: clamp(18px, 3vw, 58px);
+}
+.shell .brand {
+  font-size: 17px;
+  gap: 11px;
+  letter-spacing: -0.035em;
+}
+.shell .topbar .coach-toggle {
+  background: #0e193aaa;
+  color: #f2f6ff;
+  border: 1px solid #b2cbff55;
+  font-weight: 600;
+  padding-inline: 21px;
+}
+.shell .topbar .coach-toggle:hover {
+  background: #385cd4;
+}
+.shell .topbar .coach-toggle.is-open {
+  background: #2f54cb;
+}
+.text-link svg,
+.main .btn svg {
+  width: 16px;
+  height: 16px;
+}
+@media (min-width: 801px) {
+  .shell > .rail {
+    left: 10px;
+    top: 116px;
+    bottom: 20px;
+    padding: 0;
+    gap: 9px;
+  }
+  .shell .rail-button {
+    background: #09132780;
+    border-color: #6487df38;
+    color: #bdcdf0;
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+  }
+  .shell .rail-button[aria-current="page"] {
+    background: #406df5;
+    color: white;
+    border-color: #8fabff93;
+    box-shadow: 0 3px 15px #225fff55;
+  }
+  .shell .rail-button:is(:hover, :focus-visible) {
+    background: #203872;
+    color: white;
+  }
+}
+.main > .journal-home {
+  display: block;
+  width: min(100% - 5vw, 1170px);
+  container-type: inline-size;
+}
+.intro {
+  padding: clamp(50px, 5.4vw, 92px) 0 clamp(68px, 6.8vw, 121px);
+}
+.overline {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #adc7ff;
+  font:
+    500 11px/1.5 "JetBrains Mono",
+    monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.overline:before {
+  content: "";
+  width: 28px;
+  height: 2px;
+  background: #628dff;
+  box-shadow: 0 0 12px #416aff;
+}
+.intro h1 {
+  margin: 22px 0 24px;
+  font:
+    600 clamp(48px, 6.4cqw, 80px)/1.055 "Sora",
+    sans-serif;
+  letter-spacing: -0.067em;
+  color: #f6f9ff;
+}
+.intro em {
+  font-style: normal;
+  color: #9cbaff;
+  background: linear-gradient(108deg, #d3e4ff, #87a9ff 70%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.intro-copy {
+  color: #c4d0e8;
+  max-width: min(51%, 530px);
+  font-size: clamp(16px, 1.55cqw, 19px);
+  line-height: 1.65;
+}
+.intro .row-actions {
+  margin-top: 32px;
+  gap: 12px;
+}
+.main .btn,
+.topbar .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 12px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 16px;
+  background-color: #101b31a6;
+  border-color: #b3ccff40;
+}
+.intro .btn {
+  padding: 13px 20px;
+  min-height: 49px;
+  font-size: 15px;
+}
+.main .btn-primary,
+.main .btn[aria-pressed="true"] {
+  background: linear-gradient(155deg, #527fff, #2858ec);
+  border-color: #85a6ff80;
+  box-shadow:
+    0 4px 22px #245bf944,
+    inset 0 1px #fff3;
+  color: white;
+}
+.main .btn:hover {
+  border-color: #afceff;
+  filter: brightness(1.13);
+}
+.intro .btn span {
+  font-size: 18px;
+}
+.privacy-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 18px;
+  color: #a3b4d2;
+  font-size: 13px;
+}
+.privacy-line svg {
+  flex: none;
+}
+.tour,
+.guide,
+.dashboard .glass.panel,
+.agent-panel section {
+  background: linear-gradient(120deg, #152443df, #0c1428ed 56%, #101a32e8);
+  box-shadow:
+    0 12px 38px #02071138,
+    inset 0 1px #ffffff08;
+  border: 1px solid #a1bdff30;
+  border-radius: 22px;
+}
+.tour,
+.guide {
+  padding: clamp(20px, 3cqw, 38px);
+}
+.journal-home :is(h2, h3),
+.guide h2 {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
+  color: #f5f8ff;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+}
+.journal-home h2,
+.guide h2 {
+  font-size: clamp(21px, 2.1cqw, 26px);
+}
+.tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #a5c2ff24;
+  padding-bottom: 24px;
+}
+.tour-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tour-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 11px 16px;
+  color: #bdc9df;
+  border-radius: 11px;
+  border: 1px solid transparent;
+}
+.tour-tabs svg {
+  width: 18px;
+  height: 18px;
+}
+.tour-tabs button:hover {
+  color: white;
+  background: #b3cdff10;
+}
+.tour-tabs button[aria-pressed="true"] {
+  background: #356aff33;
+  border-color: #648bfa77;
+  color: #deebff;
+}
+.tour-tabs button[aria-pressed="true"] svg {
+  color: #82aaff;
+}
+.tour-body,
+.walkthrough,
+.guide-columns {
+  display: grid;
+  grid-template-columns: 0.85fr 1.35fr;
+  gap: 6%;
+  align-items: center;
+}
+.tour-body {
+  padding-top: 30px;
+}
+.tour-copy h3 {
+  font-size: clamp(22px, 2.3cqw, 30px);
+  margin: 15px 0 12px;
+}
+.tour-copy p:not(.overline),
+.walkthrough p:not(.overline),
+.guide p,
+.guide dd,
+.report-intro,
+.guide-page .lede {
+  color: #bbc9e3;
+  line-height: 1.7;
+  font-size: 15px;
+}
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  margin-top: 18px;
+  font-weight: 600;
+  font-size: 15px;
+  color: #95b7ff;
+  text-decoration: none;
+}
+.text-link:hover {
+  color: white;
+  text-decoration: underline;
+}
+.tour-demo {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  gap: 15px;
+}
+.tour-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tour-stats > div {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.tour-demo small,
+.kpi-info,
+.dashboard small:not(.label) {
+  font-size: 12px;
+  color: #a5b5d1;
+}
+.tour-stats strong {
+  font:
+    500 clamp(16px, 1.9cqw, 23px)/1.2 "JetBrains Mono",
+    monospace;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.curve {
+  position: relative;
+  height: 155px;
+  min-width: 0;
+}
+.curve svg {
+  display: block;
+  height: 100%;
+  width: 100%;
+  overflow: visible;
+}
+.curve input {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+}
+.curve:focus-within {
+  outline: 1px solid #9fbfff;
+  border-radius: 8px;
+}
+.curve-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 100%;
+  background: #fff;
+  border: 2px solid #6397ff;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 5px #5083ff30,
+    0 0 15px #578bff;
+}
+.probe {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-left: 1px dashed #a6c6ff88;
+}
+.probe output {
+  position: absolute;
+  top: 0;
+  background: #081226;
+  color: #fff;
+  padding: 6px 9px;
+  border-radius: 8px;
+  white-space: nowrap;
+  box-shadow: 0 2px 15px #0006;
+  font:
+    12px "JetBrains Mono",
+    monospace;
+}
+.mini-trades > div {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr;
+  gap: 7px;
+  padding: 10px 0;
+  border-bottom: 1px solid #aac5ff24;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.mini-trades > div span:last-child {
+  text-align: right;
+  font-family: "JetBrains Mono", monospace;
+}
+.mini-bars > div {
+  margin-top: 14px;
+}
+meter {
+  appearance: none;
+  height: 8px;
+  display: block;
+  width: 100%;
+  background: #748ed133;
+  border: none;
+  border-radius: 9px;
+  overflow: hidden;
+}
+meter::-webkit-meter-bar {
+  background: transparent;
+  border: 0;
+}
+meter::-webkit-meter-optimum-value {
+  background: #6999ff;
+  border-radius: 9px;
+}
+meter::-moz-meter-bar {
+  background: #6999ff;
+  border-radius: 9px;
+}
+.mini-bars meter {
+  margin-top: 7px;
+}
+.walkthrough {
+  padding: 72px 2%;
+  align-items: start;
+}
+.walkthrough h2 {
+  margin: 18px 0;
+  font-size: clamp(28px, 3.4cqw, 42px);
+}
+.walkthrough ol {
+  list-style: none;
+  padding: 0;
+}
+.walkthrough li {
+  display: flex;
+  gap: 20px;
+  position: relative;
+}
+.walkthrough li:not(:last-child) {
+  padding-bottom: 30px;
+}
+.walkthrough li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 40px;
+  bottom: 0;
+  left: 19px;
+  border-left: 1px dashed #7096ff70;
+}
+.walkthrough b {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #719cff52;
+  background: #385bc22e;
+  color: #91afff;
+  border-radius: 50%;
+  font:
+    500 14px "JetBrains Mono",
+    monospace;
+}
+.walkthrough h3 {
+  font-size: 19px;
+  margin: 6px 0 8px;
+}
+.guide h2 {
+  margin-bottom: 20px;
+}
+.guide details {
+  border-top: 1px solid #8099cc33;
+}
+.guide details:first-of-type {
+  margin-top: 20px;
+}
+.guide summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  cursor: pointer;
+  padding: 17px 0;
+  font-weight: 600;
+}
+.guide summary::-webkit-details-marker {
+  display: none;
+}
+.guide summary::after {
+  content: "+";
+  color: #90b2ff;
+  font-size: 22px;
+}
+.guide details[open] summary::after {
+  content: "−";
+}
+.guide details p {
+  max-width: 78ch;
+  margin-bottom: 12px;
+}
+.guide details .text-link {
+  margin: 0 0 20px;
+}
+.guide-page {
+  margin: auto;
+  width: min(100%, 1080px);
+  padding: 32px 0 60px;
+}
+.main .screen-title {
+  font:
+    600 clamp(32px, 4vw, 50px)/1.2 "Sora",
+    sans-serif;
+  letter-spacing: -0.05em;
+  margin: 10px 0;
+  text-shadow: none;
+}
+.guide-page .lede,
+.report-intro {
+  max-width: 76ch;
+  color: #d7e3ff;
+  margin-bottom: 22px;
+}
+.guide-columns {
+  gap: 22px;
+  align-items: stretch;
+  grid-template-columns: 1fr 1fr;
+}
+.upload-box {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: stretch;
+}
+.upload-box .row-actions {
+  justify-content: center;
+}
+.file-picker {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 240px;
+  border: 1px dashed #779eff;
+  border-radius: 15px;
+  background: #3665e518;
+}
+.file-picker:hover {
+  background: #3665e536;
+}
+.file-picker svg {
+  width: 42px;
+  height: 42px;
+  color: #82a8ff;
+}
+.file-picker strong {
+  font:
+    600 22px "Sora",
+    sans-serif;
+}
+.file-picker small {
+  color: #b5c7ec;
+}
+.guide dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  margin: 24px 0;
+  gap: 16px;
+}
+.guide dd {
+  margin: 0;
+  text-align: right;
+}
+.guide code {
+  color: #d5e5ff;
+  overflow-wrap: anywhere;
+}
+.main .dashboard {
+  gap: 18px;
+}
+.main .dashboard .glass.panel {
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: 18px;
+}
+.dashboard .curve {
+  height: clamp(180px, 22vw, 310px);
+  margin: 10px 0;
+}
+.dashboard .curve svg[role="img"] {
+  height: 100%;
+}
+.dashboard th {
+  font-size: 13px;
+  color: #acbee0;
+  font-weight: 500;
+}
+.dashboard tr:hover td {
+  background: #6494ff0c;
+}
+.dashboard .kpi-value {
+  margin: 12px 0 8px;
+  font-size: clamp(20px, 2vw, 30px);
+  letter-spacing: -0.045em;
+}
+.dashboard .kpi .label {
+  color: #c1d2f1;
+}
+.dashboard .report-intro {
+  margin: -14px 0 2px;
+  max-width: 85ch;
+}
+.ratio {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ratio meter {
+  width: clamp(35px, 8vw, 140px);
+}
+.dashboard td:last-child,
+.dashboard th:last-child {
+  text-align: right;
+}
+.dashboard .table-wrap + .row {
+  margin-top: 18px;
+}
+.main .shell-social-footer {
+  margin: 48px 0 16px;
+}
+@container (max-width:900px) {
+  .tour-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .tour-tabs button {
+    flex: 1;
+    padding: 10px;
+  }
+  .intro-copy {
+    max-width: 65%;
+  }
+  .tour-body {
+    grid-template-columns: 1fr 1.2fr;
+    gap: 4%;
+  }
+}
+@container (max-width:700px) {
+  .tour-body,
+  .walkthrough {
+    grid-template-columns: 100%;
+    gap: 28px;
+  }
+  .intro-copy {
+    max-width: 480px;
+  }
+  .tour-tabs button {
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+  .tour-head {
+    padding-bottom: 16px;
+    gap: 16px;
+  }
+  .walkthrough {
+    padding: 42px 0;
+  }
+  .walkthrough li {
+    gap: 12px;
+  }
+  .tour-stats strong {
+    font-size: 16px;
+  }
+  .tour-demo small,
+  .mini-trades > div {
+    font-size: 11px;
+  }
+}
+@media (max-width: 800px) {
+  .main > .journal-home {
+    width: 100%;
+  }
+  .shell .brand {
+    font-size: 15px;
+    gap: 8px;
+  }
+  .guide-columns {
+    grid-template-columns: 1fr;
+  }
+  .shell .topbar .coach-toggle {
+    padding-inline: 12px;
+  }
+  .intro {
+    padding: 48px 6px 106px;
+  }
+  .intro h1 {
+    font-size: clamp(36px, 10.8vw, 62px);
+    margin: 17px 0;
+  }
+  .intro-copy {
+    font-size: 16px;
+  }
+  .intro .row-actions {
+    margin-top: 22px;
+  }
+  .intro .btn {
+    padding: 12px 14px;
+    min-height: 42px;
+    font-size: 14px;
+  }
+  .intro .btn span {
+    font-size: 14px;
+  }
+  .privacy-line {
+    font-size: 12px;
+    color: #e1ebff;
+  }
+  .main > .tidal-field {
+    height: 740px;
+    background:
+      radial-gradient(ellipse 98% 46% at 73% 64%, #3157c6, transparent 78%),
+      radial-gradient(ellipse 106% 51% at 80% 4%, #183b87, transparent 85%);
+  }
+  .tidal-field canvas {
+    mask-image: linear-gradient(#0007, transparent 25%, #0002 63%, #000 76%);
+  }
+  .main > .tidal-field {
+    mask-image: linear-gradient(#000 78%, transparent);
+  }
+  .dashboard .report-intro {
+    margin-top: 0;
+    font-size: 14px;
+  }
+  .main .btn {
+    font-size: 13px;
+    padding: 9px 13px;
+  }
+  .dashboard .kpi-strip {
+    gap: 10px;
+  }
+  .main .dashboard .glass.kpi {
+    padding: 13px;
+  }
+  .dashboard .kpi-info {
+    font-size: 11px;
+  }
+  .dashboard .kpi-value {
+    font-size: 19px;
+  }
+  .ratio meter {
+    display: none;
+  }
+  .guide-page {
+    padding: 20px 0;
+  }
+  .guide-page .guide {
+    padding: 18px;
+  }
+  .guide dl {
+    font-size: 14px;
+  }
+  .shell .main .shell-social-footer {
+    margin-block: 28px 0;
+  }
+  .tour,
+  .guide {
+    padding: 17px;
+  }
+  .main .tools {
+    margin-bottom: 10px;
+  }
+  .tour-demo .row {
+    gap: 4px;
+  }
+}
+@media (max-width: 380px) {
+  .tour-tabs button {
+    font-size: 10px;
+  }
+  .tour-stats strong {
+    font-size: 13px;
+  }
+  .tour-demo small {
+    font-size: 10px;
+  }
+  .mini-trades > div {
+    font-size: 10px;
+  }
+  .intro {
+    padding-bottom: 64px;
+  }
+}
+
+@media (min-width: 801px) and (max-width: 1100px) {
+  .tidal-field canvas {
+    mask-image: linear-gradient(100deg, #0005, #0001 32%, #0002 53%, #000 76%);
+  }
+}
+@media (max-width: 520px) {
+  .intro .btn {
+    font-size: 14px;
+  }
+  .intro .row-actions {
+    gap: 10px;
+  }
+  .privacy-line {
+    text-shadow: 0 1px 4px #061128;
+  }
+  .intro {
+    padding-top: 36px;
+  }
+}
+@media (min-width: 1040px) and (max-width: 1300px) {
+  .shell[data-coach-open="true"] .main > .journal-home {
+    width: 100%;
+  }
+  .shell[data-coach-open="true"] .guide-columns {
+    grid-template-columns: 1fr;
+  }
+}

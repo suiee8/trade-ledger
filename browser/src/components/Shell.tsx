@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
+import TidalField from "./TidalField";
 import { FlipBrand, LiquidFilter, SocialFooter } from "./ShellEffects";
 import { ROUTE_LABELS, type Route } from "../routes";
 import {
@@ -13,7 +14,6 @@ import {
 } from "./icons";
 
 const TOUCH_ONLY = "(pointer: coarse) and (hover: none)";
-const GlyphFieldBackground = lazy(() => import("./GlyphFieldBackground"));
 const SapphireAurora = lazy(() => import("../shader/SapphireAurora"));
 
 type ShellProps = {
@@ -152,11 +152,7 @@ export function Shell({
             </Suspense>
           </div>
         )}
-        {!touchOnly && shaderReady && (
-          <Suspense fallback={null}>
-            <GlyphFieldBackground />
-          </Suspense>
-        )}
+        <TidalField />
         {children}
         <SocialFooter />
       </main>

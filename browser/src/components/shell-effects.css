@@ -280,53 +280,16 @@ SOFTWARE.
   100% { opacity: var(--liquid-end-opacity, 0); }
 }
 
-/* Character stagger and two rotating faces follow the VengeanceUI FlipText reference. */
+/* The wordmark stays readable as its letters lift in sequence. */
 .shell-flip-brand {
-  display: inline-block;
-  line-height: 1;
   white-space: nowrap;
-  perspective: 1000px;
-  transform-style: preserve-3d;
 }
-
 .shell-flip-brand > span {
   display: inline-block;
-  position: relative;
-  height: 1.2em;
-  line-height: 1.2;
-  vertical-align: middle;
-  -webkit-text-fill-color: transparent;
-  transform-style: preserve-3d;
-  animation: shell-brand-flip 2.2s var(--flip-delay) infinite ease;
+  animation: brand-lift .6s var(--flip-delay) ease-out;
 }
-
-.shell-flip-brand > span::before,
-.shell-flip-brand > span::after {
-  content: attr(data-char);
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  -webkit-text-fill-color: currentColor;
-  backface-visibility: hidden;
-  animation: shell-brand-fade 2.2s var(--flip-delay) infinite ease;
-}
-
-.shell-flip-brand > span::after { transform: translateZ(0.6em); }
-
-.shell-flip-brand > span::before {
-  transform: rotateX(-90deg) translateZ(0.6em);
-  --flip-face-opacity: 1;
-}
-
-@keyframes shell-brand-flip {
-  0% { transform: rotateX(0deg); }
-  25%, 100% { transform: rotateX(90deg); }
-}
-
-@keyframes shell-brand-fade {
-  0% { opacity: 1; }
-  30%, 100% { opacity: var(--flip-face-opacity, 0); }
+@keyframes brand-lift {
+  45% { transform: translateY(-.14em); color: var(--palette-royal300); }
 }
 
 .shell-social-footer {
@@ -335,39 +298,32 @@ SOFTWARE.
   place-items: center;
 }
 
-/* The pill is exactly one control tall, so it has the same gap to the band edges as the header. */
 .shell-social-links {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: var(--frame-control);
-  gap: 6px;
-  position: relative;
-  padding: 0 10px;
-  background: var(--shell-black);
-  border: 1px solid var(--white-12);
-  border-radius: calc(var(--frame-control) / 2);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  gap:10px;
+  width:86px;
+  height:42px;
+  border-radius:21px;
+  background: #0b1329;
+  box-shadow: inset 0 0 0 1px var(--white-12);
 }
-
-.shell-social-links::before,
-.shell-social-links::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--white-24), transparent) no-repeat;
-  background-size: 60% 100%;
-  pointer-events: none;
-  animation: shell-social-shimmer 2.5s linear infinite;
+.social-orbit {
+  position:absolute;
+  inset:0;
+  overflow:visible;
+  pointer-events:none;
+  fill:none;
+  stroke:#e2f2ff;
+  stroke-width:1.5;
+  stroke-linecap:round;
+  filter:drop-shadow(0 0 4px #5091ff);
 }
-
-.shell-social-links::before { top: 0; }
-.shell-social-links::after { bottom: 0; animation-direction: reverse; }
-
-@keyframes shell-social-shimmer {
-  from { background-position: -150% 0; }
-  to { background-position: 250% 0; }
-}
+.social-orbit rect {animation: social-lap 3s linear infinite;}
+@keyframes social-lap {to {stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){ .social-orbit rect{animation:none} }
 
 .shell-social-link {
   display: block;
@@ -517,33 +473,12 @@ SOFTWARE.
 /* Touch-only screens use the existing static wordmark and footer. */
 @media (prefers-reduced-motion: reduce), (pointer: coarse) and (hover: none) {
   .shell-flip-brand > span {
-    -webkit-text-fill-color: currentColor;
     animation: none;
   }
 
-  .shell-flip-brand > span::before,
-  .shell-flip-brand > span::after,
-  .shell-social-links::before,
-  .shell-social-links::after { display: none; }
 
   .shell-social-card,
   .shell-social-tooltip { transition: none; }
-}
-
-.main > .wave-grid-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.wave-grid-layer canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.5;
-  pointer-events: none;
 }
 
 /* Keep the panel tint without reblurring the animated backdrop on every frame. */
@@ -552,9 +487,7 @@ SOFTWARE.
   -webkit-backdrop-filter: none;
 }
 
-:root[data-shader="off"] .main > .wave-grid-layer {
-  display: none;
-}
+
 
 .main :is(.screen-title, .hero .eyebrow, .hero .lede) {
   text-shadow: 0 1px 4px var(--shell-black);
