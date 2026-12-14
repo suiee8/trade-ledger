@@ -24,6 +24,7 @@ SOFTWARE.
 
 :root {
   --shell-black: #000000;
+  --journal-ink: var(--shell-black) 38%;
   --frame-edge: 1.5cm;
   /* The top band is thicker than the other three. */
   --frame-edge-top: 1.8cm;
@@ -280,16 +281,53 @@ SOFTWARE.
   100% { opacity: var(--liquid-end-opacity, 0); }
 }
 
-/* The wordmark stays readable as its letters lift in sequence. */
+/* Character stagger and two rotating faces follow the VengeanceUI FlipText reference. */
 .shell-flip-brand {
+  display: inline-block;
+  line-height: 1;
   white-space: nowrap;
+  perspective: 1000px;
+  transform-style: preserve-3d;
 }
+
 .shell-flip-brand > span {
   display: inline-block;
-  animation: brand-lift .6s var(--flip-delay) ease-out;
+  position: relative;
+  height: 1.2em;
+  line-height: 1.2;
+  vertical-align: middle;
+  -webkit-text-fill-color: transparent;
+  transform-style: preserve-3d;
+  animation: shell-brand-flip 2.2s var(--flip-delay) infinite ease;
 }
-@keyframes brand-lift {
-  45% { transform: translateY(-.14em); color: var(--palette-royal300); }
+
+.shell-flip-brand > span::before,
+.shell-flip-brand > span::after {
+  content: attr(data-char);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  -webkit-text-fill-color: currentColor;
+  backface-visibility: hidden;
+  animation: shell-brand-fade 2.2s var(--flip-delay) infinite ease;
+}
+
+.shell-flip-brand > span::after { transform: translateZ(0.6em); }
+
+.shell-flip-brand > span::before {
+  transform: rotateX(-90deg) translateZ(0.6em);
+  --flip-face-opacity: 1;
+}
+
+@keyframes shell-brand-flip {
+  0% { transform: rotateX(0deg); }
+  25%, 100% { transform: rotateX(90deg); }
+}
+
+@keyframes shell-brand-fade {
+  0% { opacity: 1; }
+  30%, 100% { opacity: var(--flip-face-opacity, 0); }
 }
 
 .shell-social-footer {
@@ -470,15 +508,32 @@ SOFTWARE.
   }
 }
 
-/* Touch-only screens use the existing static wordmark and footer. */
-@media (prefers-reduced-motion: reduce), (pointer: coarse) and (hover: none) {
+@media (prefers-reduced-motion: reduce) {
   .shell-flip-brand > span {
+    -webkit-text-fill-color: currentColor;
     animation: none;
   }
-
-
+  .shell-flip-brand > span::before,
+  .shell-flip-brand > span::after { display: none; }
   .shell-social-card,
   .shell-social-tooltip { transition: none; }
+}
+
+/* Layer the original pointer effects above the tide, behind the journal. */
+.main > .wave-grid-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.wave-grid-layer canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 /* Keep the panel tint without reblurring the animated backdrop on every frame. */
@@ -487,7 +542,9 @@ SOFTWARE.
   -webkit-backdrop-filter: none;
 }
 
-
+:root[data-shader="off"] .main > .wave-grid-layer {
+  display: none;
+}
 
 .main :is(.screen-title, .hero .eyebrow, .hero .lede) {
   text-shadow: 0 1px 4px var(--shell-black);

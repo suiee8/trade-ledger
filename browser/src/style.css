@@ -127,7 +127,9 @@ a.btn {
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0 18px 24px;
-  background: linear-gradient(160deg, #18264a, #101521 340px);
+  --coach-head: color-mix(in srgb, var(--journal-ink), #18264a);
+  --coach-base: color-mix(in srgb, var(--journal-ink), #101521);
+  background: linear-gradient(160deg, var(--coach-head), var(--coach-base) 340px);
   border: 1px solid #435177;
   border-radius: 22px;
   box-shadow: 0 16px 52px #0008;
@@ -137,7 +139,7 @@ a.btn {
 .agent-panel header {
   position: sticky;
   top: 0;
-  background: #18264a;
+  background: var(--coach-head);
   padding: 14px 0;
   z-index: 2;
 }
@@ -160,7 +162,7 @@ a.btn {
 .agent-panel textarea {
   width: 100%;
   border-radius: 10px;
-  background: #101521;
+  background: var(--coach-base);
   color: inherit;
   padding: 12px;
   border: 1px solid #435177;

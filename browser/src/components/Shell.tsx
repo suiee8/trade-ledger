@@ -14,6 +14,7 @@ import {
 } from "./icons";
 
 const TOUCH_ONLY = "(pointer: coarse) and (hover: none)";
+const GlyphFieldBackground = lazy(() => import("./GlyphFieldBackground"));
 const SapphireAurora = lazy(() => import("../shader/SapphireAurora"));
 
 type ShellProps = {
@@ -153,6 +154,11 @@ export function Shell({
           </div>
         )}
         <TidalField />
+        {!touchOnly && shaderReady && (
+          <Suspense fallback={null}>
+            <GlyphFieldBackground />
+          </Suspense>
+        )}
         {children}
         <SocialFooter />
       </main>

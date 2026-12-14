@@ -19,6 +19,7 @@ export function FlipBrand() {
         <span
           key={index}
           aria-hidden="true"
+          data-char={letter}
           style={{ "--flip-delay": `${Math.sin((index / name.length) * Math.PI / 2) * 0.55}s` } as CSSProperties}
         >
           {letter}
