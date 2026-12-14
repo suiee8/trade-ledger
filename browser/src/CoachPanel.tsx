@@ -1,3 +1,4 @@
+import { ExtraReview } from "./Preferences";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { answer, type Analysis } from "./engine.ts";
@@ -110,9 +111,6 @@ export function CoachPanel({
       ref={panel}
       aria-label="Trade review"
       className="agent-panel"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") close();
-      }}
     >
       <header className="row">
         <div className="row-actions">
@@ -121,7 +119,7 @@ export function CoachPanel({
             {rows.length ? status : "Waiting for trades"}
           </small>
         </div>
-        <button className="btn" onClick={close}>
+        <button type="button" className="btn close-review" onClick={close}>
           Close
         </button>
       </header>
@@ -165,6 +163,7 @@ export function CoachPanel({
               </button>
             )}
           </div>
+          <ExtraReview rows={rows} />
           {report && (
             <>
               <div className="row-actions">

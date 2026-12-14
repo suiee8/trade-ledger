@@ -334,9 +334,10 @@ export function Introduction({
         </header>
         <div>
           <details>
-            <summary>What columns do I need?</summary>
+            <summary>Which broker export should I choose?</summary>
             <p>
-              For completed trades, include a symbol, exit date and net P&L. For
+              Choose closed trades or realized P&L. Each row needs a symbol, a
+              closing date such as 2026-04-30, and the result after costs. For
               simple stocks, you can supply entry and exit prices, side and
               quantity instead. Add a setup and whether you followed your plan
               for a more detailed review.
@@ -344,6 +345,36 @@ export function Introduction({
             <button className="text-link" onClick={() => open("import")}>
               View import guide <IconArrow />
             </button>
+          </details>
+          <details>
+            <summary>
+              My broker uses different column names. Can I still import?
+            </summary>
+            <p>
+              Open Import and check “Review CSV columns before import”. Match
+              each heading using the first trade as a guide. For example, assign
+              Product to Symbol, Closed at to Exit time and Realized result to
+              Net P&amp;L. Ignore unrelated columns. Put headers on the first
+              line and remove any totals at the bottom.
+            </p>
+          </details>
+          <details>
+            <summary>Why does my total differ from my statement?</summary>
+            <p>
+              Compare the same closing dates in UTC and use one currency per
+              batch. A net result already includes costs. A gross profit of 100
+              with fees of 4 becomes 96. If the file already shows 96, map it to
+              Net P&amp;L to avoid deducting fees twice.
+            </p>
+          </details>
+          <details>
+            <summary>Can I combine monthly exports?</summary>
+            <p>
+              Select non-overlapping files together, up to 20 MB total. Repeated
+              closed trades count twice. A successful import replaces your
+              current journal, so include every month you want to compare. A
+              failed import leaves your existing report intact.
+            </p>
           </details>
           <details>
             <summary>How are perpetual futures handled?</summary>
@@ -366,9 +397,11 @@ export function Introduction({
           <details>
             <summary>Where is my data stored?</summary>
             <p>
-              Trade data stays in the current tab. Signing in doesn’t sync your
-              journal. Closing or refreshing clears it, so download any results
-              you want to keep first.
+              Files and trade rows stay in this tab. Coach runs locally unless
+              you choose Send summary. That action sends performance totals and
+              your API key through our server to your selected provider. Signing
+              in doesn’t sync your journal. Closing or refreshing clears it, so
+              download any results you want to keep first.
             </p>
           </details>
         </div>

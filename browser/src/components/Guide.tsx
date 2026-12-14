@@ -3,6 +3,8 @@ import { IconImport } from "./icons";
 import { chapters } from "./Introduction";
 import { ROUTE_LABELS, type Route } from "../routes";
 export function Guide({
+  manual,
+  setManual,
   route,
   data,
   busy,
@@ -10,6 +12,8 @@ export function Guide({
   load,
   actions,
 }: {
+  manual: boolean;
+  setManual: (v: boolean) => void;
   route: Route;
   data: boolean;
   busy: boolean;
@@ -18,35 +22,6 @@ export function Guide({
   actions: ReactNode;
 }) {
   const chapter = chapters.find((c) => c.route === route);
-  if (route === "settings")
-    return (
-      <div className="guide-page">
-        <p className="overline">Workspace</p>
-        <h1 className="screen-title">Settings</h1>
-        <section className="guide">
-          <h2>Journal privacy</h2>
-          <p>
-            Trade Ledger analyzes your history inside this tab, even when you
-            sign in. Save a copy of your results before you leave.
-          </p>
-          <dl>
-            <dt>Current journal</dt>
-            <dd>{data ? "Loaded in this tab" : "No trades loaded"}</dd>
-            <dt>File processing</dt>
-            <dd>On this device</dd>
-            <dt>Coach</dt>
-            <dd>Local rules engine</dd>
-            <dt>Saved history</dt>
-            <dd>Cleared on refresh or close</dd>
-          </dl>
-          <p>
-            Keep your CSV or XLSX to import again. A downloaded JSON report is a
-            record of the selected results. Use the original file to reopen your
-            journal.
-          </p>
-        </section>
-      </div>
-    );
   return (
     <div className="guide-page">
       <p className="overline">{chapter ? "Journal workspace" : "File guide"}</p>
@@ -57,6 +32,14 @@ export function Guide({
       </p>
       <div className="guide-columns">
         <section className="guide upload-box">
+          <label>
+            <input
+              type="checkbox"
+              checked={manual}
+              onChange={(e) => setManual(e.target.checked)}
+            />{" "}
+            Review CSV columns before import
+          </label>
           <button
             className="file-picker"
             disabled={busy}
