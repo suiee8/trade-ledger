@@ -37,9 +37,9 @@ export const isPaused = (hidden: boolean, focused: boolean, visible: boolean, di
 const LEVELS = 24;
 const SIZE = CONFIG.cell;
 
-export function createAtlas(color: string, font: string, dpr: number, glyphs: readonly string[] = CONFIG.glyphs) {
+export function createAtlas(color: string, font: string, dpr: number, glyphs: readonly string[] = CONFIG.glyphs, luminous = false) {
   const canvas = document.createElement("canvas");
-  const tile = Math.round(CONFIG.fontSize * dpr);
+  const tile = Math.round((luminous ? SIZE : CONFIG.fontSize) * dpr);
   canvas.width = tile * glyphs.length;
   canvas.height = tile * LEVELS;
   const context = canvas.getContext("2d")!;
@@ -50,13 +50,33 @@ export function createAtlas(color: string, font: string, dpr: number, glyphs: re
   context.textBaseline = "middle";
   for (let level = 0; level < LEVELS; level++) {
     context.globalAlpha = CONFIG.baseAlpha + CONFIG.hoverAlpha * level / (LEVELS - 1);
+    // Bake the halo into the sprite so each frame only blits changed cells.
+    const lit = luminous && level > 0;
+    context.shadowColor = lit ? "#78bcff" : "transparent";
+    context.shadowBlur = lit ? 3 * dpr : 0;
+    context.fillStyle = lit ? "#fff" : color;
     glyphs.forEach((glyph, index) => {
-      context.fillText(glyph, (index + 0.5) * tile / dpr, (level + 0.5) * tile / dpr);
+      const x = (index + 0.5) * tile / dpr, y = (level + 0.5) * tile / dpr;
+      if (lit) {
+        context.strokeStyle = "#e6f5ff";
+        context.lineWidth = 0.65;
+        context.strokeText(glyph, x, y);
+      }
+      context.fillText(glyph, x, y);
     });
   }
   return (target: CanvasRenderingContext2D, index: number, k: number, x: number, y: number) =>
     target.drawImage(canvas, index * tile, Math.round(k * (LEVELS - 1)) * tile, tile, tile,
       x - tile / dpr / 2, y - tile / dpr / 2, tile / dpr, tile / dpr);
+}
+
+// A periodic diagonal crest with a tight white edge and a longer fading wake.
+// Offset each column along the curve so a new crest enters before the last exits.
+export function trailLevel(x: number, y: number, time: number) {
+  const phase = y - x * 0.72 - 42 * Math.sin(x / 96 + time * 1.7) - time * 260;
+  const distance = phase - 420 * Math.round(phase / 420);
+  const spread = distance > 0 ? 9 : 28;
+  return Math.round((LEVELS - 1) * Math.exp(-((distance / spread) ** 2)));
 }
 
 type Hover = { x: number; y: number; radius: number; time: number };
@@ -71,6 +91,7 @@ export function paintGlyphs(
   indices?: Uint8Array,
   mirror?: CanvasRenderingContext2D,
   glyphCount: number = CONFIG.glyphs.length,
+  flow = false,
 ) {
   const cols = Math.ceil(width / SIZE);
   const rows = Math.ceil(height / SIZE);
@@ -86,23 +107,26 @@ export function paintGlyphs(
       const y = j * SIZE;
       if (!hover) {
         const index = glyphIndex(i, j, t, 0, t, glyphCount);
+        const level = flow ? trailLevel(x, y, t) : 0;
+        const brightness = level / (LEVELS - 1);
+        const stamp = level * glyphCount + index;
         const offset = j * (cols + 1) + i;
         if (indices) {
-          if (indices[offset] === index) continue;
+          if (indices[offset] === stamp) continue;
           if (indices[offset] !== 255) {
             ctx.clearRect(x - SIZE / 2, y - SIZE / 2, SIZE, SIZE);
             mirror?.clearRect(x - SIZE / 2, y - SIZE / 2, SIZE, SIZE);
           }
-          indices[offset] = index;
+          indices[offset] = stamp;
         }
-        sprite(ctx, index, 0, x, y);
-        if (mirror) sprite(mirror, index, 0, x, y);
+        sprite(ctx, index, brightness, x, y);
+        if (mirror) sprite(mirror, index, brightness, x, y);
         continue;
       }
       const dx = x - hover.x;
       const dy = y - hover.y;
       const distanceSquared = dx * dx + dy * dy;
-      const k = influence(distanceSquared, hover.radius);
+      const k = Math.max(influence(distanceSquared, hover.radius), flow ? trailLevel(x,y,t) / (LEVELS - 1) : 0);
       if (k < 0.01) continue;
       const push = CONFIG.push * k / (Math.sqrt(distanceSquared) || 1);
       ctx.clearRect(x - SIZE / 2, y - SIZE / 2, SIZE, SIZE);

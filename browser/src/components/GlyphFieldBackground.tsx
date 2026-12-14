@@ -20,6 +20,7 @@ export default function GlyphFieldBackground() {
     const phone = matchMedia("(max-width: 800px)");
     const mobileGlyphs = [...CONFIG.glyphs, "#"];
     const glyphs = () => phone.matches ? mobileGlyphs : CONFIG.glyphs;
+    const flowing = () => phone.matches && !reduced.matches;
     const contrast = matchMedia("(forced-colors: active)");
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -58,12 +59,12 @@ export default function GlyphFieldBackground() {
         (Math.ceil(width / CONFIG.cell) + 1) * (Math.ceil(height / CONFIG.cell) + 1),
       ).fill(255);
       const mirror = !glow && !frame && ambientShown ? ctx! : undefined;
-      paintGlyphs(cache!, atlas, width, height, ambientTime, undefined, ambientIndices, mirror, glyphs().length);
+      paintGlyphs(cache!, atlas, width, height, ambientTime, undefined, ambientIndices, mirror, glyphs().length, flowing());
       if (!frame) {
         if (glow) paintHover(performance.now(), glow);
         else if (!mirror) composite();
       }
-      if (!reduced.matches && stage < 3) timer = window.setTimeout(refreshAmbient, stage ? 167 : 83);
+      if (!reduced.matches && stage < 3) timer = window.setTimeout(refreshAmbient, phone.matches ? (stage ? 50 : 33) : stage ? 167 : 83);
     }
 
     function tick(now: number) {
@@ -75,7 +76,10 @@ export default function GlyphFieldBackground() {
         samples++;
         if (dt > 20) slow++;
         if (now - sampleStart >= 2000) {
-          if (slow / samples > 0.05 && ++stage === 3) refreshAmbient();
+          if (slow / samples > 0.05) {
+            stage = Math.min(stage + 1, phone.matches ? 2 : 3);
+            if (stage === 3) refreshAmbient();
+          }
           sampleStart = slow = samples = 0;
         }
       }
@@ -100,7 +104,7 @@ export default function GlyphFieldBackground() {
         y: center.y - top,
         radius: (phone.matches ? 105 : CONFIG.radius) * (stage >= 2 ? 0.75 : 1),
         time: reduced.matches ? 0 : now * 0.001 * CONFIG.speed,
-      }, undefined, undefined, glyphs().length);
+      }, undefined, undefined, glyphs().length, flowing());
     }
 
     function schedule() {
@@ -140,7 +144,7 @@ export default function GlyphFieldBackground() {
       const request = ++fontRequest;
       void document.fonts.load(font, glyphs().join("")).then(() => {
         if (signal.aborted || request !== fontRequest) return;
-        atlas = createAtlas(color, font, dpr, glyphs());
+        atlas = createAtlas(color, font, dpr, glyphs(), phone.matches);
         cache!.clearRect(0, 0, width, height);
         ambientShown = false;
         ambientIndices = undefined;
@@ -159,7 +163,7 @@ export default function GlyphFieldBackground() {
       const w = Math.ceil(Math.min(innerWidth, rect.right) - left);
       const h = Math.ceil(Math.min(innerHeight, rect.bottom) - top);
       if (w <= 0 || h <= 0) return;
-      const ratio = Math.min(devicePixelRatio || 1, 1.5);
+      const ratio = Math.min(devicePixelRatio || 1, phone.matches ? 2 : 1.5);
       Object.assign(canvas!.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px` });
       if (w === width && h === height && dpr === ratio && ambient.width === Math.ceil(w * dpr)) {
         if (pointer) schedule();

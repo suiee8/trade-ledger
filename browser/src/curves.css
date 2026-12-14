@@ -1057,3 +1057,14 @@ body > .agent-panel {
     transition: none;
   }
 }
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
+  .main .wave-grid-layer canvas {
+    opacity: .96;
+  }
+  .main :is(.intro, .walkthrough, .home-help, .balance-line, .report-heading, .guide-page, .tools) {
+    text-shadow: 0 0 2px #030816, 0 0 5px #030816, 0 0 8px #030816;
+  }
+  .main :is(button, input, select, em) {
+    text-shadow: none;
+  }
+}
