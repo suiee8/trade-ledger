@@ -1040,9 +1040,6 @@ body > .agent-panel {
     mask-image: linear-gradient(transparent, black 18%, black 82%, transparent);
     opacity: .44;
   }
-  .main .wave-grid-layer canvas {
-    opacity: .5;
-  }
   .main .shell-social-footer {
     position: relative;
   }
@@ -1055,17 +1052,5 @@ body > .agent-panel {
 @media (max-width: 800px) and (prefers-reduced-motion: reduce) {
   .shell[data-route="dashboard"] .main > .tidal-field {
     transition: none;
-  }
-}
-@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
-  .main .wave-grid-layer canvas.touch-glow,
-  .main .wave-grid-layer canvas.intro-sweep {
-    opacity: .96;
-  }
-  .main :is(.intro, .walkthrough, .home-help, .balance-line, .report-heading, .guide-page, .tools) {
-    text-shadow: 0 0 2px #030816, 0 0 5px #030816, 0 0 8px #030816;
-  }
-  .main :is(button, input, select, em) {
-    text-shadow: none;
   }
 }
