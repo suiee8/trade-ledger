@@ -1041,7 +1041,7 @@ body > .agent-panel {
     opacity: .44;
   }
   .main .wave-grid-layer canvas {
-    opacity: .72;
+    opacity: .5;
   }
   .main .shell-social-footer {
     position: relative;
@@ -1058,7 +1058,7 @@ body > .agent-panel {
   }
 }
 @media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
-  .main .wave-grid-layer canvas {
+  .main .wave-grid-layer canvas.intro-sweep {
     opacity: .96;
   }
   .main :is(.intro, .walkthrough, .home-help, .balance-line, .report-heading, .guide-page, .tools) {

@@ -70,11 +70,11 @@ export function createAtlas(color: string, font: string, dpr: number, glyphs: re
       x - tile / dpr / 2, y - tile / dpr / 2, tile / dpr, tile / dpr);
 }
 
-// A periodic diagonal crest with a tight white edge and a longer fading wake.
-// Offset each column along the curve so a new crest enters before the last exits.
-export function trailLevel(x: number, y: number, time: number) {
-  const phase = y - x * 0.72 - 42 * Math.sin(x / 96 + time * 1.7) - time * 260;
-  const distance = phase - 420 * Math.round(phase / 420);
+// Move a single crest from above the first cell to beyond the last one.
+export function trailLevel(x: number, y: number, width: number, height: number, progress: number) {
+  const start = -width * 0.72 - 80;
+  const front = start + progress * (height + 140 - start);
+  const distance = y - x * 0.72 - 42 * Math.sin(x / 96 + progress * 3) - front;
   const spread = distance > 0 ? 9 : 28;
   return Math.round((LEVELS - 1) * Math.exp(-((distance / spread) ** 2)));
 }
@@ -91,7 +91,7 @@ export function paintGlyphs(
   indices?: Uint8Array,
   mirror?: CanvasRenderingContext2D,
   glyphCount: number = CONFIG.glyphs.length,
-  flow = false,
+  sweepProgress?: number,
 ) {
   const cols = Math.ceil(width / SIZE);
   const rows = Math.ceil(height / SIZE);
@@ -107,7 +107,7 @@ export function paintGlyphs(
       const y = j * SIZE;
       if (!hover) {
         const index = glyphIndex(i, j, t, 0, t, glyphCount);
-        const level = flow ? trailLevel(x, y, t) : 0;
+        const level = sweepProgress === undefined ? 0 : trailLevel(x, y, width, height, sweepProgress);
         const brightness = level / (LEVELS - 1);
         const stamp = level * glyphCount + index;
         const offset = j * (cols + 1) + i;
@@ -126,7 +126,7 @@ export function paintGlyphs(
       const dx = x - hover.x;
       const dy = y - hover.y;
       const distanceSquared = dx * dx + dy * dy;
-      const k = Math.max(influence(distanceSquared, hover.radius), flow ? trailLevel(x,y,t) / (LEVELS - 1) : 0);
+      const k = influence(distanceSquared, hover.radius);
       if (k < 0.01) continue;
       const push = CONFIG.push * k / (Math.sqrt(distanceSquared) || 1);
       ctx.clearRect(x - SIZE / 2, y - SIZE / 2, SIZE, SIZE);

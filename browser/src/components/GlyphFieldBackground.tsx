@@ -20,7 +20,10 @@ export default function GlyphFieldBackground() {
     const phone = matchMedia("(max-width: 800px)");
     const mobileGlyphs = [...CONFIG.glyphs, "#"];
     const glyphs = () => phone.matches ? mobileGlyphs : CONFIG.glyphs;
-    const flowing = () => phone.matches && !reduced.matches;
+    // Keep a single timeline across navigation, focus changes and resizes.
+    const introDuration = 2200;
+    let introStart: number | undefined;
+    let introDone = reduced.matches || !phone.matches;
     const contrast = matchMedia("(forced-colors: active)");
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -54,17 +57,26 @@ export default function GlyphFieldBackground() {
     function refreshAmbient() {
       window.clearTimeout(timer);
       if (paused() || !atlas || !width || !height) return;
-      ambientTime = reduced.matches || stage >= 3 ? 0 : performance.now() * 0.001 * CONFIG.speed;
+      const now = performance.now();
+      const mobile = phone.matches;
+      if (mobile) introStart ??= now;
+      const progress = (now - (introStart ?? now)) / introDuration;
+      if (!mobile || reduced.matches || progress >= 1) introDone = true;
+      const sweeping = mobile && !introDone;
+      canvas!.classList.toggle("intro-sweep", sweeping);
+      ambientTime = mobile || reduced.matches || stage >= 3 ? 0 : now * 0.001 * CONFIG.speed;
       ambientIndices ??= new Uint8Array(
         (Math.ceil(width / CONFIG.cell) + 1) * (Math.ceil(height / CONFIG.cell) + 1),
       ).fill(255);
       const mirror = !glow && !frame && ambientShown ? ctx! : undefined;
-      paintGlyphs(cache!, atlas, width, height, ambientTime, undefined, ambientIndices, mirror, glyphs().length, flowing());
+      paintGlyphs(cache!, atlas, width, height, ambientTime, undefined, ambientIndices, mirror, glyphs().length, sweeping ? progress : undefined);
       if (!frame) {
         if (glow) paintHover(performance.now(), glow);
         else if (!mirror) composite();
       }
-      if (!reduced.matches && stage < 3) timer = window.setTimeout(refreshAmbient, phone.matches ? (stage ? 50 : 33) : stage ? 167 : 83);
+      if (sweeping) timer = window.setTimeout(refreshAmbient, 33);
+      else if (!mobile && !reduced.matches && stage < 3)
+        timer = window.setTimeout(refreshAmbient, stage ? 167 : 83);
     }
 
     function tick(now: number) {
@@ -77,7 +89,7 @@ export default function GlyphFieldBackground() {
         if (dt > 20) slow++;
         if (now - sampleStart >= 2000) {
           if (slow / samples > 0.05) {
-            stage = Math.min(stage + 1, phone.matches ? 2 : 3);
+            stage++;
             if (stage === 3) refreshAmbient();
           }
           sampleStart = slow = samples = 0;
@@ -102,9 +114,9 @@ export default function GlyphFieldBackground() {
       paintGlyphs(ctx!, atlas!, width, height, ambientTime, {
         x: center.x - left,
         y: center.y - top,
-        radius: (phone.matches ? 105 : CONFIG.radius) * (stage >= 2 ? 0.75 : 1),
+        radius: CONFIG.radius * (stage >= 2 ? 0.75 : 1),
         time: reduced.matches ? 0 : now * 0.001 * CONFIG.speed,
-      }, undefined, undefined, glyphs().length, flowing());
+      }, undefined, undefined, glyphs().length);
     }
 
     function schedule() {
@@ -119,16 +131,8 @@ export default function GlyphFieldBackground() {
       if (!paused() && atlas && width && height) composite();
     }
 
-    let touchTimer = 0;
-    function release(event: PointerEvent) {
-      if (event.pointerType !== "touch") return leave();
-      clearTimeout(touchTimer);
-      touchTimer = window.setTimeout(leave, 480);
-    }
-
     function move(event: PointerEvent) {
-      if (paused() || (event.pointerType === "touch" && (!phone.matches || reduced.matches))) return;
-      clearTimeout(touchTimer);
+      if (paused() || phone.matches || event.pointerType === "touch") return;
       const { clientX: x, clientY: y } = event;
       if (x < left || y < top || x >= left + width || y >= top + height) return leave();
       pointer = { x, y };
@@ -223,8 +227,7 @@ export default function GlyphFieldBackground() {
     });
     region.addEventListener("pointermove", move, { passive: true, signal });
     region.addEventListener("pointerdown", move, { passive: true, signal });
-    region.addEventListener("pointerleave", release, { signal });
-    region.addEventListener("pointerup", e => { if (e.pointerType === "touch") release(e); }, { signal });
+    region.addEventListener("pointerleave", leave, { signal });
     region.addEventListener("pointercancel", leave, { signal });
     window.addEventListener("scroll", queueMeasure, { passive: true, capture: true, signal });
     window.addEventListener("resize", queueMeasure, { passive: true, signal });
@@ -236,7 +239,6 @@ export default function GlyphFieldBackground() {
     trackResolution();
     sync();
     return () => {
-      clearTimeout(touchTimer);
       listeners.abort();
       resize.disconnect();
       intersection.disconnect();
