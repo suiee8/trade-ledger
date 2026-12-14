@@ -158,11 +158,8 @@ export function Shell({
           </Suspense>
         )}
         {children}
+        <SocialFooter />
       </main>
-      <div className="frame-scroll" aria-hidden="true">
-        <span />
-      </div>
-      <SocialFooter />
     </div>
   );
 }
