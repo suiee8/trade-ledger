@@ -116,6 +116,9 @@ export function positions(files: unknown[][][]) {
   const open = new Map<
     string,
     {
+      entry: string;
+      unitsIn: bigint;
+      valueIn: bigint;
       balance: bigint;
       cash: bigint;
       side: string;
@@ -126,6 +129,9 @@ export function positions(files: unknown[][][]) {
   const trades: Trade[] = [];
   for (const { symbol, time, price, qty, liquidation, fail } of fills) {
     const p = open.get(symbol) ?? {
+      entry: new Date(time).toISOString(),
+      unitsIn: 0n,
+      valueIn: 0n,
       balance: 0n,
       cash: 0n,
       side: qty > 0n ? "Long" : "Short",
@@ -140,6 +146,11 @@ export function positions(files: unknown[][][]) {
       throw fail(
         "Position reverses in one fill. Export closed positions with net P&L.",
       );
+    if (qty * p.balance >= 0n) {
+      const amount = qty < 0n ? -qty : qty;
+      p.unitsIn += amount;
+      p.valueIn += amount * price;
+    }
     p.balance += qty;
     p.cash -= qty * price;
     p.fills++;
@@ -152,6 +163,13 @@ export function positions(files: unknown[][][]) {
     trades.push({
       symbol,
       side: p.side,
+      entry: p.entry,
+      qty: Number(p.unitsIn) / 1e12,
+      openPrice: Number(p.valueIn) / Number(p.unitsIn) / 1e12,
+      closePrice:
+        Number(p.valueIn + (p.side === "Long" ? p.cash : -p.cash)) /
+        Number(p.unitsIn) /
+        1e12,
       date: new Date(time).toISOString(),
       pnl: Number(String(p.cash) + "e-24"),
       setup: "Unlabeled",

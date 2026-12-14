@@ -1,6 +1,18 @@
 import Papa from "papaparse";
 
 export type Trade = {
+  dateOnly?: boolean;
+  entry?: string;
+  qty?: number;
+  openPrice?: number;
+  closePrice?: number;
+  fees?: number;
+  risk?: number;
+  r?: number;
+  stop?: number;
+  account?: string;
+  session?: string;
+  emotion?: string;
   fills?: number;
   liquidations?: number;
   symbol: string;
@@ -80,6 +92,13 @@ export function parse(rows: unknown[][]): Trade[] {
   const setup = column("setup", "strategy"),
     plan = column("planfollowed"),
     currency = column("currency");
+  const opened = column("entrytime", "opentime", "entrydate", "opendate"),
+    risk = column("plannedrisk", "riskamount"),
+    multiple = column("rmultiple", "realizedr"),
+    stop = column("stoploss", "stopprice", "stop"),
+    account = column("account"),
+    session = column("session"),
+    emotion = column("emotion");
   if (exit < 0)
     throw Error(
       "Missing exit date. Add an exit_time or date column in YYYY-MM-DD format.",
@@ -149,7 +168,45 @@ export function parse(rows: unknown[][]): Trade[] {
           (index + 1) +
           ". Enter a numeric P&L or check prices, quantity, side and charges.",
       );
+    const optional = (i: number) =>
+      read(i) && Number.isFinite(num(row[i])) ? num(row[i]) : undefined;
+    const rawOpen = row[opened];
+    const openText =
+      rawOpen instanceof Date
+        ? rawOpen.toISOString()
+        : read(opened)
+            .replace(/^(\d{4})\.(\d\d)\.(\d\d)/, "$1-$2-$3")
+            .replace(" ", "T");
+    const timed =
+      /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(openText) && stamp.includes("T");
+    const startTime = timed
+      ? Date.parse(
+          /(Z|[+-]\d\d:?\d\d)$/i.test(openText) ? openText : openText + "Z",
+        )
+      : NaN;
+    const calendarDay = Date.parse(openText.slice(0, 10) + "T00:00:00Z");
+    const validTime =
+      startTime <= d.valueOf() &&
+      Number.isFinite(calendarDay) &&
+      new Date(calendarDay).toISOString().slice(0, 10) ===
+        openText.slice(0, 10);
+    const planned = optional(risk);
+    const units = optional(qty);
     out.push({
+      dateOnly: !stamp.includes("T"),
+      entry: validTime ? new Date(startTime).toISOString() : undefined,
+      qty: units ? Math.abs(units) : undefined,
+      openPrice: optional(entry),
+      closePrice: optional(close),
+      fees: read(fees) && Number.isFinite(cost) ? cost : undefined,
+      risk: planned && planned > 0 ? planned : undefined,
+      r:
+        optional(multiple) ??
+        (planned && planned > 0 ? pnl / planned : undefined),
+      stop: optional(stop),
+      account: read(account) || undefined,
+      session: read(session) || undefined,
+      emotion: read(emotion) || undefined,
       symbol: read(symbol),
       date: d.toISOString(),
       side: sign === 1 ? "Long" : sign === -1 ? "Short" : "Other",
@@ -167,6 +224,7 @@ export function summary(rows: Trade[]) {
     peak = 0,
     dd = 0,
     wins = 0,
+    decided = 0,
     profit = 0,
     loss = 0;
   const curve = [0];
@@ -174,13 +232,14 @@ export function summary(rows: Trade[]) {
     total += t.pnl;
     peak = Math.max(peak, total);
     dd = Math.max(dd, peak - total);
+    if (t.pnl !== 0) decided++;
     if (t.pnl > 0) {
       wins++;
       profit += t.pnl;
     } else loss -= t.pnl;
     curve.push(total);
   }
-  return { total, dd, wins, curve, profit, loss, count: rows.length };
+  return { total, dd, wins, decided, curve, profit, loss, count: rows.length };
 }
 export function group(rows: Trade[], by: "setup" | "symbol" | "side" | "plan") {
   const buckets = new Map<string, Trade[]>();

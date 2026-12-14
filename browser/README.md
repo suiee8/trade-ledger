@@ -13,3 +13,17 @@ For an end-to-end check start the production preview on port 4179. From the web 
 Use one complete, non-overlapping history for a single account with columns `id,created_at,side,instrument_type,underlying,price,qty,trade_type,status`. Use ISO timestamps with time zones, positive quantities and prices, buy/sell sides, perpetual_future instruments, trade/liquidation types and confirmed status. Select split files together. Do not mix execution files and closed trades.
 
 The importer orders fills by time, nets quantities by underlying and counts a position from flat to flat. It assumes a flat start, no hedging, a common quote currency and linear contracts with unit multipliers. Gross estimates exclude fees and funding. For other terms or incomplete histories, export closed positions with net P&L. Coach uses the current market selection, counts liquidation executions separately from affected positions and compares groups with at least five observations each.
+
+## Browser Coach
+
+Open Coach to analyze the selected market and any active simulator exclusions. Report runs in a cancellable local worker. It compares setup, market, side, recorded plan adherence, closing hour (UTC), high activity days and trades following a loss. Each side needs 30 observations. The largest 100 eligible groups enter two-sided Welch comparisons with Benjamini–Hochberg adjustment. Up to six results with q below 0.05 get 1,000 seeded bootstrap resamples. Intervals assume independent trades and overlapping groups can describe the same effect. Descriptive Patterns comparisons have a lower threshold and are exploratory.
+
+Ask the Coach routes supported questions to local calculations, including replay without longs or shorts. It does not call the Python API or an external language model. Changing the selection resets the conversation. Download review saves a plain-text summary.
+
+## Browser reports
+
+All reports use UTC and run in memory. The date range filters closing dates inclusively. Win rate excludes flat results. P&L, expectancy and total trades include them. The equity chart starts at zero. Positive starting equity enables annualized ratios based on active days. A dash denotes missing inputs or an undefined ratio.
+
+Optional closed-trade columns include entry_time, qty, entry_price, exit_price, fees, planned_risk, r_multiple, stop_loss, account, setup, session, plan_followed and emotion. Include times in both entry_time and exit_time for behavior and daily replay. The importer derives R from P&L and positive planned risk when R is absent. For perpetual futures, quantity is the sum of opening fills. Weighted prices cover the full flat-to-flat position.
+
+The segment table uses 95% Student t intervals and two-sided Welch tests against the remaining selection with Benjamini–Hochberg adjustment. Monte Carlo paths independently resample historical trade results. The simulator counts prior realized P&L by UTC entry day and estimates a paired bootstrap interval for the change per original trade. Neither method models market regime changes or dependence between trades. Coach describes results in closing order. The Behavior page uses entry times to exclude positions still open when a new trade began.

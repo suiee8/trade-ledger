@@ -24,6 +24,7 @@ SOFTWARE.
 
 :root {
   --shell-black: #000000;
+  --journal-ink: var(--shell-black) 38%;
   --frame-edge: 1.5cm;
   /* The top band is thicker than the other three. */
   --frame-edge-top: 1.8cm;
@@ -64,46 +65,13 @@ SOFTWARE.
 }
 
 .shell {
-  /* The window sits between four bands of equal width. The page scrolls under the frame, and the
-     header, rail and footer are fixed inside the bands. */
-  box-sizing: border-box;
-  padding: var(--frame-edge-top) var(--frame-edge) var(--frame-edge);
-  background: transparent;
+  padding: 0;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: 1fr;
   grid-template-areas: "main";
 }
 
-/* Inner curve: a rounded window cut out of a black sheet. Its radius is --frame-radius. */
-.shell::after {
-  content: "";
-  position: fixed;
-  inset: var(--frame-edge-top) var(--frame-edge) var(--frame-edge);
-  z-index: 5;
-  border-radius: var(--frame-radius);
-  /* The hairline and the soft inner shade make the window edge read as one clean curve. */
-  box-shadow:
-    0 0 0 100vmax var(--shell-black),
-    inset 0 0 0 1px var(--white-6),
-    inset 0 0 28px color-mix(in srgb, var(--shell-black) 35%, transparent);
-  pointer-events: none;
-}
-
-/* Outer curve: concentric with the inner one, so the band keeps its width around every corner. */
-.shell::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  /* Elliptical corners stay concentric with the inner curve when the bands differ in width. */
-  border-radius:
-    var(--frame-outer-radius) var(--frame-outer-radius) var(--frame-outer-radius) var(--frame-outer-radius)
-    / var(--frame-outer-radius-top) var(--frame-outer-radius-top) var(--frame-outer-radius) var(--frame-outer-radius);
-  box-shadow: 0 0 0 100vmax var(--frame-corner-fill);
-  pointer-events: none;
-}
-
-.shell > :is(.topbar, .rail, .shell-social-footer, .pulse-bar) {
+.shell > :is(.topbar, .rail, .pulse-bar) {
   position: fixed;
   z-index: 6;
   background: transparent;
@@ -111,12 +79,11 @@ SOFTWARE.
   backdrop-filter: none;
 }
 
-/* Top band. The side inset puts the first and last control on the straight part of the curve, so
-   every control is the same distance from the frame edge. */
 .shell > .topbar {
+  position: absolute;
   inset: 0 0 auto 0;
   height: var(--frame-edge-top);
-  padding: 0 var(--frame-outer-radius);
+  padding: 0 var(--frame-content-inset);
   gap: 12px;
 }
 
@@ -157,12 +124,8 @@ SOFTWARE.
   border-radius: calc(var(--frame-control) / 3);
 }
 
-/* Bottom band. */
-.shell > .shell-social-footer {
-  inset: auto 0 0 0;
-  height: var(--frame-edge);
-  padding: 0;
-}
+.main > .shell-social-footer { margin-top: 28px; }
+.tools { max-width: var(--content-max); }
 
 .shell > .pulse-bar:not(.is-busy) {
   background: transparent;
@@ -182,11 +145,11 @@ SOFTWARE.
 .shell > .main {
   border-radius: 0;
   background: var(--palette-background);
-  padding: var(--space-3) var(--frame-content-inset);
+  padding: calc(var(--frame-edge-top) + 10px) var(--frame-content-inset) 20px calc(var(--frame-edge) + var(--frame-content-inset));
   margin-right: var(--frame-coach-width);
 }
 
-.main > :is(.dashboard, .page, .import-screen) {
+.main > :is(.dashboard, .page, .import-screen, .journal-home, .tools) {
   margin-inline: auto;
 }
 
@@ -373,39 +336,32 @@ SOFTWARE.
   place-items: center;
 }
 
-/* The pill is exactly one control tall, so it has the same gap to the band edges as the header. */
 .shell-social-links {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: var(--frame-control);
-  gap: 6px;
-  position: relative;
-  padding: 0 10px;
-  background: var(--shell-black);
-  border: 1px solid var(--white-12);
-  border-radius: calc(var(--frame-control) / 2);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  gap:10px;
+  width:86px;
+  height:42px;
+  border-radius:21px;
+  background: #0b1329;
+  box-shadow: inset 0 0 0 1px var(--white-12);
 }
-
-.shell-social-links::before,
-.shell-social-links::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--white-24), transparent) no-repeat;
-  background-size: 60% 100%;
-  pointer-events: none;
-  animation: shell-social-shimmer 2.5s linear infinite;
+.social-orbit {
+  position:absolute;
+  inset:0;
+  overflow:visible;
+  pointer-events:none;
+  fill:none;
+  stroke:#e2f2ff;
+  stroke-width:1.5;
+  stroke-linecap:round;
+  filter:drop-shadow(0 0 4px #5091ff);
 }
-
-.shell-social-links::before { top: 0; }
-.shell-social-links::after { bottom: 0; animation-direction: reverse; }
-
-@keyframes shell-social-shimmer {
-  from { background-position: -150% 0; }
-  to { background-position: 250% 0; }
-}
+.social-orbit rect {animation: social-lap 3s linear infinite;}
+@keyframes social-lap {to {stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){ .social-orbit rect{animation:none} }
 
 .shell-social-link {
   display: block;
@@ -497,37 +453,27 @@ SOFTWARE.
     --frame-control: 30px;
   }
 
-  .shell {
-    grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas: "main" "social";
+  .shell > .main {
+    padding-inline: 16px;
+    padding-bottom: 84px;
   }
 
-  /* The rail moves to the bottom band. The footer stays in the page flow, because the band is
-     taken. */
   .shell > .rail {
-    inset: auto 0 0 0;
-    width: auto;
-    height: var(--frame-edge);
+    inset: auto 50% 12px auto;
+    transform: translateX(50%);
+    width: max-content;
+    max-width: 100%;
+    height: 52px;
+    border-radius: 26px;
     flex-direction: row;
-    justify-content: center;
-    gap: 0;
-    padding: 0 var(--frame-outer-radius);
-    overflow: auto hidden;
+    gap: 6px;
+    padding: 0 12px;
+    background: rgba(14, 22, 47, .94);
+    border: 1px solid var(--white-24);
+    box-shadow: var(--elev-3);
   }
 
-  .shell > .topbar {
-    padding-inline: var(--frame-edge);
-  }
-
-  .shell > .pulse-bar {
-    inset-inline: var(--frame-edge);
-  }
-
-  .shell > .shell-social-footer {
-    position: static;
-    height: auto;
-    padding: 14px 0 6px;
-  }
+  .shell > .topbar { padding-inline: 16px; }
 }
 
 @media (max-width: 900px) {
@@ -562,22 +508,18 @@ SOFTWARE.
   }
 }
 
-/* Touch-only screens use the existing static wordmark and footer. */
-@media (prefers-reduced-motion: reduce), (pointer: coarse) and (hover: none) {
+@media (prefers-reduced-motion: reduce) {
   .shell-flip-brand > span {
     -webkit-text-fill-color: currentColor;
     animation: none;
   }
-
   .shell-flip-brand > span::before,
-  .shell-flip-brand > span::after,
-  .shell-social-links::before,
-  .shell-social-links::after { display: none; }
-
+  .shell-flip-brand > span::after { display: none; }
   .shell-social-card,
   .shell-social-tooltip { transition: none; }
 }
 
+/* Layer the original pointer effects above the tide, behind the journal. */
 .main > .wave-grid-layer {
   position: absolute;
   inset: 0;
@@ -613,52 +555,6 @@ SOFTWARE.
   max-width: 32rem;
 }
 
-/* ---------------------------------------------------------------------------------------------
-   Right band: scroll progress. The window scrollbar is hidden so it cannot widen the right band;
-   this slim track gives the same cue and mirrors the rail in the left band.
-   --------------------------------------------------------------------------------------------- */
-.frame-scroll {
-  display: none;
-  position: fixed;
-  z-index: 6;
-  top: calc(var(--frame-edge-top) + var(--frame-radius));
-  bottom: calc(var(--frame-edge) + var(--frame-radius));
-  right: calc((var(--frame-edge) - 3px) / 2);
-  width: 3px;
-  border-radius: 3px;
-  background: var(--white-6);
-  pointer-events: none;
-}
-
-.frame-scroll > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(180deg, var(--palette-royal300), var(--palette-royal500));
-  box-shadow: 0 0 10px var(--glow-royal);
-  transform: scaleY(0);
-  transform-origin: top;
-}
-
-@supports (animation-timeline: scroll()) {
-  .frame-scroll {
-    display: block;
-  }
-
-  .frame-scroll > span {
-    animation: frame-scroll-progress linear both;
-    animation-timeline: scroll(root block);
-  }
-}
-
-@keyframes frame-scroll-progress {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
-}
-
-/* ---------------------------------------------------------------------------------------------
-   Polish
-   --------------------------------------------------------------------------------------------- */
 body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

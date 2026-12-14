@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
+import TidalField from "./TidalField";
 import { FlipBrand, LiquidFilter, SocialFooter } from "./ShellEffects";
 import { ROUTE_LABELS, type Route } from "../routes";
 import {
@@ -152,17 +153,15 @@ export function Shell({
             </Suspense>
           </div>
         )}
+        <TidalField />
         {!touchOnly && shaderReady && (
           <Suspense fallback={null}>
             <GlyphFieldBackground />
           </Suspense>
         )}
         {children}
+        <SocialFooter />
       </main>
-      <div className="frame-scroll" aria-hidden="true">
-        <span />
-      </div>
-      <SocialFooter />
     </div>
   );
 }

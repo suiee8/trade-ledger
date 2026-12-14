@@ -49,3 +49,7 @@ export function IconSettings() {
     <circle cx="14" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" />
   </NavIcon>;
 }
+
+export function IconArrow() {
+  return <NavIcon><path d="M5 19 19 5M6 5h13v13" /></NavIcon>;
+}
