@@ -1,3 +1,4 @@
+import { isFills, positions } from "./fills.ts";
 import * as duck from "@duckdb/duckdb-wasm";
 import binary from "@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm?url";
 import script from "@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js?url";
@@ -8,13 +9,22 @@ self.onmessage = async ({ data: files }: { data: File[] }) => {
   let db: duck.AsyncDuckDB | undefined;
   try {
     const trades: Trade[] = [];
+    const executions: unknown[][][] = [];
     for (const file of files) {
       const rows = /\.xlsx$/i.test(file.name)
         ? await readSheet(await file.arrayBuffer())
         : csv(await file.text());
-      for (const t of parse(rows)) trades.push(t);
+      if (isFills(rows)) executions.push(rows);
+      else for (const t of parse(rows)) trades.push(t);
       if (trades.length > 100000)
         throw Error("Limit each analysis to 100,000 trades.");
+    }
+    if (executions.length) {
+      if (trades.length)
+        throw Error(
+          "Execution files and closed trades must be imported separately to avoid double counting.",
+        );
+      for (const t of positions(executions)) trades.push(t);
     }
     if (new Set(trades.map((t) => t.currency)).size !== 1)
       throw Error("Import a single currency per analysis.");
@@ -40,7 +50,7 @@ self.onmessage = async ({ data: files }: { data: File[] }) => {
     const msg = e instanceof Error ? e.message : "";
     postMessage({
       error:
-        /^(Check row|Missing symbol|No closed|Limit each|Import a single|Invalid CSV)/.test(
+        /^(Execution |Check file|Check row|Missing |No closed|Limit each|Import a single|Invalid CSV)/.test(
           msg,
         )
           ? msg

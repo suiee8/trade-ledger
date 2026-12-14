@@ -7,3 +7,9 @@ Files are parsed in a worker and ordered by close time with an in-memory DuckDB-
 Google is optional and never stores or retrieves trades. After the domain is assigned, create a Google Web OAuth client with the exact redirect `https://YOUR-DOMAIN/api/auth/callback`. Set server-side production variables AUTH_ORIGIN (HTTPS origin with no trailing slash), GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and SESSION_SECRET (at least 32 random bytes). Redeploy. Do not use VITE_ for secrets. The login button only appears on the configured origin when the journal is empty. Guest analysis remains available.
 
 For an end-to-end check start the production preview on port 4179. From the web directory with Playwright installed, run `node scripts/check-browser-journal.mjs`. Set PREVIEW to the production HTTPS origin without a trailing slash for live checks. The script uses synthetic test data, checks storage and network activity, and never performs a real login.
+
+## Perpetual futures executions
+
+Use one complete, non-overlapping history for a single account with columns `id,created_at,side,instrument_type,underlying,price,qty,trade_type,status`. Use ISO timestamps with time zones, positive quantities and prices, buy/sell sides, perpetual_future instruments, trade/liquidation types and confirmed status. Select split files together. Do not mix execution files and closed trades.
+
+The importer orders fills by time, nets quantities by underlying and counts a position from flat to flat. It assumes a flat start, no hedging, a common quote currency and linear contracts with unit multipliers. Gross estimates exclude fees and funding. For other terms or incomplete histories, export closed positions with net P&L. Coach uses the current market selection, counts liquidation executions separately from affected positions and compares groups with at least five observations each.

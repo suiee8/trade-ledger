@@ -1,6 +1,8 @@
 import Papa from "papaparse";
 
 export type Trade = {
+  fills?: number;
+  liquidations?: number;
   symbol: string;
   side: string;
   date: string;
@@ -43,7 +45,10 @@ export function parse(rows: unknown[][]): Trade[] {
   const start = rows
     .slice(0, 30)
     .findIndex((row) => row.some((x) => symbols.includes(key(x))));
-  if (start < 0) throw Error("Missing symbol column. Use the template below.");
+  if (start < 0)
+    throw Error(
+      "Missing symbol or ticker. For executions include id, created_at, side, instrument_type, underlying, price, qty, trade_type and status. Otherwise download the closed-trade template.",
+    );
   const h = rows[start].map(key);
   const column = (...aliases: string[]) =>
     aliases.map((a) => h.indexOf(a)).find((i) => i >= 0) ?? -1;
@@ -75,6 +80,14 @@ export function parse(rows: unknown[][]): Trade[] {
   const setup = column("setup", "strategy"),
     plan = column("planfollowed"),
     currency = column("currency");
+  if (exit < 0)
+    throw Error(
+      "Missing exit date. Add an exit_time or date column in YYYY-MM-DD format.",
+    );
+  if (net < 0 && gross < 0 && [qty, entry, close, side].includes(-1))
+    throw Error(
+      "Missing P&L. Export closed trades with net_pnl or include stock entry_price, exit_price, qty and side.",
+    );
   const out: Trade[] = [];
   for (const [index, row] of rows.entries()) {
     if (index <= start || row.every((x) => x == null || x === "")) continue;
@@ -130,7 +143,12 @@ export function parse(rows: unknown[][]): Trade[] {
         pnl = (num(row[close]) - num(row[entry])) * num(row[qty]) * sign - cost;
       }
     }
-    if (!Number.isFinite(pnl)) throw fail();
+    if (!Number.isFinite(pnl))
+      throw Error(
+        "Check row " +
+          (index + 1) +
+          ". Enter a numeric P&L or check prices, quantity, side and charges.",
+      );
     out.push({
       symbol: read(symbol),
       date: d.toISOString(),
