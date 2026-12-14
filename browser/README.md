@@ -1,0 +1,7 @@
+# Trade Ledger in the browser
+
+Deploy this directory as a Vite project on Vercel using Node 24. Install with `npm ci`, run `npm test`, then `npm run build`. Use `npm run dev` for local analysis. No backend or Docker is needed for guest use. Keep the repository root Docker deployment separate.
+
+Files are parsed in a worker and ordered by close time with an in-memory DuckDB-WASM database. Only the built-in synthetic sample, app files and authentication endpoints use the network. Reports are explicit downloads. Multiple files in one selection are concatenated without deduplication. Dates without offsets are UTC. Use one currency per batch, one trade per row and a net P&L column for instruments with contract multipliers. The template supports price differences for simple shares. Legacy XLS, broker-specific reconstructions, remote AI, saved views and persistent journals are outside this browser edition. Closing or refreshing clears the page. An authentication cookie may last up to 30 minutes. This is not secure disk erasure.
+
+Google is optional and never stores or retrieves trades. After the domain is assigned, create a Google Web OAuth client with the exact redirect `https://YOUR-DOMAIN/api/auth/callback`. Set server-side production variables AUTH_ORIGIN (HTTPS origin with no trailing slash), GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and SESSION_SECRET (at least 32 random bytes). Redeploy. Do not use VITE_ for secrets. The login button only appears on the configured origin when the journal is empty. Guest analysis remains available.

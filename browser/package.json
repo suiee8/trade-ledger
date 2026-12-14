@@ -1,0 +1,27 @@
+{
+  "name": "trade-ledger",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite"
+  },
+  "type": "module",
+  "dependencies": {
+    "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
+    "papaparse": "^5.7.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.27"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/papaparse": "^5.5.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  },
+  "private": true
+}
