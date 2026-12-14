@@ -2,7 +2,12 @@ import { useEffect, useRef } from "react";
 
 // Project successive depth slices of a folded surface. Paint once at display
 // resolution and move the composite in CSS, rather than redrawing on every frame.
-function paint(canvas: HTMLCanvasElement, width: number, height: number) {
+function paint(
+  canvas: HTMLCanvasElement,
+  width: number,
+  height: number,
+  inline: boolean,
+) {
   const ctx = canvas.getContext("2d");
   if (!ctx || !width || !height) return;
   const scale = Math.min(2, devicePixelRatio, 3000 / width);
@@ -13,7 +18,7 @@ function paint(canvas: HTMLCanvasElement, width: number, height: number) {
   const rand = () =>
     (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
   const { sin, cos, exp } = Math;
-  const phone = width < 750;
+  const phone = inline || width < 750;
   const ridge = (x: number, z: number) => {
     const u = phone ? 0.46 + x * 0.63 : x;
     const summit = exp(
@@ -27,6 +32,7 @@ function paint(canvas: HTMLCanvasElement, width: number, height: number) {
       0.092 * fold +
       0.038 * cos(u * 16 + 4 * z) +
       0.028 * sin(u * 22 - z * 7);
+    if (inline) return 0.03 + 0.88 * y;
     return phone ? 0.505 + 0.55 * y : y;
   };
   // Fine, irregular particles and occasional brighter specks above the crest.
@@ -97,7 +103,10 @@ function paint(canvas: HTMLCanvasElement, width: number, height: number) {
         0.045 * sin(17 * x - 1.35 * t) +
         0.15 * t +
         0.14 * sin(11 * x - 2.4 * t + 0.65);
-      ctx.lineTo(x * width, (phone ? 0.47 + 0.5 * y : y) * height);
+      ctx.lineTo(
+        x * width,
+        (inline ? 0.07 + 0.82 * y : phone ? 0.47 + 0.5 * y : y) * height,
+      );
     }
     ctx.lineWidth = i % 5 === 0 ? 1 : 0.6;
     ctx.globalAlpha = (0.06 + rand() * 0.23) * (1 - t);
@@ -107,7 +116,7 @@ function paint(canvas: HTMLCanvasElement, width: number, height: number) {
   ctx.globalCompositeOperation = "source-over";
 }
 
-export default function TidalField() {
+export default function TidalField({ inline = false }: { inline?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const element = ref.current!;
@@ -115,7 +124,7 @@ export default function TidalField() {
     const observer = new ResizeObserver(([{ contentRect }]) => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() =>
-        paint(element, contentRect.width, contentRect.height),
+        paint(element, contentRect.width, contentRect.height, inline),
       );
     });
     observer.observe(element);
@@ -123,7 +132,7 @@ export default function TidalField() {
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [inline]);
   return (
     <div className="tidal-field" aria-hidden="true">
       <canvas ref={ref} />

@@ -1,3 +1,4 @@
+import { PhoneWave } from "./PhoneWave";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { csv, parse, summary, group, type Trade } from "../analysis";
 import type { Route } from "../routes";
@@ -212,6 +213,7 @@ export function Introduction({
           <br />
           <em>in perspective.</em>
         </h1>
+        <PhoneWave />
         <p className="intro-copy">
           See which trades shaped your returns. Trade Ledger brings performance,
           risk and trading habits together in one private journal.
@@ -406,6 +408,7 @@ export function Introduction({
           </details>
         </div>
       </section>
+      <PhoneWave footer />
     </div>
   );
 }

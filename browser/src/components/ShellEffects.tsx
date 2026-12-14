@@ -50,6 +50,7 @@ function SocialIcon({ label }: { label: (typeof SOCIALS)[number]["label"] }) {
 export function SocialFooter() {
   return (
     <footer className="shell-social-footer">
+      <strong className="phone-signature">Trade <em>Ledger</em></strong>
       <nav className="shell-social-links" aria-label="Social links">
         <svg className="social-orbit" viewBox="0 0 86 42" aria-hidden="true">
           {[0,1,2,3,4,5].map(i => (
@@ -75,6 +76,7 @@ export function SocialFooter() {
           </a>
         ))}
       </nav>
+      <button type="button" className="phone-top" aria-label="Back to top" onClick={()=>{document.getElementById("content")?.focus({preventScroll:true});window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}}>↑</button>
     </footer>
   );
 }
