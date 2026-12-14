@@ -1,21 +1,50 @@
 import { isFills, positions } from "./fills.ts";
-import * as duck from "@duckdb/duckdb-wasm";
-import binary from "@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm?url";
-import script from "@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js?url";
-import { readSheet } from "read-excel-file/web-worker";
 import { parse, csv, type Trade } from "./analysis.ts";
 
-self.onmessage = async ({ data: files }: { data: File[] }) => {
-  let db: duck.AsyncDuckDB | undefined;
+self.onmessage = async ({
+  data,
+}: {
+  data: { files: File[]; maps: string[][]; manual: boolean };
+}) => {
+  const { files, maps, manual } = data;
   try {
     const trades: Trade[] = [];
     const executions: unknown[][][] = [];
-    for (const file of files) {
+    for (const [fileIndex, file] of files.entries()) {
       const rows = /\.xlsx$/i.test(file.name)
-        ? await readSheet(await file.arrayBuffer())
+        ? await (
+            await import("read-excel-file/web-worker")
+          ).readSheet(await file.arrayBuffer())
         : csv(await file.text());
       if (isFills(rows)) executions.push(rows);
-      else for (const t of parse(rows)) trades.push(t);
+      else {
+        const match = maps[fileIndex];
+        const headers = rows[0]?.slice();
+        const offer = (error: string) =>
+          postMessage({
+            error,
+            file: fileIndex,
+            headers: headers.map((v) => String(v ?? "").slice(0, 120)),
+            example: rows[1].map((v) => String(v ?? "").slice(0, 100)),
+          });
+        const canMap =
+          /[.]csv$/i.test(file.name) &&
+          rows.length > 1 &&
+          rows[0].length <= 200;
+        if (manual && canMap && !match) return offer("");
+        if (match) rows[0] = match;
+        try {
+          for (const t of parse(rows)) trades.push(t);
+        } catch (e) {
+          if (
+            canMap &&
+            e instanceof Error &&
+            /^(Missing |Check row)/.test(e.message)
+          )
+            return offer(e.message);
+          throw e;
+        }
+      }
       if (trades.length > 100000)
         throw Error("Limit each analysis to 100,000 trades.");
     }
@@ -28,24 +57,9 @@ self.onmessage = async ({ data: files }: { data: File[] }) => {
     }
     if (new Set(trades.map((t) => t.currency)).size !== 1)
       throw Error("Import a single currency per analysis.");
-    db = new duck.AsyncDuckDB(new duck.VoidLogger(), new Worker(script));
-    await db.instantiate(binary);
-    const conn = await db.connect();
-    // Only generated numeric indices and UTC times go into the in-memory database.
-    await db.registerFileText(
-      "times.csv",
-      "idx,stamp\n" +
-        trades.map((t, i) => i + "," + Date.parse(t.date)).join("\n"),
-    );
-    const ordered = await conn.query(
-      "SELECT idx FROM read_csv('times.csv', header=true,columns={'idx':'INTEGER','stamp':'BIGINT'}) ORDER BY stamp, idx",
-    );
-    const result = Array.from(
-      ordered.getChildAt(0)!.toArray() as Int32Array,
-      (i) => trades[i],
-    );
-    await conn.close();
-    postMessage({ result });
+    // Both parsers emit UTC ISO timestamps. Stable sort preserves file order on ties.
+    trades.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    postMessage({ result: trades });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     postMessage({
@@ -56,7 +70,5 @@ self.onmessage = async ({ data: files }: { data: File[] }) => {
           ? msg
           : "Unable to read this file. Check the template and try again.",
     });
-  } finally {
-    await db?.terminate();
   }
 };

@@ -81,6 +81,14 @@ export function Shell({
   status,
   children,
 }: ShellProps) {
+  const [wideScreen, setWideScreen] = useState(() => matchMedia("(width > 800px)").matches);
+  useEffect(() => {
+    const screen = matchMedia("(width > 800px)");
+    const update = () => setWideScreen(screen.matches);
+    screen.addEventListener("change", update);
+    return () => screen.removeEventListener("change", update);
+  }, []);
+
   const [shaderReady, setShaderReady] = useState(false);
   const [touchOnly, setTouchOnly] = useState(() => matchMedia(TOUCH_ONLY).matches);
 
@@ -154,7 +162,7 @@ export function Shell({
           </div>
         )}
         <TidalField />
-        {!touchOnly && shaderReady && (
+        {wideScreen && !touchOnly && shaderReady && (
           <Suspense fallback={null}>
             <GlyphFieldBackground />
           </Suspense>

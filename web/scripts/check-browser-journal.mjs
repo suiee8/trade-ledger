@@ -42,6 +42,16 @@ import assert from "node:assert/strict";
     assert.equal(await success.count(), 0);
     await text("33.75");
     console.log("rejected invalid replacement");
+    await input.setInputFiles({
+      name: "custom.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Product,Closed at,Result\nTEST,2026-03-02,42.12"),
+    });
+    for (const [name, field] of [["Product","symbol"],["Closed at","exit_time"],["Result","net_pnl"]]) {
+      await p.getByLabel("Match " + name, {exact:true}).selectOption(field);
+    }
+    await click("Apply and analyze");
+    await text("42.12");
     await input.setInputFiles("../browser/public/template.csv");
     await text("10.90");
     assert.match(await success.innerText(), /3 trades/);
@@ -95,6 +105,13 @@ import assert from "node:assert/strict";
     );
     assert.equal(await success.count(), 0);
     await text("Monte Carlo fan");
+    for (const escape of [false,true]) {
+      await click("Coach");
+      await text("Review your results");
+      if (escape) await p.keyboard.press("Escape");
+      else await click("Close");
+      await p.locator(".agent-panel").waitFor({state:"detached",timeout:3000});
+    }
     await click("Drawdown");
     await p.getByLabel("Group trades by").selectOption({ label: "Holding time" });
     await p.getByLabel("Min P&L", { exact: true }).fill("0.01");

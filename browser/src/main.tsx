@@ -1,3 +1,5 @@
+import { Preferences, Settings } from "./Preferences";
+import { Match, type Mapping } from "./Match";
 import { CoachPanel } from "./CoachPanel";
 import { review } from "./coach.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -244,7 +246,12 @@ function Report({
   return (
     <>
       {coach && (
-        <CoachPanel key={reportKey} rows={trades} scope={scope} close={close}>
+        <CoachPanel
+          key={"coach-" + reportKey}
+          rows={trades}
+          scope={scope}
+          close={close}
+        >
           <Coach trades={trades} currency={currency} />
         </CoachPanel>
       )}
@@ -406,10 +413,23 @@ function Report({
   );
 }
 function App() {
+  const [connection, connect] = useState({ index: 0, keyText: "" });
+  useEffect(() => {
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCoach(false);
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, []);
+
+  const [mapping, setMapping] = useState<Mapping | null>(null);
+  const [manual, setManual] = useState(false);
   const [route, setRoute] = useState<Route>("dashboard");
   const [coach, setCoach] = useState(false);
   function navigate(next: Route) {
     setCoach(false);
+    setMapping(null);
+    setError("");
     setRoute(next);
     window.scrollTo(0, 0);
   }
@@ -438,6 +458,8 @@ function App() {
     serial.current++;
     job.current?.terminate();
     job.current = null;
+    connect({ index: 0, keyText: "" });
+    setManual(false);
     setData(null);
     setImported(null);
     navigate("dashboard");
@@ -471,7 +493,9 @@ function App() {
     files: File[],
     sample = false,
     destination: Route | "coach" = "analytics",
+    maps: string[][] = [],
   ) {
+    setMapping(null);
     const id = ++serial.current;
     job.current?.terminate();
     setImported(null);
@@ -505,6 +529,15 @@ function App() {
       w.onerror = () => fail("The import worker stopped. Try a smaller file.");
       w.onmessage = ({ data: reply }) => {
         if (serial.current !== id) return;
+        if (reply.headers) {
+          fail(
+            reply.error.startsWith("Missing ")
+              ? "We couldn’t identify every column. Match the fields below to continue."
+              : reply.error,
+          );
+          setMapping({ ...reply, files, maps });
+          return;
+        }
         if (reply.error) return fail(reply.error);
         w.terminate();
         job.current = null;
@@ -519,7 +552,11 @@ function App() {
         navigate(destination === "coach" ? "analytics" : destination);
         if (destination === "coach") setCoach(true);
       };
-      w.postMessage(files);
+      w.postMessage({
+        files,
+        maps,
+        manual: !sample && route === "import" && manual,
+      });
     } catch {
       fail("Could not open the selected files.");
     }
@@ -543,179 +580,218 @@ function App() {
     </button>
   );
   return (
-    <Shell
-      route={route}
-      onNavigate={navigate}
-      busy={busy}
-      coachOpen={coach}
-      showCoach={true}
-      onToggleCoach={() => {
-        setCoach(!coach);
-        window.scrollTo(0, 0);
+    <Preferences.Provider
+      value={{
+        ...connection,
+        change: (index, keyText) => connect({ index, keyText }),
+        settings: () => navigate("settings"),
       }}
-      filters={
-        <div
-          className="notification-slot"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {imported && (
-            <div key={imported.id} className="import-success" role="status">
-              <svg
-                aria-hidden="true"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <path d="m7.5 12 3 3 6-6" />
-              </svg>
-              <span>
-                Import successful <span aria-hidden="true">·</span>{" "}
-                {imported.count.toLocaleString("en-US")}{" "}
-                {imported.positions ? "position" : "trade"}
-                {imported.count === 1 ? "" : "s"}
-              </span>
-              <button
-                type="button"
-                aria-label="Dismiss import notification"
-                onClick={() => setImported(null)}
-              >
-                ×
-              </button>
-            </div>
-          )}
-        </div>
-      }
-      status={
-        <div className="row-actions">
-          {auth.enabled &&
-            (auth.signed ? (
-              <button
-                className="btn"
-                onClick={async () => {
-                  clear();
-                  const c = new BroadcastChannel("ledger-signout");
-                  c.postMessage("clear");
-                  c.close();
-                  const response = await fetch("/api/auth/logout", {
-                    method: "POST",
-                  }).catch(() => null);
-                  if (response?.ok) location.replace("/");
-                  else
-                    setError(
-                      "Workspace cleared. Sign-out could not be confirmed.",
-                    );
-                }}
-              >
-                Sign out
-              </button>
-            ) : (
-              !data &&
-              !busy && <a href="/api/auth/login">Sign in with Google</a>
-            ))}
-        </div>
-      }
     >
-      <input
-        hidden
-        ref={input}
-        type="file"
-        multiple
-        accept=".csv,.xlsx"
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = "";
-          if (files.length) void load(files);
+      <Shell
+        route={route}
+        onNavigate={navigate}
+        busy={busy}
+        coachOpen={coach}
+        showCoach={true}
+        onToggleCoach={() => {
+          setCoach((open) => !open);
         }}
-      />
-      {(error || location.search.includes("signin=failed")) && (
-        <p role="alert">
-          {error || "Google sign-in did not finish. Please try again."}{" "}
-          {data && error && "Your current report is unchanged."}
-          {error && (
-            <>
-              {" "}
-              <a href="/template.csv" download>
-                Download template
-              </a>{" "}
-              <button className="btn" onClick={() => input.current?.click()}>
-                Try another file
-              </button>
-            </>
-          )}
-        </p>
-      )}
-      {data && (
-        <div className="row tools">
-          <small className="muted">
-            {data.sample ? "Sample journal" : "Private journal"} ·{" "}
-            {data.rows.length} trades
-          </small>
-          <div className="row-actions">
-            {pick}
-            <button className="btn" onClick={clear}>
-              Clear workspace
-            </button>
-          </div>
-        </div>
-      )}
-      {coach && (!data || !report) && (
-        <CoachPanel
-          key={data?.id ?? 0}
-          rows={data?.rows ?? []}
-          scope="All markets"
-          close={() => setCoach(false)}
-        >
-          {data && (
-            <Coach trades={data.rows} currency={data.rows[0].currency} />
-          )}
-        </CoachPanel>
-      )}
-      {data && report ? (
-        <div className="dashboard">
-          <Report
-            key={data.id}
-            navigate={navigate}
-            rows={data.rows}
-            tab={ROUTE_LABELS[route]}
-            coach={coach}
-            close={() => setCoach(false)}
-          />
-        </div>
-      ) : route === "dashboard" ? (
-        <Introduction
-          rows={data?.rows}
-          busy={busy}
-          open={(next) => {
-            if (next === "import") navigate("import");
-            else if (!data) void load([], true, next);
-            else if (next === "coach") {
-              window.scrollTo(0, 0);
-              setCoach(true);
-            } else navigate(next);
-          }}
-          actions={
-            data ? (
-              <>
-                <button
-                  className="btn btn-primary"
-                  onClick={() => navigate("analytics")}
+        filters={
+          <div
+            className="notification-slot"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {imported && (
+              <div key={imported.id} className="import-success" role="status">
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  Open Analytics
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m7.5 12 3 3 6-6" />
+                </svg>
+                <span>
+                  Import successful <span aria-hidden="true">·</span>{" "}
+                  {imported.count.toLocaleString("en-US")}{" "}
+                  {imported.positions ? "position" : "trade"}
+                  {imported.count === 1 ? "" : "s"}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Dismiss import notification"
+                  onClick={() => setImported(null)}
+                >
+                  ×
                 </button>
-                <button className="btn" onClick={() => navigate("trades")}>
-                  View trades
+              </div>
+            )}
+          </div>
+        }
+        status={
+          <div className="row-actions">
+            {auth.enabled &&
+              (auth.signed ? (
+                <button
+                  className="btn"
+                  onClick={async () => {
+                    clear();
+                    const c = new BroadcastChannel("ledger-signout");
+                    c.postMessage("clear");
+                    c.close();
+                    const response = await fetch("/api/auth/logout", {
+                      method: "POST",
+                    }).catch(() => null);
+                    if (response?.ok) location.replace("/");
+                    else
+                      setError(
+                        "Workspace cleared. Sign-out could not be confirmed.",
+                      );
+                  }}
+                >
+                  Sign out
+                </button>
+              ) : (
+                !data &&
+                !busy && <a href="/api/auth/login">Sign in with Google</a>
+              ))}
+          </div>
+        }
+      >
+        <input
+          hidden
+          ref={input}
+          type="file"
+          multiple
+          accept=".csv,.xlsx"
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            if (files.length) void load(files);
+          }}
+        />
+        {(error || location.search.includes("signin=failed")) && (
+          <p role="alert">
+            {error || "Google sign-in did not finish. Please try again."}{" "}
+            {data && error && "Your current report is unchanged."}
+            {error && !mapping && (
+              <>
+                {" "}
+                <a href="/template.csv" download>
+                  Download template
+                </a>{" "}
+                <button className="btn" onClick={() => input.current?.click()}>
+                  Try another file
                 </button>
               </>
-            ) : (
+            )}
+          </p>
+        )}
+        {mapping && (
+          <Match
+            source={mapping}
+            apply={(maps) => load(mapping.files, false, "analytics", maps)}
+            cancel={() => {
+              setMapping(null);
+              setError("");
+            }}
+          />
+        )}
+        {data && (
+          <div className="row tools">
+            <small className="muted">
+              {data.sample ? "Sample journal" : "Private journal"} ·{" "}
+              {data.rows.length} trades
+            </small>
+            <div className="row-actions">
+              {pick}
+              <button className="btn" onClick={clear}>
+                Clear workspace
+              </button>
+            </div>
+          </div>
+        )}
+        {coach && (!data || !report) && (
+          <CoachPanel
+            key={data?.id ?? 0}
+            rows={data?.rows ?? []}
+            scope="All markets"
+            close={() => setCoach(false)}
+          >
+            {data && (
+              <Coach trades={data.rows} currency={data.rows[0].currency} />
+            )}
+          </CoachPanel>
+        )}
+        {data && report ? (
+          <div className="dashboard">
+            <Report
+              key={data.id}
+              navigate={navigate}
+              rows={data.rows}
+              tab={ROUTE_LABELS[route]}
+              coach={coach}
+              close={() => setCoach(false)}
+            />
+          </div>
+        ) : route === "dashboard" ? (
+          <Introduction
+            rows={data?.rows}
+            busy={busy}
+            open={(next) => {
+              if (next === "import") navigate("import");
+              else if (!data) void load([], true, next);
+              else if (next === "coach") {
+                window.scrollTo(0, 0);
+                setCoach(true);
+              } else navigate(next);
+            }}
+            actions={
+              data ? (
+                <>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => navigate("analytics")}
+                  >
+                    Open Analytics
+                  </button>
+                  <button className="btn" onClick={() => navigate("trades")}>
+                    View trades
+                  </button>
+                </>
+              ) : (
+                <>
+                  {pick}
+                  {sampleButton}
+                  {busy && (
+                    <button className="btn" onClick={clear}>
+                      Cancel
+                    </button>
+                  )}
+                </>
+              )
+            }
+          />
+        ) : route === "settings" ? (
+          <Settings rows={data?.rows ?? []} open={() => setCoach(true)} />
+        ) : (
+          <Guide
+            manual={manual}
+            setManual={setManual}
+            route={route}
+            data={!!data}
+            busy={busy}
+            pick={() => input.current?.click()}
+            load={(files) => void load(files)}
+            actions={
               <>
-                {pick}
                 {sampleButton}
                 {busy && (
                   <button className="btn" onClick={clear}>
@@ -723,29 +799,11 @@ function App() {
                   </button>
                 )}
               </>
-            )
-          }
-        />
-      ) : (
-        <Guide
-          route={route}
-          data={!!data}
-          busy={busy}
-          pick={() => input.current?.click()}
-          load={(files) => void load(files)}
-          actions={
-            <>
-              {sampleButton}
-              {busy && (
-                <button className="btn" onClick={clear}>
-                  Cancel
-                </button>
-              )}
-            </>
-          }
-        />
-      )}
-    </Shell>
+            }
+          />
+        )}
+      </Shell>
+    </Preferences.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
