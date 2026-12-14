@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AgentPresence } from "./components/AgentPresence";
 import { answer, type Analysis } from "./engine.ts";
 import type { Trade } from "./analysis.ts";
 const prompts = [
@@ -117,15 +116,6 @@ export function CoachPanel({
     >
       <header className="row">
         <div className="row-actions">
-          <AgentPresence
-            state={
-              running
-                ? "thinking"
-                : status === "Review failed"
-                  ? "error"
-                  : "idle"
-            }
-          />
           <strong>Coach</strong>
           <small role="status">
             {rows.length ? status : "Waiting for trades"}

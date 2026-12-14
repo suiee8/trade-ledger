@@ -119,64 +119,6 @@ a.btn {
 .dashboard .kpi {
   min-width: 0;
 }
-.agent-presence {
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-.agent-orb {
-  position: relative;
-  width: 12px;
-  height: 12px;
-  border: 1px solid var(--palette-royal400);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 30%,
-    var(--palette-ice),
-    var(--palette-royal500) 62%
-  );
-  box-shadow: 0 0 12px
-    color-mix(in srgb, var(--palette-royal500) 56%, transparent);
-}
-
-.agent-presence[data-state="idle"] .agent-orb {
-  animation: orb-breathe 4s ease-in-out infinite;
-}
-
-.agent-presence[data-state="thinking"] .agent-orb {
-  animation: orb-think 1.8s linear infinite;
-}
-
-.agent-presence[data-state="streaming"] .agent-orb {
-  animation: orb-stream 1.4s ease-out infinite;
-}
-
-.agent-presence[data-state="offline"] .agent-orb {
-  background: transparent;
-  box-shadow: none;
-}
-
-.agent-presence[data-state="error"] .agent-orb {
-  background: var(--palette-muted);
-  border-color: var(--palette-muted);
-  box-shadow: none;
-}
-
-@keyframes orb-breathe {
-  50% {
-    transform: scale(0.88);
-    opacity: 0.72;
-  }
-}
-
-@keyframes orb-think {
-  to {
-    transform: rotate(360deg);
-  }
-}
 .agent-panel {
   position: fixed;
   z-index: 15;
@@ -240,11 +182,6 @@ a.btn {
   }
   .shell[data-coach-open="true"] > .topbar {
     right: 480px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .agent-presence .agent-orb {
-    animation: none !important;
   }
 }
 @media (min-width: 1040px) and (max-width: 1350px) {
