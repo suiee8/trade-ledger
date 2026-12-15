@@ -44,6 +44,7 @@ export default function GlyphFieldBackground() {
       ctx!.globalCompositeOperation = "copy";
       ctx!.drawImage(ambient, 0, 0, ambient.width / dpr, ambient.height / dpr);
       ctx!.globalCompositeOperation = "source-over";
+      if (!ambientShown) canvas!.dataset.painted = "true";
       ambientShown = true;
     }
 

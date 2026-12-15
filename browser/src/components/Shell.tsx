@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
+import { CONFIG, glyphIndex } from "./glyph-field";
 import TidalField from "./TidalField";
 import { FlipBrand, LiquidFilter, SocialFooter } from "./ShellEffects";
 import { ROUTE_LABELS, type Route } from "../routes";
@@ -16,6 +17,27 @@ import {
 const TOUCH_ONLY = "(pointer: coarse) and (hover: none)";
 const GlyphFieldBackground = lazy(() => import("./GlyphFieldBackground"));
 const SapphireAurora = lazy(() => import("../shader/SapphireAurora"));
+
+// A tiled first frame while the interactive desktop canvas starts.
+const { cell, glyphs, fontSize } = CONFIG;
+const tiles = Array.from({ length: 20 }, (_, i) => i);
+const grid = (
+  <svg className="initial-grid" aria-hidden="true">
+    <defs>
+      <pattern id="initial-grid" patternUnits="userSpaceOnUse"
+        x={-cell / 2} y={-cell / 2} width={cell * tiles.length} height={cell * tiles.length}>
+        {tiles.map(j => (
+          <text key={j} x={tiles.map(i => (i + 0.5) * cell).join(" ")}
+            y={(j + 0.5) * cell} dominantBaseline="central" textAnchor="middle"
+            fill="currentColor" fontSize={fontSize}>
+            {tiles.map(i => glyphs[glyphIndex(i, j, 0)]).join("")}
+          </text>
+        ))}
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#initial-grid)" />
+  </svg>
+);
 
 type ShellProps = {
   route: Route;
@@ -81,35 +103,21 @@ export function Shell({
   status,
   children,
 }: ShellProps) {
-  const [wideScreen, setWideScreen] = useState(false);
+  const [desktop, setDesktop] = useState(false);
   useEffect(() => {
     const screen = matchMedia("(width > 800px)");
-    const update = () => setWideScreen(screen.matches);
+    const touch = matchMedia(TOUCH_ONLY);
+    const update = () => setDesktop(screen.matches && !touch.matches);
     update();
     screen.addEventListener("change", update);
-    return () => screen.removeEventListener("change", update);
+    touch.addEventListener("change", update);
+    return () => {
+      screen.removeEventListener("change", update);
+      touch.removeEventListener("change", update);
+    };
   }, []);
 
-  const [shaderReady, setShaderReady] = useState(false);
-  const [touchOnly, setTouchOnly] = useState(false);
-
-  useEffect(() => {
-    const query = matchMedia(TOUCH_ONLY);
-    const update = () => setTouchOnly(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window.requestIdleCallback === "function") {
-      const idle = window.requestIdleCallback(() => setShaderReady(true), { timeout: 800 });
-      return () => window.cancelIdleCallback(idle);
-    }
-    const timer = window.setTimeout(() => setShaderReady(true), 120);
-    return () => window.clearTimeout(timer);
-  }, []);
-
+  const ambient = <div className="aurora-layer" data-fallback="true" data-render-state="fallback" />;
   return (
     <div className="shell" data-route={route} data-coach-open={coachOpen ? "true" : "false"}>
       <LiquidFilter />
@@ -151,20 +159,12 @@ export function Shell({
         ))}
       </nav>
       <main className="main" id="content" tabIndex={-1}>
-        {touchOnly && (
-          <div className="shell-ambient" aria-hidden="true">
-            <div className="aurora-layer" data-fallback="true" data-render-state="fallback" />
-          </div>
-        )}
-        {!touchOnly && shaderReady && (
-          <div className="shell-ambient" aria-hidden="true">
-            <Suspense fallback={<div className="aurora-layer" />}>
-              <SapphireAurora />
-            </Suspense>
-          </div>
-        )}
+        <div className="shell-ambient" aria-hidden="true">
+          {desktop ? <Suspense fallback={ambient}><SapphireAurora /></Suspense> : ambient}
+        </div>
         <TidalField />
-        {wideScreen && !touchOnly && shaderReady && (
+        {grid}
+        {desktop && (
           <Suspense fallback={null}>
             <GlyphFieldBackground />
           </Suspense>

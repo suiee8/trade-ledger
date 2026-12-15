@@ -20,6 +20,37 @@ import assert from "node:assert/strict";
       assert(await initial.getByRole("button", { name: "Import trades", exact: true }).isVisible());
     }
     await initial.close();
+    // Hold back hydration to catch late waves, font swaps and missing charts.
+    for (const width of [390, 1440]) {
+      const page = await b.newPage({
+        viewport: { width, height: 844 }, hasTouch: width < 800, reducedMotion: "reduce",
+      });
+      let resume;
+      const gate = new Promise(resolve => { resume = resolve; });
+      await page.route("**/assets/index-*.js", async route => {
+        await gate;
+        await route.continue();
+      });
+      const snapshot = () => page.evaluate(async () => {
+        const { document } = globalThis;
+        await document.fonts.ready;
+        const wave = document.querySelector(".tidal-field canvas");
+        return {
+          size: wave.width,
+          heading: document.querySelector(".intro h1").getBoundingClientRect().toJSON(),
+          fonts: [...document.fonts].filter(f => f.status === "loaded").map(f => f.family).sort(),
+        };
+      });
+      await page.goto(url, { waitUntil: "commit" });
+      await page.locator(".tour-stats").waitFor();
+      const first = await snapshot();
+      resume();
+      assert(first.size > 300);
+      assert(first.fonts.includes("DM Sans") && first.fonts.includes("Source Serif 4"));
+      await page.waitForLoadState("networkidle");
+      assert.deepEqual(await snapshot(), first);
+      await page.close();
+    }
     ctx.on(
       "request",
       (r) =>
