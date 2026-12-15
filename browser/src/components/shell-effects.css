@@ -601,3 +601,27 @@ body {
   }
 
 }
+
+.main > .initial-grid {
+  display: none;
+}
+@media (width > 800px) and (hover: hover) {
+  /* Match the dark WebGL base while the renderer initializes. */
+  .shell-ambient .aurora-layer::before {
+    display: none;
+  }
+  :root:not([data-shader="off"]):not([data-effects="paused"])
+    .main:not(:has(> .wave-grid-layer canvas[data-painted])) > .initial-grid {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    color: var(--palette-white);
+    opacity: 0.05;
+  }
+}

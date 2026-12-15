@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { csv, parse, summary, group, type Trade } from "../analysis";
+import { useMemo, useState, type ReactNode } from "react";
+import { summary, group, type Trade } from "../analysis";
 import type { Route } from "../routes";
 import {
   IconArrow,
@@ -10,6 +10,10 @@ import {
 } from "./icons";
 import { tone } from "./ReportUI";
 import { Curve } from "./Curve";
+
+declare const __TOUR_ROWS__: [string, number, string, string, string, string][];
+const sample: Trade[] = __TOUR_ROWS__.map(([date, pnl, side, plan, symbol, currency]) =>
+  ({ date, pnl, side, plan, symbol, currency, setup: "" }));
 
 export const chapters = [
   {
@@ -185,23 +189,6 @@ export function Introduction({
   const [section, setSection] = useState<(typeof chapters)[number]>(
     chapters[0],
   );
-  const [sample, setSample] = useState<Trade[]>();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (rows) return;
-    const controller = new AbortController();
-    fetch("/examples/sample.csv", { signal: controller.signal })
-      .then((res) => res.text())
-      .then((text) =>
-        setSample(
-          parse(csv(text)).sort((a, b) => a.date.localeCompare(b.date)),
-        ),
-      )
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, [rows]);
   const trades = rows ?? sample;
   return (
     <div className="journal-home">
@@ -266,15 +253,7 @@ export function Introduction({
             </button>
           </div>
           <div className="tour-demo">
-            {trades ? (
-              <Snapshot rows={trades} chapter={section.route} />
-            ) : (
-              <p role="status">
-                {failed
-                  ? "Sample unavailable. Import your file to explore the journal."
-                  : "Loading sample…"}
-              </p>
-            )}
+            <Snapshot rows={trades} chapter={section.route} />
           </div>
         </div>
       </section>
