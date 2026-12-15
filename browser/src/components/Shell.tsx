@@ -81,20 +81,22 @@ export function Shell({
   status,
   children,
 }: ShellProps) {
-  const [wideScreen, setWideScreen] = useState(() => matchMedia("(width > 800px)").matches);
+  const [wideScreen, setWideScreen] = useState(false);
   useEffect(() => {
     const screen = matchMedia("(width > 800px)");
     const update = () => setWideScreen(screen.matches);
+    update();
     screen.addEventListener("change", update);
     return () => screen.removeEventListener("change", update);
   }, []);
 
   const [shaderReady, setShaderReady] = useState(false);
-  const [touchOnly, setTouchOnly] = useState(() => matchMedia(TOUCH_ONLY).matches);
+  const [touchOnly, setTouchOnly] = useState(false);
 
   useEffect(() => {
     const query = matchMedia(TOUCH_ONLY);
     const update = () => setTouchOnly(query.matches);
+    update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
