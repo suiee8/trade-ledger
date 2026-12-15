@@ -32,6 +32,7 @@ import assert from "node:assert/strict";
         await route.continue();
       });
       const snapshot = () => page.evaluate(async () => {
+        const { document } = globalThis;
         await document.fonts.ready;
         const wave = document.querySelector(".tidal-field canvas");
         return {

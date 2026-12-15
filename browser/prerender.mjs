@@ -24,13 +24,24 @@ for (const [url, path] of fonts) {
   css = css.replace(url, () => `url(data:font/woff2;base64,${bytes.toString("base64")})`);
 }
 
+// Start decoding while the remaining CSS and markup are still arriving.
+const faces = [];
+css = css.replace(/@font-face\{[^}]*data:font[^}]*\}/g, face => {
+  faces.push(face.replace("font-display:swap", "font-display:block"));
+  return "";
+});
+if (faces.length !== 4) throw Error("Missing landing fonts");
+const decode = "for(const face of document.fonts)face.load().catch(()=>{})";
+
 // Paint as soon as the canvas is parsed, before the rest of the HTML arrives.
-// Only this exact script is permitted by the production policy.
+// Only the exact bootstrap scripts are permitted by the production policy.
 const wave = `(${paint.toString()})(document.currentScript.previousElementSibling);document.currentScript.remove()`;
-const hash = "sha256-" + createHash("sha256").update(wave).digest("base64");
 const config = await readFile("vercel.json", "utf8");
-if (!config.includes(`'${hash}'`))
-  throw Error(`Update the wave script hash in vercel.json to '${hash}'`);
+for (const script of [decode, wave]) {
+  const hash = "sha256-" + createHash("sha256").update(script).digest("base64");
+  if (!config.includes(`'${hash}'`))
+    throw Error(`Update the bootstrap script hash in vercel.json to '${hash}'`);
+}
 
 const markup = renderToString(createElement(App));
 const canvas = '<div class="tidal-field" aria-hidden="true"><canvas></canvas>';
@@ -40,6 +51,6 @@ const page = markup.replace(canvas, () => `${canvas}<script>${wave}</script>`);
 await writeFile(
   file,
   template
-    .replace(stylesheet[0], () => `<style>${css}</style>`)
+    .replace(stylesheet[0], () => `<style>${faces.join("")}</style><script>${decode}</script><style>${css}</style>`)
     .replace(root, () => `<div id="root">${page}</div>`),
 );
