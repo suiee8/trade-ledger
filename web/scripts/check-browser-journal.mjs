@@ -11,6 +11,15 @@ import assert from "node:assert/strict";
       p = await ctx.newPage(),
       requests = [],
       url = process.env.PREVIEW || "http://127.0.0.1:4179";
+    // The production response must render the real homepage before JS arrives.
+    const initial = await b.newPage({ javaScriptEnabled: false });
+    await initial.goto(url);
+    for (const width of [390, 1440]) {
+      await initial.setViewportSize({ width, height: 844 });
+      assert(await initial.locator(".intro h1").isVisible());
+      assert(await initial.getByRole("button", { name: "Import trades", exact: true }).isVisible());
+    }
+    await initial.close();
     ctx.on(
       "request",
       (r) =>
