@@ -7,7 +7,12 @@ import { Shell } from "./components/Shell";
 import { ROUTE_LABELS, type Route } from "./routes";
 import { Introduction } from "./components/Introduction";
 import { Guide } from "./components/Guide";
-import { IconArrow, IconImport, IconSignIn } from "./components/icons";
+import {
+  IconArrow,
+  IconChevron,
+  IconImport,
+  IconSignIn,
+} from "./components/icons";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "@fontsource/manrope/latin-400.css";
@@ -20,6 +25,7 @@ import "./style.css";
 import "./journal.css";
 import "./reports.css";
 import "./curves.css";
+import "./mobile.css";
 
 const loadReports = () => import("./Report");
 const JournalCoach = lazy(async () => {
@@ -51,8 +57,10 @@ export function App() {
   const [manual, setManual] = useState(false);
   const [route, setRoute] = useState<Route>("dashboard");
   const [coach, setCoach] = useState(false);
+  const [journalOpen, setJournalOpen] = useState(false);
   function navigate(next: Route) {
     setCoach(false);
+    setJournalOpen(false);
     setMapping(null);
     setError("");
     setRoute(next);
@@ -64,6 +72,10 @@ export function App() {
     sample: boolean;
     id: number;
   } | null>(null);
+  const report = ["analytics", "behavior", "simulator", "trades"].includes(
+    route,
+  );
+  const importDestination = report && !data ? route : "analytics";
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const [imported, setImported] = useState<{
@@ -78,6 +90,7 @@ export function App() {
   }, [imported]);
   const [signInFailed, setSignInFailed] = useState(false);
   const [auth, setAuth] = useState({ enabled: false, signed: false });
+  const [checkingAuth, setCheckingAuth] = useState(import.meta.env.PROD);
   const signInNotice = useRef<HTMLDialogElement>(null);
   const job = useRef<Worker | null>(null),
     serial = useRef(0),
@@ -100,10 +113,14 @@ export function App() {
       new URLSearchParams(location.search).get("signin") === "failed",
     );
     if (import.meta.env.PROD)
-      fetch("/api/auth/status", { cache: "no-store" })
+      fetch("/api/auth/status", {
+        cache: "no-store",
+        signal: AbortSignal.timeout?.(8000),
+      })
         .then((r) => r.json())
-        .then((s) => setAuth(s))
-        .catch(() => {});
+        .then((s) => setAuth({ enabled: !!s.enabled, signed: !!s.signed }))
+        .catch(() => {})
+        .finally(() => setCheckingAuth(false));
     const channel = new BroadcastChannel("ledger-signout");
     channel.onmessage = () => {
       clear();
@@ -123,7 +140,7 @@ export function App() {
   async function load(
     files: File[],
     sample = false,
-    destination: Route | "coach" = "analytics",
+    destination: Route | "coach" = importDestination,
     maps: string[][] = [],
   ) {
     setMapping(null);
@@ -194,7 +211,7 @@ export function App() {
       w.postMessage({
         files,
         maps,
-        manual: !sample && route === "import" && manual,
+        manual: !sample && (route === "import" || (!data && report)) && manual,
       });
     } catch {
       fail("Could not open the selected files.");
@@ -210,13 +227,17 @@ export function App() {
       {busy ? "Analyzing…" : data ? "Replace trades" : "Import trades"}
     </button>
   );
-  const report = ["analytics", "behavior", "simulator", "trades"].includes(
-    route,
-  );
   const sampleButton = (
     <button className="btn" disabled={busy} onClick={() => load([], true)}>
       Explore 1,000 sample trades <IconArrow />
     </button>
+  );
+  const journalLabel = data && (
+    <small className="muted">
+      {data.sample ? "Sample journal" : "Private journal"} ·{" "}
+      {data.rows.length.toLocaleString("en-US")}{" "}
+      {data.rows.length === 1 ? "trade" : "trades"}
+    </small>
   );
   return (
     <Preferences.Provider
@@ -287,27 +308,49 @@ export function App() {
                   method: "POST",
                 }).catch(() => null);
                 if (response?.ok) location.replace("/");
-                else setError("Workspace cleared. Sign-out could not be confirmed.");
+                else
+                  setError(
+                    "Workspace cleared. Sign-out could not be confirmed.",
+                  );
               }}
             >
               Sign out
             </button>
-          ) : !data && !busy && (
-            auth.enabled ? (
-              <a className="btn sign-in" href="/api/auth/login" aria-label="Sign in with Google">
+          ) : (
+            !data &&
+            !busy &&
+            (auth.enabled ? (
+              <a
+                className="btn sign-in"
+                href="/api/auth/login"
+                aria-label="Sign in with Google"
+              >
                 <IconSignIn /> Sign in
               </a>
             ) : (
-              <button className="btn sign-in" type="button" onClick={() => signInNotice.current?.showModal()}>
+              <button
+                className="btn sign-in"
+                type="button"
+                disabled={checkingAuth}
+                aria-busy={checkingAuth}
+                onClick={() => signInNotice.current?.showModal()}
+              >
                 <IconSignIn /> Sign in
               </button>
-            )
+            ))
           )
         }
       >
-        <dialog ref={signInNotice} className="sign-in-notice" aria-labelledby="sign-in-title">
+        <dialog
+          ref={signInNotice}
+          className="sign-in-notice"
+          aria-labelledby="sign-in-title"
+        >
           <h2 id="sign-in-title">Sign in</h2>
-          <p>Google sign-in is unavailable on this site. You can still import and analyze trades as a guest.</p>
+          <p>
+            Google sign-in is unavailable on this site. You can still import and
+            analyze trades as a guest.
+          </p>
           <form method="dialog">
             <button className="btn btn-primary">Continue as guest</button>
           </form>
@@ -344,7 +387,9 @@ export function App() {
         {mapping && (
           <Match
             source={mapping}
-            apply={(maps) => load(mapping.files, false, "analytics", maps)}
+            apply={(maps) =>
+              load(mapping.files, false, importDestination, maps)
+            }
             cancel={() => {
               setMapping(null);
               setError("");
@@ -353,11 +398,17 @@ export function App() {
         )}
         {data && (
           <div className="row tools">
-            <small className="muted">
-              {data.sample ? "Sample journal" : "Private journal"} ·{" "}
-              {data.rows.length} trades
-            </small>
-            <div className="row-actions">
+            {journalLabel}
+            <button
+              type="button"
+              className="journal-toggle"
+              aria-expanded={journalOpen}
+              aria-controls="journal-actions"
+              onClick={() => setJournalOpen(!journalOpen)}
+            >
+              {journalLabel} <IconChevron />
+            </button>
+            <div className="row-actions" id="journal-actions">
               {pick}
               <button className="btn" onClick={clear}>
                 Clear workspace
@@ -371,6 +422,22 @@ export function App() {
               key={data?.id ?? 0}
               rows={data?.rows ?? []}
               close={() => setCoach(false)}
+              emptyActions={
+                !data && (
+                  <div className="row-actions">
+                    <button className="btn" onClick={() => navigate("import")}>
+                      Import trades
+                    </button>
+                    <button
+                      className="btn btn-primary"
+                      disabled={busy}
+                      onClick={() => load([], true, "coach")}
+                    >
+                      Try sample trades
+                    </button>
+                  </div>
+                )
+              }
             />
           </Suspense>
         )}

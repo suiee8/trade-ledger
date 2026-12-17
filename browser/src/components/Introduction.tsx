@@ -10,6 +10,7 @@ import {
 } from "./icons";
 import { tone } from "./ReportUI";
 import { Curve } from "./Curve";
+import { MarketScene } from "./MarketScene";
 
 declare const __TOUR_ROWS__: [string, number, string, string, string, string][];
 const sample: Trade[] = __TOUR_ROWS__.map(([date, pnl, side, plan, symbol, currency]) =>
@@ -200,9 +201,11 @@ export function Introduction({
           <em>in perspective.</em>
         </h1>
         <p className="intro-copy">
-          See which trades shaped your returns. Trade Ledger brings performance,
-          risk and trading habits together in one private journal.
+          <span>See which trades shaped your returns. Trade Ledger brings performance,
+            risk and trading habits together in one private journal.</span>
+          <span className="phone-copy">Track your returns, understand your risk and spot patterns in your trading.</span>
         </p>
+        <MarketScene />
         <div className="row-actions">{actions}</div>
         <p className="privacy-line">
           <svg
@@ -217,7 +220,8 @@ export function Introduction({
             <rect x="5" y="10" width="14" height="11" rx="3" />
             <path d="M8 10V7a4 4 0 018 0v3M12 14v3" />
           </svg>
-          Files stay in your browser. Refreshing clears your journal.
+          <span>Files stay in your browser. Refreshing clears your journal.</span>
+          <span className="phone-copy">Files stay in this tab. Refreshing clears it.</span>
         </p>
       </header>
       <section className="tour" aria-labelledby="tour-title">
@@ -236,7 +240,7 @@ export function Introduction({
             ))}
           </div>
         </div>
-        <div className="tour-body">
+        <div className="tour-body" key={section.route}>
           <div className="tour-copy">
             <p className="overline">
               {rows ? "Your journal" : "Sample data · 1,000 trades"}

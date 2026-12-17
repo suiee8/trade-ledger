@@ -8,6 +8,12 @@ Google is optional and never stores or retrieves trades. After the domain is ass
 
 For an end-to-end check start the production preview on port 4179. From the web directory with Playwright installed, run `node scripts/check-browser-journal.mjs`. Set PREVIEW to the production HTTPS origin without a trailing slash for live checks. The script uses synthetic test data, checks storage and network activity, and never performs a real login.
 
+## On a phone
+
+Use the dock for Home, Analytics, Import and Trades. More opens Behavior, Simulator and Settings. Drag the glass candles sideways to tilt them, or pause the scene with the playback button. The scene stays still when the device requests reduced motion.
+
+In Analytics, drag across the curve to read a date and result. Tap a group in Breakdowns or a row in Trades to see more detail. Filters shows the active filter count. The adjacent export button downloads the current selection as JSON. To replace or clear the journal, tap the journal name above the report.
+
 ## Perpetual futures executions
 
 Use one complete, non-overlapping history for a single account with columns `id,created_at,side,instrument_type,underlying,price,qty,trade_type,status`. Use ISO timestamps with time zones, positive quantities and prices, buy/sell sides, perpetual_future instruments, trade/liquidation types and confirmed status. Select split files together. Do not mix execution files and closed trades.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Route } from "./routes";
 import { summary, type Trade } from "./analysis.ts";
 import { CoachPanel } from "./CoachPanel";
@@ -10,6 +10,9 @@ import { Trades } from "./components/Trades";
 import { defaults, replay } from "./replay";
 import { day } from "./performance";
 import { tone } from "./components/ReportUI";
+import { IconExport, IconSettings } from "./components/icons";
+import { usePhoneLayout } from "./components/usePhoneLayout";
+import "./mobile-reports.css";
 
 const fmt = (n: number) =>
   n.toLocaleString("en-US", {
@@ -131,6 +134,7 @@ export default function Report({
     [to, setTo] = useState(""),
     [outcome, setOutcome] = useState("");
   const [rules, setRules] = useState(defaults);
+  const phone = usePhoneLayout();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selection, setSelection] = useState<{
     name: string;
@@ -139,6 +143,7 @@ export default function Report({
   const simulated = tab === "Simulator";
   const drill = tab === "Trades" ? selection : null;
   useEffect(() => {
+    setFiltersOpen(false);
     if (tab !== "Trades") setSelection(null);
   }, [tab]);
   const selected = useMemo(
@@ -158,11 +163,15 @@ export default function Report({
   );
   const trades = simulation?.trades ?? drill?.items ?? selected;
   const m = useMemo(() => summary(trades), [trades]);
-  const scope = [
-    symbol || "All markets",
+  const filterLabels = [
+    symbol,
     from && "From " + from,
     to && "Through " + to,
     outcome && { "1": "Wins", "-1": "Losses", "0": "Flat" }[outcome],
+  ].filter(Boolean);
+  const scope = [
+    !symbol && "All markets",
+    ...filterLabels,
     drill?.name,
     simulated && "Simulator",
   ]
@@ -192,6 +201,7 @@ export default function Report({
   const currency = rows[0].currency;
   const estimate = !!rows[0].fills;
   const labelPnl = estimate ? "Est. gross P&L" : "Net P&L";
+  const activeFilters = filterLabels.length;
   function download() {
     const blob = new Blob(
       [
@@ -234,7 +244,7 @@ export default function Report({
           scope={scope}
           close={close}
         >
-          <Coach trades={trades} currency={currency} />
+          {trades.length > 0 && <Coach trades={trades} currency={currency} />}
         </CoachPanel>
       )}
       <div className="row report-heading">
@@ -246,9 +256,24 @@ export default function Report({
           aria-controls="report-filters"
           onClick={() => setFiltersOpen((open) => !open)}
         >
-          Report options{(symbol || from || to || outcome || drill) && " · Active"}
+          <IconSettings /> Filters
+          {activeFilters > 0 && <span>{activeFilters}</span>}
         </button>
-        <div id="report-filters" className="row-actions report-filters" data-expanded={filtersOpen}>
+        {phone && (
+          <button
+            className="btn report-download"
+            onClick={download}
+            aria-label="Export report"
+            title="Export report"
+          >
+            <IconExport />
+          </button>
+        )}
+        <div
+          id="report-filters"
+          className="row-actions report-filters"
+          data-expanded={filtersOpen}
+        >
           <select
             aria-label="Market"
             value={symbol}
@@ -297,20 +322,35 @@ export default function Report({
               }}
             />
           </label>
-          {(symbol || from || to || outcome || drill) && (
+          {(activeFilters > 0 || drill) && (
             <button className="btn" onClick={reset}>
               Reset filters
             </button>
           )}
-          <button className="btn export" onClick={download}>
-            Export report
-          </button>
+          {!phone && (
+            <button className="btn export" onClick={download}>
+              Export report
+            </button>
+          )}
         </div>
       </div>
+      {activeFilters > 0 && !filtersOpen && (
+        <div className="active-filters">
+          <div>
+            {filterLabels.map((label, i) => (
+              <span key={i}>{label}</span>
+            ))}
+          </div>
+          <button className="btn" onClick={reset}>
+            Reset filters
+          </button>
+        </div>
+      )}
       {drill && (
         <div className="row">
           <strong>
-            {drill.name} · {trades.length} trades
+            {drill.name} · {trades.length}{" "}
+            {trades.length === 1 ? "trade" : "trades"}
           </strong>
           <button className="btn" onClick={() => setSelection(null)}>
             Clear selection
@@ -360,8 +400,14 @@ export default function Report({
           <span>Win rate</span>
           <strong className="kpi-value">{pct(m.wins, m.decided)}</strong>
           <small>
-            <b className="tone-profit">{m.wins} wins</b> ·{" "}
-            <b className="tone-loss">{m.decided - m.wins} losses</b>
+            <b className="tone-profit">
+              {m.wins} {m.wins === 1 ? "win" : "wins"}
+            </b>{" "}
+            ·{" "}
+            <b className="tone-loss">
+              {m.decided - m.wins}{" "}
+              {m.decided - m.wins === 1 ? "loss" : "losses"}
+            </b>
           </small>
           {!!m.decided && (
             <div className="win-bar" aria-hidden="true">
@@ -406,13 +452,19 @@ export default function Report({
 export function JournalCoach({
   rows,
   close,
+  emptyActions,
 }: {
   rows: Trade[];
   close: () => void;
+  emptyActions: ReactNode;
 }) {
   return (
     <CoachPanel rows={rows} scope="All markets" close={close}>
-      {rows.length > 0 && <Coach trades={rows} currency={rows[0].currency} />}
+      {rows.length ? (
+        <Coach trades={rows} currency={rows[0].currency} />
+      ) : (
+        emptyActions
+      )}
     </CoachPanel>
   );
 }

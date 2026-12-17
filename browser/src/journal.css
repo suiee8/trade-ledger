@@ -197,6 +197,10 @@
 .topbar .sign-in:hover {
   border-color: #afceff;
 }
+.topbar .sign-in[aria-busy="true"] {
+  opacity: .9;
+  cursor: progress;
+}
 .sign-in-notice {
   width: min(400px, calc(100% - 32px));
   margin: auto;
@@ -411,6 +415,8 @@
 }
 .probe {
   position: absolute;
+  left: var(--position);
+  pointer-events: none;
   top: 0;
   height: 100%;
   border-left: 1px dashed #a6c6ff88;
@@ -729,7 +735,7 @@ meter::-moz-meter-bar {
     font-size: 11px;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (pointer: coarse) and (max-height: 500px) and (max-width: 1024px) {
   .main > .journal-home {
     width: 100%;
   }
@@ -758,53 +764,6 @@ meter::-moz-meter-bar {
     gap: 5px;
     padding-inline: 11px;
     font-size: 13px;
-  }
-  .shell .rail .rail-button {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 3px;
-    min-height: 48px;
-    height: auto;
-    width: 100%;
-    border-radius: 17px;
-    border: 1px solid transparent;
-    color: #c6d5ef;
-  }
-  .shell .rail .rail-button[aria-current="page"] {
-    color: white;
-    background: #284ca4;
-    border-color: #759bff85;
-  }
-  .shell .rail .rail-button[aria-current="page"]::before {
-    display: none;
-  }
-  .rail-label {
-    display: block;
-    font-size: clamp(8.5px, 2.35vw, 11px);
-    font-weight: 650;
-    line-height: 1.1;
-  }
-  .intro {
-    padding: 48px 6px 106px;
-  }
-  .intro h1 {
-    font-size: clamp(36px, 10.8vw, 62px);
-    margin: 17px 0;
-  }
-  .intro-copy {
-    font-size: 16px;
-  }
-  .intro .row-actions {
-    margin-top: 22px;
-  }
-  .intro .btn {
-    padding: 12px 14px;
-    min-height: 46px;
-    font-size: 14px;
-  }
-  .intro .btn span {
-    font-size: 14px;
   }
   .privacy-line {
     font-size: 12px;
@@ -881,28 +840,11 @@ meter::-moz-meter-bar {
   .mini-trades > div {
     font-size: 10px;
   }
-  .intro {
-    padding-bottom: 64px;
-  }
 }
 
 @media (min-width: 801px) and (max-width: 1100px) {
   .tidal-field canvas {
     mask-image: linear-gradient(100deg, #0005, #0001 32%, #0002 53%, #000 76%);
-  }
-}
-@media (max-width: 520px) {
-  .intro .btn {
-    font-size: 14px;
-  }
-  .intro .row-actions {
-    gap: 10px;
-  }
-  .privacy-line {
-    text-shadow: 0 1px 4px #061128;
-  }
-  .intro {
-    padding-top: 36px;
   }
 }
 @media (min-width: 1040px) and (max-width: 1300px) {

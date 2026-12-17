@@ -447,7 +447,7 @@ SOFTWARE.
   transform: translate(-50%, -10px) scale(1);
 }
 
-@media (max-width: 800px) {
+@media (max-width: 800px), (pointer: coarse) and (max-height: 500px) and (max-width: 1024px) {
   :root {
     --frame-radius: 14px;
     --frame-control: 30px;
@@ -459,19 +459,8 @@ SOFTWARE.
   }
 
   .shell > .rail {
-    inset: auto 50% calc(8px + env(safe-area-inset-bottom)) auto;
-    transform: translateX(50%);
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    width: min(calc(100% - 8px), 460px);
-    padding: 4px 2px;
-    gap: 0;
-    border-radius: 26px;
-    background: #0e162ff7;
-    border: 1px solid var(--white-24);
-    box-shadow: var(--elev-3);
+    display: none;
   }
-
 }
 
 @media (max-width: 900px) {
@@ -506,13 +495,15 @@ SOFTWARE.
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (max-width: 800px), (pointer: coarse) and (max-height: 500px) and (max-width: 1024px), (prefers-reduced-motion: reduce) {
   .shell-flip-brand > span {
     -webkit-text-fill-color: currentColor;
     animation: none;
   }
   .shell-flip-brand > span::before,
   .shell-flip-brand > span::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
   .shell-social-card,
   .shell-social-tooltip { transition: none; }
 }

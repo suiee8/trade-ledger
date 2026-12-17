@@ -59,7 +59,8 @@ export function Guide({
                   ? "Select replacement files"
                   : "Import trades"}
             </strong>
-            <span>Drop files here or browse your device</span>
+            <span className="desktop-copy">Drop files here or browse your device</span>
+            <span className="phone-copy">Tap to choose files</span>
             <small>CSV or XLSX · 20 MB total · 100,000 rows</small>
           </button>
           {data ? (

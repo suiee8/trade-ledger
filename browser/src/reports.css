@@ -409,7 +409,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 700px) {
+.active-filters {
+  display: none;
+}
+@media (max-width: 800px), (pointer: coarse) and (max-height: 500px) and (max-width: 1024px) {
   .main .btn.report-filter-toggle {
     display: inline-flex;
     min-height: 44px;
@@ -433,11 +436,8 @@
   .dashboard .report-filters :is(select, input) {
     font-size: 16px;
   }
-  .dashboard .report-filters .export:only-of-type {
-    grid-column: 1 / -1;
-  }
-
-
+}
+@media (max-width: 700px) {
   .figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

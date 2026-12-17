@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { behavior } from "../replay";
 import { bucket } from "../performance";
 import { summary } from "../analysis";
+import { usePhoneLayout } from "./usePhoneLayout";
 import {
   Panel,
   Chapter,
@@ -12,10 +13,13 @@ import {
 } from "./ReportUI";
 export function Behavior({ rows, inspect }: ReportProps) {
   const b = useMemo(() => behavior(rows), [rows]);
+  const phone = usePhoneLayout();
+  const windowSize = phone ? 7 : 42;
   const [offset, setOffset] = useState(0);
+  const start = Math.floor(offset / windowSize) * windowSize;
   const days = b.timeline.slice(
-    Math.max(0, b.timeline.length - offset - 42),
-    b.timeline.length - offset,
+    Math.max(0, b.timeline.length - start - windowSize),
+    b.timeline.length - start,
   );
   const plans = b.plans;
   return (
@@ -116,15 +120,15 @@ export function Behavior({ rows, inspect }: ReportProps) {
               <div className="row-actions">
                 <button
                   className="btn"
-                  disabled={offset + 42 >= b.timeline.length}
-                  onClick={() => setOffset(offset + 42)}
+                  disabled={start + windowSize >= b.timeline.length}
+                  onClick={() => setOffset(start + windowSize)}
                 >
                   Earlier
                 </button>
                 <button
                   className="btn"
-                  disabled={!offset}
-                  onClick={() => setOffset(offset - 42)}
+                  disabled={!start}
+                  onClick={() => setOffset(start - windowSize)}
                 >
                   Later
                 </button>
@@ -193,6 +197,9 @@ export function Behavior({ rows, inspect }: ReportProps) {
                                   : "#ee907a",
                             }}
                           />
+                          {phone && (
+                            <small>{d.date.slice(5).replace("-", "/")}</small>
+                          )}
                         </button>
                       );
                     })}

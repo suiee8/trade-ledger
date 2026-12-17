@@ -8,7 +8,11 @@ a {
 a.btn {
   text-decoration: none;
 }
-.rail-label,
+.journal-toggle,
+.mobile-dock,
+.phone-copy,
+.intro-art,
+.coach-toggle svg,
 .main .btn.report-filter-toggle {
   display: none;
 }
