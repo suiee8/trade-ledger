@@ -12,6 +12,7 @@ export function usePageMotion(route: Route, journalId?: number) {
     if (previous.current.route === route && previous.current.journalId === journalId) return;
     previous.current = { route, journalId };
 
+    if (new URLSearchParams(location.search).get("transition") === "off") return;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const page = content.current?.querySelector(
       ":scope > :is(.dashboard, .journal-home, .guide-page)",
