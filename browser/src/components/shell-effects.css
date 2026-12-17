@@ -586,13 +586,13 @@ body {
 
 
 @media (prefers-reduced-motion: no-preference) {
-  .shell :is(.btn, .google-login, .tour-tabs button, .text-link, #more-routes button) {
+  .shell :is(.btn, .google-login, .text-link, #more-routes button) {
     transition: scale 200ms ease-out, background-color 180ms ease, border-color 180ms ease;
   }
   .shell .rail-button {
     transition: scale 200ms ease-out, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
   }
-  .shell :is(.rail-button, .btn, .google-login, .tour-tabs button, .text-link, #more-routes button):active:not(:disabled) {
+  .shell :is(.rail-button, .btn, .google-login, .text-link, #more-routes button):active:not(:disabled) {
     scale: 0.96;
     transition-duration: 75ms;
   }

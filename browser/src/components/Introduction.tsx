@@ -1,13 +1,7 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { summary, group, type Trade } from "../analysis";
+import { useMemo, type ReactNode } from "react";
+import { summary, type Trade } from "../analysis";
 import type { Route } from "../routes";
-import {
-  IconArrow,
-  IconAnalytics,
-  IconBehavior,
-  IconSimulator,
-  IconTrades,
-} from "./icons";
+import { IconArrow } from "./icons";
 import { tone } from "./ReportUI";
 import { Curve } from "./Curve";
 
@@ -18,30 +12,18 @@ const sample: Trade[] = __TOUR_ROWS__.map(([date, pnl, side, plan, symbol, curre
 export const chapters = [
   {
     route: "analytics",
-    title: "Analytics",
-    icon: IconAnalytics,
-    heading: "Where did your returns come from?",
     copy: "Follow your P&L from the first close to the last. Select a day to see the trades behind it, or compare returns by market, setup and holding time.",
   },
   {
     route: "behavior",
-    title: "Behavior",
-    icon: IconBehavior,
-    heading: "Did you stick to your plan?",
     copy: "Compare trades on and off plan. Review entries after a loss, changes in position size and days with more than ten trades.",
   },
   {
     route: "simulator",
-    title: "Simulator",
-    icon: IconSimulator,
-    heading: "What if you only took longs?",
     copy: "Replay the journal with a daily loss cap or a limit on entries. Compare the result with the original trades.",
   },
   {
     route: "trades",
-    title: "Trades",
-    icon: IconTrades,
-    heading: "A closer look at each trade.",
     copy: "Check entry and exit prices, fees, time held and planned risk. For futures, review the fills and liquidations behind each position.",
   },
 ] as const;
@@ -51,88 +33,11 @@ const format = (v: number) =>
     maximumFractionDigits: 2,
   });
 
-function Snapshot({
-  rows,
-  chapter,
-}: {
-  rows: Trade[];
-  chapter: (typeof chapters)[number]["route"];
-}) {
-  const [side, setSide] = useState("Long");
-  const selected = useMemo(
-    () =>
-      chapter === "simulator" ? rows.filter((r) => r.side === side) : rows,
-    [chapter, rows, side],
-  );
-  const stats = useMemo(() => summary(selected), [selected]);
-  const plan = rows.some((t) => t.plan);
-  const breakdown = useMemo(
-    () =>
-      chapter === "behavior"
-        ? group(rows, plan ? "plan" : "side").slice(0, 5)
-        : [],
-    [chapter, rows, plan],
-  );
+function Snapshot({ rows }: { rows: Trade[] }) {
+  const stats = useMemo(() => summary(rows), [rows]);
   const label = rows[0].fills ? "Est. gross P&L" : "Net P&L";
-  if (chapter === "trades")
-    return (
-      <div className="mini-trades">
-        <strong>Latest closes · UTC</strong>
-        {rows
-          .slice(-5)
-          .reverse()
-          .map((r, i) => (
-            <div key={i}>
-              <span>{r.date.slice(0, 10)}</span>
-              <b>{r.symbol}</b>
-              <span>{r.side}</span>
-              <span className={tone(r.pnl)}>{format(r.pnl)}</span>
-            </div>
-          ))}
-      </div>
-    );
-  if (chapter === "behavior")
-    return (
-      <div className="mini-bars">
-        <strong>Win rate by {plan ? "plan adherence" : "direction"}</strong>
-        {breakdown.map((g) => (
-          <div key={g.name}>
-            <div className="row">
-              <span>
-                {plan ? planLabel(g.name) : g.name} · {g.count} trades
-              </span>
-              <b>
-                {g.decided
-                  ? ((g.wins / g.decided) * 100).toFixed(1) + "%"
-                  : "N/A"}
-              </b>
-            </div>
-            <meter
-              min={0}
-              max={g.decided || 1}
-              value={g.wins}
-              aria-label={g.name}
-            />
-          </div>
-        ))}
-      </div>
-    );
   return (
-    <>
-      {chapter === "simulator" && (
-        <div className="row-actions">
-          {["Long", "Short"].map((s) => (
-            <button
-              key={s}
-              aria-pressed={side === s}
-              onClick={() => setSide(s)}
-              className="btn"
-            >
-              {s} only
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="tour-demo">
       <div className="tour-stats">
         {[
           [
@@ -159,15 +64,12 @@ function Snapshot({
           </div>
         ))}
       </div>
-      <Curve rows={selected} values={stats.curve} />
-      {selected.length > 0 && (
-        <small className="row">
-          <span>{selected[0].date.slice(0, 10)}</span>
-          <span>{selected.length.toLocaleString("en-US")} trades</span>
-          <span>{selected.at(-1)!.date.slice(0, 10)}</span>
-        </small>
-      )}
-    </>
+      <Curve rows={rows} values={stats.curve} />
+      <small className="row">
+        <span>{rows[0].date.slice(0, 10)}</span>
+        <span>{rows.at(-1)!.date.slice(0, 10)}</span>
+      </small>
+    </div>
   );
 }
 export function planLabel(value: string) {
@@ -176,19 +78,18 @@ export function planLabel(value: string) {
   return value;
 }
 export function Introduction({
+  isSample,
   rows,
   actions,
   open,
   busy,
 }: {
   rows?: Trade[];
+  isSample: boolean;
   actions: ReactNode;
   open: (route: Route | "coach") => void;
   busy: boolean;
 }) {
-  const [section, setSection] = useState<(typeof chapters)[number]>(
-    chapters[0],
-  );
   const trades = rows ?? sample;
   return (
     <div className="journal-home">
@@ -222,40 +123,10 @@ export function Introduction({
       </header>
       <section className="tour" aria-labelledby="tour-title">
         <div className="tour-head">
-          <h2 id="tour-title">Explore the journal</h2>
-          <div className="tour-tabs">
-            {chapters.map((item) => (
-              <button
-                key={item.route}
-                aria-pressed={item.route === section.route}
-                onClick={() => setSection(item)}
-              >
-                <item.icon />
-                {item.title}
-              </button>
-            ))}
-          </div>
+          <h2 id="tour-title">{isSample ? "Sample performance" : "Your performance"}</h2>
+          <small>{trades.length.toLocaleString("en-US")} {trades.length === 1 ? "trade" : "trades"}</small>
         </div>
-        <div className="tour-body">
-          <div className="tour-copy">
-            <p className="overline">
-              {rows ? "Your journal" : "Sample data · 1,000 trades"}
-            </p>
-            <h3>{section.heading}</h3>
-            <p>{section.copy}</p>
-            <button
-              className="text-link"
-              disabled={busy}
-              onClick={() => open(section.route)}
-            >
-              {rows ? "Open" : "Try"} {section.title}
-              <IconArrow />
-            </button>
-          </div>
-          <div className="tour-demo">
-            <Snapshot rows={trades} chapter={section.route} />
-          </div>
-        </div>
+        <Snapshot rows={trades} />
       </section>
       <section className="walkthrough">
         <div>

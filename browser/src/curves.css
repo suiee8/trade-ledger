@@ -51,14 +51,12 @@ body,
 .main .btn,
 .shell .coach-toggle,
 .text-link,
-.tour-tabs button,
 .guide summary,
 .agent-panel button {
   font-weight: 680;
 }
 .main .btn,
 .agent-panel .btn,
-.tour-tabs button,
 .dashboard select,
 .dashboard input:is([type="date"], [type="number"]),
 .dashboard .switch,
@@ -241,26 +239,15 @@ body,
 .main .tour-head {
   border-bottom: 1px solid #ffffff1a;
 }
-.tour-tabs {
-  background: var(--journal-inset);
-  border: 1px solid #ffffff1a;
-  border-radius: 40px;
-  padding: 5px;
-}
-.tour-tabs button,
 .tour-demo small,
-.main .tour-copy p:not(.overline) {
+.tour-head small {
   color: #cacace;
 }
-.tour-tabs button[aria-pressed="true"],
 .main .btn[aria-pressed="true"] {
   box-shadow: none;
   background: var(--journal-selected);
   border-color: #ffffff38;
   color: white;
-}
-.tour-tabs button[aria-pressed="true"] svg {
-  color: currentColor;
 }
 .main .tour-stats strong,
 .figures dd,
@@ -274,7 +261,6 @@ body,
   font-size: clamp(17px, 2.15cqw, 27px);
   letter-spacing: -0.04em;
 }
-.tour-copy p:not(.overline),
 .walkthrough p:not(.overline),
 .guide p,
 .guide dd,
@@ -837,13 +823,6 @@ body,
   }
   .main .tour {
     border-top-right-radius: var(--sweep);
-  }
-  .tour-tabs {
-    border-radius: 22px;
-    padding: 4px;
-  }
-  .tour-tabs button {
-    border-radius: 18px;
   }
   .main .tour-stats strong {
     font-size: clamp(13px, 4.5cqw, 19px);

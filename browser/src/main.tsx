@@ -441,6 +441,7 @@ export function App() {
         ) : route === "dashboard" ? (
           <Introduction
             rows={data?.rows}
+            isSample={data?.sample ?? true}
             busy={busy}
             open={(next) => {
               if (next === "import") navigate("import");
