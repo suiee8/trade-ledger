@@ -345,7 +345,7 @@ SOFTWARE.
   width:86px;
   height:42px;
   border-radius:21px;
-  background: #0b1329;
+  background: var(--journal-inset);
   box-shadow: inset 0 0 0 1px var(--white-12);
 }
 .social-orbit {
@@ -468,7 +468,7 @@ SOFTWARE.
     flex-direction: row;
     gap: 6px;
     padding: 0 12px;
-    background: rgba(14, 22, 47, .94);
+    background: var(--journal-panel);
     border: 1px solid var(--white-24);
     box-shadow: var(--elev-3);
   }

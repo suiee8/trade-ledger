@@ -228,17 +228,13 @@ body,
 .report-surface,
 .main .dashboard .ledger-sheet {
   border-radius: var(--sweep);
-  border: var(--hairline);
-  background:
-    radial-gradient(ellipse at 0 0, #182f5a66, transparent 54%),
-    linear-gradient(135deg, #0d162af5, #080e1cf7);
+  border: 1px solid #ffffff21;
+  background: var(--journal-panel);
   box-shadow:
     inset 0 1px 0 #ffffff07,
     0 20px 72px #0106152e;
 }
 .main .tour {
-  background: linear-gradient(135deg, #232326, #151517);
-  border-color: #ffffff21;
   border-top-right-radius: clamp(38px, 7cqw, 90px);
   padding-inline: clamp(16px, 4cqw, 48px);
 }
@@ -246,7 +242,7 @@ body,
   border-bottom: 1px solid #ffffff1a;
 }
 .tour-tabs {
-  background: #111113;
+  background: var(--journal-inset);
   border: 1px solid #ffffff1a;
   border-radius: 40px;
   padding: 5px;
@@ -257,8 +253,9 @@ body,
   color: #cacace;
 }
 .tour-tabs button[aria-pressed="true"],
-.main .tour-demo .btn[aria-pressed="true"] {
-  background: #38383c;
+.main .btn[aria-pressed="true"] {
+  box-shadow: none;
+  background: var(--journal-selected);
   border-color: #ffffff38;
   color: white;
 }
@@ -434,10 +431,10 @@ body,
 .report-index button {
   border: var(--hairline);
   color: #dce9ff;
-  background: #122445cc;
+  background: var(--journal-inset);
 }
 .report-index button:hover {
-  background: #254a9a;
+  background: var(--journal-selected);
   border-color: #abcaff60;
 }
 .report-index button:first-child {
@@ -481,11 +478,6 @@ body,
 .primary-chart {
   gap: clamp(22px, 3.5cqw, 54px);
 }
-.primary-chart {
-  background:
-    radial-gradient(ellipse at 25% 95%, #183d7c55, transparent 65%),
-    linear-gradient(140deg, #101f3af5, #070d1bf7);
-}
 .main .sheet-title .panel-title,
 .main .agent-panel .panel-title {
   font: 700 clamp(20px, 2.12cqw, 27px)/1.16 var(--journal-sans);
@@ -519,7 +511,7 @@ body,
   flex: none;
   border-radius: 50%;
   font: 650 15px var(--journal-sans);
-  background: #142957;
+  background: var(--journal-selected);
   color: #b1ceff;
   border: 1px solid #678dda69;
 }
@@ -561,7 +553,7 @@ body,
   border-radius: 0 14px 14px 0;
 }
 .main .dashboard table thead {
-  background: #101e35;
+  background: var(--journal-inset);
 }
 .dashboard .drill.tone-profit {
   color: var(--pnl-profit);
@@ -925,7 +917,7 @@ body > .agent-panel {
   z-index: 8;
   margin-inline: -18px;
   padding: 12px 16px;
-  background: #101c34;
+  background: var(--journal-panel);
   border-bottom: var(--hairline);
 }
 .agent-panel .btn.close-review {
@@ -973,7 +965,7 @@ body > .agent-panel {
   width: 100%;
   min-width: 0;
   color: #fff;
-  background: #101e38;
+  background: var(--journal-inset);
   border: 1px solid #435177;
   border-radius: 18px;
   padding: 12px;
@@ -1019,7 +1011,7 @@ body > .agent-panel {
   margin-block: 16px;
 }
 .preferences .guide input[type="password"] {
-  background: #101e38;
+  background: var(--journal-inset);
   border-radius: 18px;
   color: white;
   border: 1px solid #435177;

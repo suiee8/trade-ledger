@@ -27,7 +27,7 @@
     500 13px Manrope,
     sans-serif;
   color: #e0eafc;
-  background: #101b2c;
+  background: var(--journal-inset);
   min-width: 0;
   max-width: 100%;
   border-radius: 6px;
@@ -128,8 +128,8 @@
 .switch {
   display: flex;
   gap: 2px;
-  background: #111e33;
-  border: 1px solid #2b3b54;
+  background: var(--journal-inset);
+  border: 1px solid #ffffff21;
   border-radius: 6px;
   padding: 2px;
 }
@@ -241,7 +241,7 @@
   display: grid;
   align-content: center;
   gap: 2px;
-  background: #121d30;
+  background: var(--journal-selected);
   border: 0;
   padding: 4px 0;
   min-height: 40px;
@@ -278,7 +278,7 @@
   height: 28px;
   border: 0;
   border-radius: 8px;
-  background: #1d2941;
+  background: var(--journal-selected);
   padding: 0;
   min-width: 0;
 }

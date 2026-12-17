@@ -87,21 +87,21 @@
     gap: 9px;
   }
   .shell .rail-button {
-    background: #09132780;
-    border-color: #6487df38;
+    background: var(--journal-inset);
+    border-color: #ffffff21;
     color: #bdcdf0;
     width: 40px;
     height: 40px;
     border-radius: 13px;
   }
   .shell .rail-button[aria-current="page"] {
-    background: #406df5;
+    background: var(--journal-selected);
     color: white;
-    border-color: #8fabff93;
-    box-shadow: 0 3px 15px #225fff55;
+    border-color: #ffffff52;
+    box-shadow: 0 3px 15px #0004;
   }
   .shell .rail-button:is(:hover, :focus-visible) {
-    background: #203872;
+    background: #2c2c30;
     color: white;
   }
 }
@@ -167,16 +167,15 @@
   font-size: 14px;
   font-weight: 600;
   padding: 9px 16px;
-  background-color: #101b31a6;
-  border-color: #b3ccff40;
+  background-color: var(--journal-inset);
+  border-color: #ffffff30;
 }
 .intro .btn {
   padding: 13px 20px;
   min-height: 49px;
   font-size: 15px;
 }
-.main .btn-primary,
-.main .btn[aria-pressed="true"] {
+.main .btn-primary {
   background: linear-gradient(155deg, #527fff, #2858ec);
   border-color: #85a6ff80;
   box-shadow:
@@ -206,14 +205,11 @@
 .guide,
 .dashboard .glass.panel,
 .agent-panel section {
-  background:
-    linear-gradient(var(--panel-tint), var(--panel-tint)),
-    linear-gradient(120deg, #152443df, #0c1428ed 56%, #101a32e8);
-  --panel-tint: color-mix(in srgb, var(--journal-ink), transparent);
+  background: var(--journal-panel);
   box-shadow:
     0 12px 38px #02071138,
     inset 0 1px #ffffff08;
-  border: 1px solid #a1bdff30;
+  border: 1px solid #ffffff21;
   border-radius: 22px;
 }
 .tour,
@@ -389,7 +385,7 @@
 .probe output {
   position: absolute;
   top: 0;
-  background: #081226;
+  background: var(--journal-inset);
   color: #fff;
   padding: 6px 9px;
   border-radius: 8px;
@@ -475,7 +471,7 @@ meter::-moz-meter-bar {
   display: grid;
   place-items: center;
   border: 1px solid #719cff52;
-  background: #385bc22e;
+  background: var(--journal-selected);
   color: #91afff;
   border-radius: 50%;
   font:
@@ -865,7 +861,7 @@ meter::-moz-meter-bar {
   margin: auto;
   padding: 24px;
   max-width: min(380px, calc(100% - 32px));
-  background: #101b31;
+  background: var(--journal-panel);
   color: white;
   border: 1px solid #516185;
   border-radius: 22px;
