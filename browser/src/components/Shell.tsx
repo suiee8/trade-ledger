@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
 import { CONFIG, glyphIndex } from "./glyph-field";
+import { usePageMotion } from "./usePageMotion";
 import TidalField from "./TidalField";
 import { FlipBrand, LiquidFilter, SocialFooter } from "./ShellEffects";
 import { ROUTE_LABELS, type Route } from "../routes";
@@ -42,6 +43,7 @@ const grid = (
 
 type ShellProps = {
   route: Route;
+  journalId?: number;
   busy: boolean;
   onNavigate: (route: Route) => void;
   coachOpen: boolean;
@@ -97,6 +99,7 @@ function animateShellClick(event: MouseEvent<HTMLElement>) {
 
 export function Shell({
   route,
+  journalId,
   busy,
   onNavigate,
   coachOpen,
@@ -106,27 +109,7 @@ export function Shell({
   status,
   children,
 }: ShellProps) {
-  const content = useRef<HTMLElement>(null);
-  const previousRoute = useRef(route);
-  useLayoutEffect(() => {
-    if (previousRoute.current === route) return;
-    previousRoute.current = route;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    // Report tabs share a mounted dashboard. Animate it without resetting filters.
-    const page = content.current?.querySelector(
-      ":scope > :is(.dashboard, .journal-home, .guide-page)",
-    );
-    const entrance = page?.animate(
-      [
-        { opacity: 0.45, transform: "translateY(12px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-    );
-    return () => entrance?.cancel();
-  }, [route]);
-
+  const { content, wave, captureOrigin } = usePageMotion(route, journalId);
   const [desktop, setDesktop] = useState(false);
   useEffect(() => {
     const screen = matchMedia("(width > 800px)");
@@ -143,7 +126,13 @@ export function Shell({
 
   const ambient = <div className="aurora-layer" data-fallback="true" data-render-state="fallback" />;
   return (
-    <div className="shell" data-route={route} data-coach-open={coachOpen ? "true" : "false"}>
+    <div
+      className="shell"
+      data-route={route}
+      data-coach-open={coachOpen ? "true" : "false"}
+      onClickCapture={captureOrigin}
+    >
+      <div className="page-wave" ref={wave} aria-hidden="true" />
       <LiquidFilter />
       <a className="skip-link" href="#content">
         Skip to content

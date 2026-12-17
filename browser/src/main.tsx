@@ -261,6 +261,7 @@ export function App() {
     >
       <Shell
         route={route}
+        journalId={data?.id}
         onNavigate={navigate}
         busy={busy}
         coachOpen={coach}
