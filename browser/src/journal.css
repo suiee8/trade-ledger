@@ -80,14 +80,59 @@
   color: #101827;
   background: var(--journal-highlight);
 }
+.shell .more-toggle,
+#more-routes {
+  display: none;
+}
 @media (max-width: 800px) {
   .shell > .rail {
-    gap: 3px;
-    padding-inline: 8px;
+    gap: 6px;
+    padding-inline: 6px;
   }
   .shell .rail-button {
-    width: clamp(30px, calc((100vw - 56px) / 8), 40px);
-    height: 40px;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+  }
+  .shell .secondary-route {
+    display: none;
+  }
+  .shell .more-toggle {
+    display: grid;
+    place-items: center;
+  }
+  .shell .more-toggle[data-active="true"],
+  .shell .rail:has(:popover-open) .more-toggle {
+    background: var(--journal-highlight);
+    color: #101827;
+  }
+  #more-routes:popover-open {
+    display: grid;
+    position: fixed;
+    inset: auto 0 74px;
+    margin: 0 auto;
+    width: 258px;
+    max-height: calc(100dvh - 90px);
+    padding: 6px;
+    background: var(--journal-panel);
+    color: #edf2fc;
+    border: 1px solid #ffffff26;
+    border-radius: 22px;
+    box-shadow: 0 8px 32px #0008;
+  }
+  #more-routes button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 16px;
+    min-height: 46px;
+    border-radius: 16px;
+    color: inherit;
+    font: 600 15px var(--journal-sans);
+  }
+  #more-routes button:is(:hover, :focus-visible, [aria-current]) {
+    background: var(--journal-selected);
   }
 }
 .text-link svg,
@@ -857,11 +902,11 @@ meter::-moz-meter-bar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 16px;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
   border-radius: 999px;
-  font: 600 14px/1.25 var(--journal-sans);
+  font: 600 13px/1.25 var(--journal-sans);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -879,21 +924,24 @@ meter::-moz-meter-bar {
 }
 .google-notice::backdrop { background: #020710b8; }
 .google-notice p { margin: 14px 0 20px; }
-@media (max-width: 520px) {
-  .shell .topbar .google-login {
-    min-height: 44px;
-    font-size: 13px;
-    gap: 7px;
-    padding-inline: 11px;
-  }
-  .shell .topbar-end { gap: 7px; }
+.topbar .google-login svg {
+  width: 16px;
+  height: 16px;
 }
-@media (max-width: 359px) {
-  .topbar:has(.google-login) .shell-flip-brand {
+@media (max-width: 800px) {
+  .google-provider {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+  .topbar .google-login {
+    position: relative;
+  }
+  .topbar .google-login::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
   }
 }

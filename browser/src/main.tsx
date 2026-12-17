@@ -58,7 +58,7 @@ function GoogleLabel() {
           d="M24 9.43c3.52 0 6.68 1.21 9.17 3.59l6.87-6.87C35.89 2.28 30.47 0 24 0A24 24 0 0 0 2.54 13.11l8.03 6.21C12.46 13.65 17.75 9.43 24 9.43Z"
         />
       </svg>
-      Sign in with Google
+      <span>Sign in<span className="google-provider"> with Google</span></span>
     </>
   );
 }

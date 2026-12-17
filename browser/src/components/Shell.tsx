@@ -62,6 +62,8 @@ const NAV: readonly { id: Route; icon: ReactNode }[] = [
   { id: "settings", icon: <IconSettings /> },
 ];
 
+const MORE = NAV.filter(({ id }) => !["dashboard", "analytics", "trades"].includes(id));
+
 const LIQUID_CONTROL = ".health-badge, .filters-toggle, .filter-bar button";
 
 function animateShellClick(event: MouseEvent<HTMLElement>) {
@@ -141,7 +143,7 @@ export function Shell({
           <button
             type="button"
             key={item.id}
-            className="rail-button"
+            className={MORE.includes(item) ? "rail-button secondary-route" : "rail-button"}
             aria-label={ROUTE_LABELS[item.id]}
             title={ROUTE_LABELS[item.id]}
             aria-current={route === item.id ? "page" : undefined}
@@ -162,6 +164,32 @@ export function Shell({
             <IconCoach />
           </button>
         )}
+        <button
+          type="button"
+          className="rail-button more-toggle"
+          aria-label="More"
+          popoverTarget="more-routes"
+          data-active={MORE.some(({ id }) => id === route)}
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            {[5, 12, 19].map(x => <circle key={x} cx={x} cy="12" r="2" />)}
+          </svg>
+        </button>
+        <div id="more-routes" popover="auto">
+          {MORE.map(({ id, icon }) => (
+            <button
+              type="button"
+              key={id}
+              aria-current={route === id ? "page" : undefined}
+              popoverTarget="more-routes"
+              popoverTargetAction="hide"
+              onClick={() => onNavigate(id)}
+            >
+              {icon}
+              {ROUTE_LABELS[id]}
+            </button>
+          ))}
+        </div>
       </nav>
       <main className="main" id="content" tabIndex={-1}>
         <div className="shell-ambient" aria-hidden="true">
