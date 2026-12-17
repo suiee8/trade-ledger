@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { CONFIG, glyphIndex } from "./glyph-field";
 import TidalField from "./TidalField";
@@ -106,6 +106,27 @@ export function Shell({
   status,
   children,
 }: ShellProps) {
+  const content = useRef<HTMLElement>(null);
+  const previousRoute = useRef(route);
+  useLayoutEffect(() => {
+    if (previousRoute.current === route) return;
+    previousRoute.current = route;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // Report tabs share a mounted dashboard. Animate it without resetting filters.
+    const page = content.current?.querySelector(
+      ":scope > :is(.dashboard, .journal-home, .guide-page)",
+    );
+    const entrance = page?.animate(
+      [
+        { opacity: 0.45, transform: "translateY(12px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+    return () => entrance?.cancel();
+  }, [route]);
+
   const [desktop, setDesktop] = useState(false);
   useEffect(() => {
     const screen = matchMedia("(width > 800px)");
@@ -191,7 +212,7 @@ export function Shell({
           ))}
         </div>
       </nav>
-      <main className="main" id="content" tabIndex={-1}>
+      <main ref={content} className="main" id="content" tabIndex={-1}>
         <div className="shell-ambient" aria-hidden="true">
           {desktop ? <Suspense fallback={ambient}><SapphireAurora /></Suspense> : ambient}
         </div>
