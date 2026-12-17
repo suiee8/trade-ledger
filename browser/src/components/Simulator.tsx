@@ -8,9 +8,8 @@ import {
 import type { Trade } from "../analysis";
 import { performance } from "../performance";
 import { defaults, type replay, type Rules } from "../replay";
-import { Comparison, Panel, fmt, pct, tone } from "./ReportUI";
+import { Panel, fmt, pct, tone } from "./ReportUI";
 import { Curve } from "./Curve";
-import { usePhoneLayout } from "./usePhoneLayout";
 
 function PairedInterval({ result }: { result: ReturnType<typeof replay> }) {
   const [interval, setBounds] = useState<number[]>();
@@ -52,7 +51,6 @@ export function Simulator({
 }) {
   const a = useMemo(() => performance(rows), [rows]),
     b = useMemo(() => performance(result.trades), [result]);
-  const phone = usePhoneLayout();
   const change = (k: keyof Rules, value: string) =>
     setRules((old) => ({ ...old, [k]: value }));
   const select = (
@@ -70,9 +68,7 @@ export function Simulator({
         value={rules[key]}
         onChange={(e) => change(key, e.target.value)}
       >
-        <option value="">
-          {phone ? (key === "side" ? "All" : "None") : all}
-        </option>
+        <option value="">{all}</option>
         {[...new Set(items)].sort().map((v) => (
           <option key={v} value={v}>
             {v}
@@ -166,37 +162,52 @@ export function Simulator({
               comparison={a.curve}
             />
           </div>
-          <Comparison
-            labels={["Measure", "Original", "Replay", "Change"]}
-            rows={metrics.map(([label, x, y]) => {
-              const show = (n: number | null) =>
-                n === null
-                  ? "—"
-                  : label === "Win rate"
-                    ? pct(n)
-                    : label === "Trades"
-                      ? n
-                      : fmt(n);
-              const diff = x === null || y === null ? null : y - x;
-              const color =
-                label === "Trades"
-                  ? ""
-                  : tone((diff ?? 0) * (label === "Max drawdown" ? -1 : 1));
-              return {
-                name: label,
-                cells: [
-                  label,
-                  show(x),
-                  show(y),
-                  <span className={color}>
-                    {label === "Win rate" && diff !== null
-                      ? (100 * diff).toFixed(1) + " pp"
-                      : show(diff)}
-                  </span>,
-                ],
-              };
-            })}
-          />
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Measure</th>
+                  <th>Original</th>
+                  <th>Replay</th>
+                  <th>Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.map(([label, x, y]) => {
+                  const show = (n: number | null) =>
+                    n === null
+                      ? "N/A"
+                      : label === "Win rate"
+                        ? pct(n)
+                        : label === "Trades"
+                          ? n
+                          : fmt(n);
+                  const diff = x === null || y === null ? null : y - x;
+                  return (
+                    <tr key={label}>
+                      <td>{label}</td>
+                      <td>{show(x)}</td>
+                      <td>{show(y)}</td>
+                      <td
+                        className={
+                          label === "Trades"
+                            ? ""
+                            : tone(
+                                (diff ?? 0) *
+                                  (label === "Max drawdown" ? -1 : 1),
+                              )
+                        }
+                      >
+                        {label === "Win rate" && diff !== null
+                          ? (100 * diff).toFixed(1) + " pp"
+                          : show(diff)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
         <p>
           {a.count - b.count} skipped · {result.scaled} resized.{" "}

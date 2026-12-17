@@ -409,35 +409,20 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.active-filters {
-  display: none;
-}
-@media (max-width: 800px), (pointer: coarse) and (max-height: 500px) and (max-width: 1024px) {
-  .main .btn.report-filter-toggle {
-    display: inline-flex;
-    min-height: 44px;
-  }
+@media (max-width: 700px) {
   .dashboard .row-actions.report-filters {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
-  .dashboard .report-filters[data-expanded="false"] {
-    display: none;
-  }
   .dashboard .report-filters select {
     width: 100%;
   }
-  .dashboard .report-filters :is(select, input, .btn) {
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
+  .dashboard .report-filters .btn:only-of-type {
+    grid-column: span 2;
   }
-  .dashboard .report-filters :is(select, input) {
-    font-size: 16px;
-  }
-}
-@media (max-width: 700px) {
+
+
   .figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

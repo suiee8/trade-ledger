@@ -3,7 +3,6 @@ import { useState, useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { answer, type Analysis } from "./engine.ts";
 import type { Trade } from "./analysis.ts";
-import { usePhoneLayout } from "./components/usePhoneLayout";
 const prompts = [
   "What is my biggest leak?",
   "What do my strengths have in common?",
@@ -29,18 +28,14 @@ export function CoachPanel({
     [turns, setTurns] = useState<[string, string][]>([]);
   const worker = useRef<Worker | null>(null);
   const panel = useRef<HTMLElement>(null);
-  const phone = usePhoneLayout();
   useEffect(() => {
     const previous = document.activeElement;
-    const app = document.getElementById("root")!;
     panel.current?.focus({ preventScroll: true });
-    if (phone) app.inert = true;
     return () => {
-      if (phone) app.inert = false;
       if (previous instanceof HTMLElement)
         previous.focus({ preventScroll: true });
     };
-  }, [phone]);
+  }, []);
   useEffect(() => {
     if (!rows.length) return;
     let active = true;
@@ -112,8 +107,6 @@ export function CoachPanel({
   }
   return createPortal(
     <aside
-      role={phone ? "dialog" : undefined}
-      aria-modal={phone || undefined}
       tabIndex={-1}
       ref={panel}
       aria-label="Trade review"
@@ -131,13 +124,10 @@ export function CoachPanel({
         </button>
       </header>
       {!rows.length ? (
-        <>
-          <p>
-            Import trades or load the sample to run Coach. If a filter excluded
-            every trade, clear it first.
-          </p>
-          {children}
-        </>
+        <p>
+          Import trades or load the sample to run Coach. If a filter excluded
+          every trade, clear it first.
+        </p>
       ) : (
         <>
           <p className="muted">

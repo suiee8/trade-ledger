@@ -10,7 +10,6 @@ export function Distribution({ rows, inspect }: ReportProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState<number[]>();
   const origin = useRef<number[] | null>(null);
-  const priorBox = useRef<number[] | undefined>(undefined);
   const [hover, setHover] = useState("");
   const { points, low, high } = useMemo(() => {
     const all = rows.flatMap((t) => {
@@ -112,24 +111,15 @@ export function Distribution({ rows, inspect }: ReportProps) {
           aria-label="Trade results by closing date"
           onPointerDown={(e) => {
             origin.current = position(e);
-            priorBox.current = box;
-            if (e.pointerType === "mouse") setBox(undefined);
             e.currentTarget.setPointerCapture(e.pointerId);
+            setBox(undefined);
           }}
           onPointerUp={() => (origin.current = null)}
-          onPointerCancel={() => {
-            origin.current = null;
-            setBox(priorBox.current);
-          }}
+          onPointerCancel={() => (origin.current = null)}
           onPointerMove={(e) => {
             const [x, y] = position(e);
             if (origin.current) {
               const [a, b] = origin.current;
-              if (
-                Math.abs(x - a) * e.currentTarget.clientWidth < 4 &&
-                Math.abs(y - b) * e.currentTarget.clientHeight < 4
-              )
-                return;
               setBox([
                 Math.min(x, a),
                 Math.min(y, b),

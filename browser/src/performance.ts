@@ -141,11 +141,11 @@ export function dimensions(rows: Trade[]) {
         : m < 5
           ? "Under 5m"
           : m < 30
-            ? "5–30m"
+            ? "5 to 30 min"
             : m < 120
-              ? "30m–2h"
+              ? "30 min to 2 hr"
               : m < 480
-                ? "2–8h"
+                ? "2 to 8 hr"
                 : "8h or more";
     },
     "Position size": (t) =>

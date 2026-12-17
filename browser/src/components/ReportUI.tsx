@@ -1,14 +1,13 @@
 import type { ReactNode } from "react";
 import { summary, type Trade } from "../analysis";
-import { usePhoneLayout } from "./usePhoneLayout";
 const format = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 export const fmt = (v: number | null | undefined) =>
-  v != null && Number.isFinite(v) ? format.format(v) : "—";
+  v != null && Number.isFinite(v) ? format.format(v) : "N/A";
 export const pct = (v: number, n = 1) =>
-  n ? ((100 * v) / n).toFixed(1) + "%" : "—";
+  n ? ((100 * v) / n).toFixed(1) + "%" : "N/A";
 export const tone = (v: number) =>
   v < 0 ? "tone-loss" : v > 0 ? "tone-profit" : "";
 export type Inspect = (label: string, rows: Trade[]) => void;
@@ -46,69 +45,6 @@ export function Panel({
     </section>
   );
 }
-// Keep labels alongside their values on small screens, including when a
-// measure wraps. The desktop version retains its row and column headers.
-export function Comparison({
-  labels,
-  rows,
-  countLabel,
-}: {
-  labels: string[];
-  rows: { name: string; cells: ReactNode[] }[];
-  countLabel?: string;
-}) {
-  const phone = usePhoneLayout();
-  if (phone) {
-    const start = countLabel ? 2 : 1;
-    return (
-      <div className="comparison-list">
-        {rows.map(({ name, cells }) => (
-          <div key={name}>
-            <header className="row">
-              {cells[0]}
-              {countLabel && (
-                <small>
-                  {cells[1]} {countLabel}
-                </small>
-              )}
-            </header>
-            <dl>
-              {cells.slice(start).map((cell, i) => (
-                <div key={i}>
-                  <dt>{labels[start + i]}</dt>
-                  <dd>{cell}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        ))}
-      </div>
-    );
-  }
-  return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            {labels.map((label, i) => (
-              <th key={i}>{label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ name, cells }) => (
-            <tr key={name}>
-              {cells.map((cell, i) => (
-                <td key={i}>{cell}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 export function Breakdown({
   groups,
   inspect,
@@ -117,31 +53,41 @@ export function Breakdown({
   inspect: Inspect;
 }) {
   return (
-    <Comparison
-      labels={["Group", "Trades", "Win rate", "Per trade", "P&L"]}
-      countLabel="trades"
-      rows={Array.from(groups, ([name, items]) => {
-        const s = summary(items);
-        return {
-          name,
-          cells: [
-            <button
-              className="drill"
-              disabled={!s.count}
-              onClick={() => inspect(name, items)}
-            >
-              {name}
-            </button>,
-            s.count,
-            pct(s.wins, s.decided),
-            <span className={tone(s.total)}>{fmt(s.total / s.count)}</span>,
-            <span className={tone(s.total)}>
-              {s.count ? fmt(s.total) : "—"}
-            </span>,
-          ],
-        };
-      })}
-    />
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            {["Group", "Trades", "Win rate", "Per trade", "P&L"].map((v) => (
+              <th key={v}>{v}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from(groups, ([name, items]) => {
+            const s = summary(items);
+            return (
+              <tr key={name}>
+                <td>
+                  <button
+                    className="drill"
+                    disabled={!s.count}
+                    onClick={() => inspect(name, items)}
+                  >
+                    {name}
+                  </button>
+                </td>
+                <td>{s.count}</td>
+                <td>{pct(s.wins, s.decided)}</td>
+                <td className={tone(s.total)}>{fmt(s.total / s.count)}</td>
+                <td className={tone(s.total)}>
+                  {s.count ? fmt(s.total) : "N/A"}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

@@ -176,46 +176,13 @@
   font-size: 15px;
 }
 .main .btn-primary,
-.main .btn[aria-pressed="true"],
-.topbar .btn.sign-in {
+.main .btn[aria-pressed="true"] {
   background: linear-gradient(155deg, #527fff, #2858ec);
   border-color: #85a6ff80;
   box-shadow:
     0 4px 22px #245bf944,
     inset 0 1px #fff3;
   color: white;
-}
-.shell .topbar .sign-in {
-  border-radius: 999px;
-  min-height: 40px;
-  white-space: nowrap;
-}
-.topbar .sign-in svg {
-  width: 16px;
-  height: 16px;
-}
-.topbar .sign-in:hover {
-  border-color: #afceff;
-}
-.topbar .sign-in[aria-busy="true"] {
-  opacity: .9;
-  cursor: progress;
-}
-.sign-in-notice {
-  width: min(400px, calc(100% - 32px));
-  margin: auto;
-  padding: 24px;
-  border: 1px solid #a1bdff50;
-  border-radius: 22px;
-  color: var(--palette-white);
-  background: #101a32;
-  box-shadow: var(--elev-3);
-}
-.sign-in-notice::backdrop {
-  background: #030712b8;
-}
-.sign-in-notice p {
-  margin: 12px 0 20px;
 }
 .main .btn:hover {
   border-color: #afceff;
@@ -415,8 +382,6 @@
 }
 .probe {
   position: absolute;
-  left: var(--position);
-  pointer-events: none;
   top: 0;
   height: 100%;
   border-left: 1px dashed #a6c6ff88;
@@ -735,7 +700,7 @@ meter::-moz-meter-bar {
     font-size: 11px;
   }
 }
-@media (max-width: 800px), (pointer: coarse) and (max-height: 500px) and (max-width: 1024px) {
+@media (max-width: 800px) {
   .main > .journal-home {
     width: 100%;
   }
@@ -749,21 +714,26 @@ meter::-moz-meter-bar {
   .shell .topbar .coach-toggle {
     padding-inline: 12px;
   }
-  .shell > .topbar {
-    height: calc(var(--frame-edge-top) + env(safe-area-inset-top));
-    padding-top: env(safe-area-inset-top);
-    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  .intro {
+    padding: 48px 6px 106px;
   }
-  .shell > .main {
-    padding-top: calc(var(--frame-edge-top) + 10px + env(safe-area-inset-top));
+  .intro h1 {
+    font-size: clamp(36px, 10.8vw, 62px);
+    margin: 17px 0;
   }
-  .shell .topbar :is(.btn, .coach-toggle) {
-    min-height: 44px;
+  .intro-copy {
+    font-size: 16px;
   }
-  .shell .topbar .sign-in {
-    gap: 5px;
-    padding-inline: 11px;
-    font-size: 13px;
+  .intro .row-actions {
+    margin-top: 22px;
+  }
+  .intro .btn {
+    padding: 12px 14px;
+    min-height: 42px;
+    font-size: 14px;
+  }
+  .intro .btn span {
+    font-size: 14px;
   }
   .privacy-line {
     font-size: 12px;
@@ -840,11 +810,28 @@ meter::-moz-meter-bar {
   .mini-trades > div {
     font-size: 10px;
   }
+  .intro {
+    padding-bottom: 64px;
+  }
 }
 
 @media (min-width: 801px) and (max-width: 1100px) {
   .tidal-field canvas {
     mask-image: linear-gradient(100deg, #0005, #0001 32%, #0002 53%, #000 76%);
+  }
+}
+@media (max-width: 520px) {
+  .intro .btn {
+    font-size: 14px;
+  }
+  .intro .row-actions {
+    gap: 10px;
+  }
+  .privacy-line {
+    text-shadow: 0 1px 4px #061128;
+  }
+  .intro {
+    padding-top: 36px;
   }
 }
 @media (min-width: 1040px) and (max-width: 1300px) {
@@ -853,5 +840,56 @@ meter::-moz-meter-bar {
   }
   .shell[data-coach-open="true"] .guide-columns {
     grid-template-columns: 1fr;
+  }
+}
+
+.topbar .google-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #d8e1f1;
+  border-radius: 999px;
+  background: white;
+  color: #1f2937;
+  font: 600 14px/1.25 var(--journal-sans);
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 3px 15px #02092133;
+}
+.topbar .google-login:hover { background: #edf4ff; }
+.topbar .google-login:focus-visible { outline: 3px solid #8eb5ff; outline-offset: 3px; }
+.google-notice {
+  margin: auto;
+  padding: 24px;
+  max-width: min(380px, calc(100% - 32px));
+  background: #101b31;
+  color: white;
+  border: 1px solid #516185;
+  border-radius: 22px;
+  white-space: normal;
+  text-align: left;
+}
+.google-notice::backdrop { background: #020710b8; }
+.google-notice p { margin: 14px 0 20px; }
+@media (max-width: 520px) {
+  .shell .topbar .google-login {
+    min-height: 44px;
+    font-size: 13px;
+    gap: 7px;
+    padding-inline: 11px;
+  }
+  .shell .topbar-end { gap: 7px; }
+  .shell .topbar .coach-toggle { min-height: 44px; }
+}
+@media (max-width: 420px) {
+  .topbar:has(.google-login) .shell-flip-brand {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

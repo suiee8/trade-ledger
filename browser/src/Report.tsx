@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Route } from "./routes";
 import { summary, type Trade } from "./analysis.ts";
 import { CoachPanel } from "./CoachPanel";
@@ -10,9 +10,6 @@ import { Trades } from "./components/Trades";
 import { defaults, replay } from "./replay";
 import { day } from "./performance";
 import { tone } from "./components/ReportUI";
-import { IconExport, IconSettings } from "./components/icons";
-import { usePhoneLayout } from "./components/usePhoneLayout";
-import "./mobile-reports.css";
 
 const fmt = (n: number) =>
   n.toLocaleString("en-US", {
@@ -20,13 +17,13 @@ const fmt = (n: number) =>
     maximumFractionDigits: 2,
   });
 const pct = (n: number, d: number) =>
-  d ? ((100 * n) / d).toFixed(1) + "%" : "—";
+  d ? ((100 * n) / d).toFixed(1) + "%" : "N/A";
 
 function Coach({ trades, currency }: { trades: Trade[]; currency: string }) {
   const r = useMemo(() => review(trades), [trades]);
   const [focus, setFocus] = useState("Performance");
   const money = (n: number | null) =>
-    n === null ? "—" : fmt(n) + " " + currency;
+    n === null ? "N/A" : fmt(n) + " " + currency;
   const best = r.comparisons[0],
     low = r.comparisons.at(-1);
   return (
@@ -134,8 +131,6 @@ export default function Report({
     [to, setTo] = useState(""),
     [outcome, setOutcome] = useState("");
   const [rules, setRules] = useState(defaults);
-  const phone = usePhoneLayout();
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selection, setSelection] = useState<{
     name: string;
     items: Trade[];
@@ -143,7 +138,6 @@ export default function Report({
   const simulated = tab === "Simulator";
   const drill = tab === "Trades" ? selection : null;
   useEffect(() => {
-    setFiltersOpen(false);
     if (tab !== "Trades") setSelection(null);
   }, [tab]);
   const selected = useMemo(
@@ -163,15 +157,11 @@ export default function Report({
   );
   const trades = simulation?.trades ?? drill?.items ?? selected;
   const m = useMemo(() => summary(trades), [trades]);
-  const filterLabels = [
-    symbol,
+  const scope = [
+    symbol || "All markets",
     from && "From " + from,
     to && "Through " + to,
     outcome && { "1": "Wins", "-1": "Losses", "0": "Flat" }[outcome],
-  ].filter(Boolean);
-  const scope = [
-    !symbol && "All markets",
-    ...filterLabels,
     drill?.name,
     simulated && "Simulator",
   ]
@@ -201,7 +191,6 @@ export default function Report({
   const currency = rows[0].currency;
   const estimate = !!rows[0].fills;
   const labelPnl = estimate ? "Est. gross P&L" : "Net P&L";
-  const activeFilters = filterLabels.length;
   function download() {
     const blob = new Blob(
       [
@@ -244,36 +233,12 @@ export default function Report({
           scope={scope}
           close={close}
         >
-          {trades.length > 0 && <Coach trades={trades} currency={currency} />}
+          <Coach trades={trades} currency={currency} />
         </CoachPanel>
       )}
       <div className="row report-heading">
         <h1 className="screen-title">{tab}</h1>
-        <button
-          type="button"
-          className="btn report-filter-toggle"
-          aria-expanded={filtersOpen}
-          aria-controls="report-filters"
-          onClick={() => setFiltersOpen((open) => !open)}
-        >
-          <IconSettings /> Filters
-          {activeFilters > 0 && <span>{activeFilters}</span>}
-        </button>
-        {phone && (
-          <button
-            className="btn report-download"
-            onClick={download}
-            aria-label="Export report"
-            title="Export report"
-          >
-            <IconExport />
-          </button>
-        )}
-        <div
-          id="report-filters"
-          className="row-actions report-filters"
-          data-expanded={filtersOpen}
-        >
+        <div className="row-actions report-filters">
           <select
             aria-label="Market"
             value={symbol}
@@ -322,35 +287,20 @@ export default function Report({
               }}
             />
           </label>
-          {(activeFilters > 0 || drill) && (
+          {(symbol || from || to || outcome || drill) && (
             <button className="btn" onClick={reset}>
               Reset filters
             </button>
           )}
-          {!phone && (
-            <button className="btn export" onClick={download}>
-              Export report
-            </button>
-          )}
-        </div>
-      </div>
-      {activeFilters > 0 && !filtersOpen && (
-        <div className="active-filters">
-          <div>
-            {filterLabels.map((label, i) => (
-              <span key={i}>{label}</span>
-            ))}
-          </div>
-          <button className="btn" onClick={reset}>
-            Reset filters
+          <button className="btn export" onClick={download}>
+            Export report
           </button>
         </div>
-      )}
+      </div>
       {drill && (
         <div className="row">
           <strong>
-            {drill.name} · {trades.length}{" "}
-            {trades.length === 1 ? "trade" : "trades"}
+            {drill.name} · {trades.length} trades
           </strong>
           <button className="btn" onClick={() => setSelection(null)}>
             Clear selection
@@ -385,7 +335,7 @@ export default function Report({
             {estimate
               ? "Before fees and funding"
               : m.count
-                ? day(trades[0]) + " – " + day(trades[m.count - 1])
+                ? day(trades[0]) + " to " + day(trades[m.count - 1])
                 : "No matching trades"}
           </small>
         </div>
@@ -400,14 +350,8 @@ export default function Report({
           <span>Win rate</span>
           <strong className="kpi-value">{pct(m.wins, m.decided)}</strong>
           <small>
-            <b className="tone-profit">
-              {m.wins} {m.wins === 1 ? "win" : "wins"}
-            </b>{" "}
-            ·{" "}
-            <b className="tone-loss">
-              {m.decided - m.wins}{" "}
-              {m.decided - m.wins === 1 ? "loss" : "losses"}
-            </b>
+            <b className="tone-profit">{m.wins} wins</b> ·{" "}
+            <b className="tone-loss">{m.decided - m.wins} losses</b>
           </small>
           {!!m.decided && (
             <div className="win-bar" aria-hidden="true">
@@ -452,19 +396,13 @@ export default function Report({
 export function JournalCoach({
   rows,
   close,
-  emptyActions,
 }: {
   rows: Trade[];
   close: () => void;
-  emptyActions: ReactNode;
 }) {
   return (
     <CoachPanel rows={rows} scope="All markets" close={close}>
-      {rows.length ? (
-        <Coach trades={rows} currency={rows[0].currency} />
-      ) : (
-        emptyActions
-      )}
+      {rows.length > 0 && <Coach trades={rows} currency={rows[0].currency} />}
     </CoachPanel>
   );
 }

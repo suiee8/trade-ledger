@@ -1,10 +1,4 @@
-import {
-  useId,
-  useMemo,
-  useState,
-  type CSSProperties,
-  type PointerEvent,
-} from "react";
+import { useId, useMemo, useState } from "react";
 import type { Trade } from "../analysis";
 
 const number = new Intl.NumberFormat("en-US", {
@@ -81,22 +75,6 @@ export function Curve({
       </p>
     );
   const pos = (100 * i) / rows.length;
-  const result =
-    number.format(values[i]) +
-    (comparison ? " / " + number.format(comparison[i]) : "");
-  const date = i ? rows[i - 1].date.slice(0, 10) : "Start";
-  function inspect(event: PointerEvent<HTMLInputElement>) {
-    const { left, width } = event.currentTarget.getBoundingClientRect();
-    setPoint(
-      Math.max(
-        0,
-        Math.min(
-          rows.length,
-          Math.round((rows.length * (event.clientX - left)) / width),
-        ),
-      ),
-    );
-  }
   return (
     <div className={drawdown ? "curve loss-curve" : "curve"}>
       <svg
@@ -161,13 +139,11 @@ export function Curve({
         style={{ left: pos + "%", top: y(values[i]) / 2 + "%" }}
       />
       {point !== null && (
-        <div
-          className="probe"
-          data-low={y(values[i]) < 100}
-          style={{ "--position": pos + "%" } as CSSProperties}
-        >
+        <div className="probe" style={{ left: pos + "%" }}>
           <output style={pos > 50 ? { right: 6 } : { left: 6 }}>
-            {date} · {result}
+            {i ? rows[i - 1].date.slice(0, 10) : "Start"} ·{" "}
+            {number.format(values[i])}
+            {comparison && " / " + number.format(comparison[i])}
           </output>
         </div>
       )}
@@ -177,22 +153,20 @@ export function Curve({
         min={0}
         max={rows.length}
         value={i}
-        aria-valuetext={`${date}, after ${i} trades, ${result}`}
+        aria-valuetext={`After ${i} trades, ${number.format(values[i])}{comparison&&" / "+number.format(comparison[i])}`}
         onChange={(e) => setPoint(+e.target.value)}
-        onFocus={() => setPoint((current) => current ?? i)}
+        onFocus={() => setPoint(i)}
         onBlur={() => setPoint(null)}
-        onPointerDown={(e) => {
-          if (e.pointerType !== "mouse") {
-            e.preventDefault();
-            e.currentTarget.focus({ preventScroll: true });
-            inspect(e);
-          }
+        onPointerMove={(e) => {
+          const b = e.currentTarget.getBoundingClientRect();
+          setPoint(
+            Math.max(
+              0,
+              Math.round((rows.length * (e.clientX - b.left)) / b.width),
+            ),
+          );
         }}
-        onPointerMove={inspect}
-        onPointerCancel={() => setPoint(null)}
-        onPointerLeave={(e) => {
-          if (e.pointerType === "mouse") setPoint(null);
-        }}
+        onPointerLeave={() => setPoint(null)}
       />
     </div>
   );

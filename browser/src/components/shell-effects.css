@@ -447,20 +447,33 @@ SOFTWARE.
   transform: translate(-50%, -10px) scale(1);
 }
 
-@media (max-width: 800px), (pointer: coarse) and (max-height: 500px) and (max-width: 1024px) {
+@media (max-width: 800px) {
   :root {
     --frame-radius: 14px;
     --frame-control: 30px;
   }
 
   .shell > .main {
-    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
-    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    padding-inline: 16px;
+    padding-bottom: 84px;
   }
 
   .shell > .rail {
-    display: none;
+    inset: auto 50% 12px auto;
+    transform: translateX(50%);
+    width: max-content;
+    max-width: 100%;
+    height: 52px;
+    border-radius: 26px;
+    flex-direction: row;
+    gap: 6px;
+    padding: 0 12px;
+    background: rgba(14, 22, 47, .94);
+    border: 1px solid var(--white-24);
+    box-shadow: var(--elev-3);
   }
+
+  .shell > .topbar { padding-inline: 16px; }
 }
 
 @media (max-width: 900px) {
@@ -495,15 +508,13 @@ SOFTWARE.
   }
 }
 
-@media (max-width: 800px), (pointer: coarse) and (max-height: 500px) and (max-width: 1024px), (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
   .shell-flip-brand > span {
     -webkit-text-fill-color: currentColor;
     animation: none;
   }
   .shell-flip-brand > span::before,
   .shell-flip-brand > span::after { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
   .shell-social-card,
   .shell-social-tooltip { transition: none; }
 }

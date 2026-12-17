@@ -4,15 +4,9 @@ Deploy this directory as a Vite project on Vercel using Node 24. Install with `n
 
 Files are parsed in a worker and stably sorted by UTC close time. External Coach reviews are optional. The API key and numeric performance summaries go through the Vercel review function to the selected provider only on explicit request. Reports are explicit downloads. Multiple files in one selection are concatenated without deduplication. Dates without offsets are UTC. Use one currency per batch, one trade per row and a net P&L column for instruments with contract multipliers. The template supports price differences for simple shares. Legacy XLS, broker-specific reconstructions, saved views and persistent journals are outside this browser edition. Closing or refreshing clears the page. An authentication cookie may last up to 30 minutes. This is not secure disk erasure.
 
-Google is optional and never stores or retrieves trades. After the domain is assigned, create a Google Web OAuth client with the exact redirect `https://YOUR-DOMAIN/api/auth/callback`. Set server-side production variables AUTH_ORIGIN (HTTPS origin with no trailing slash), GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and SESSION_SECRET (at least 32 random bytes). Redeploy. Do not use VITE_ for secrets. The Sign in button opens Google sign-in on the configured origin when the journal is empty. On other origins it explains that Google sign-in is unavailable and offers guest access.
+Google is optional and never stores or retrieves trades. After the domain is assigned, create a Google Web OAuth client with the exact redirect `https://YOUR-DOMAIN/api/auth/callback`. Set server-side production variables AUTH_ORIGIN (HTTPS origin with no trailing slash), GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and SESSION_SECRET (at least 32 random bytes). Redeploy. Do not use VITE_ for secrets. The login button only appears on the configured origin when the journal is empty. Guest analysis remains available.
 
 For an end-to-end check start the production preview on port 4179. From the web directory with Playwright installed, run `node scripts/check-browser-journal.mjs`. Set PREVIEW to the production HTTPS origin without a trailing slash for live checks. The script uses synthetic test data, checks storage and network activity, and never performs a real login.
-
-## On a phone
-
-Use the dock for Home, Analytics, Import and Trades. More opens Behavior, Simulator and Settings. Drag the glass candles sideways to tilt them, or pause the scene with the playback button. The scene stays still when the device requests reduced motion.
-
-In Analytics, drag across the curve to read a date and result. Tap a group in Breakdowns or a row in Trades to see more detail. Filters shows the active filter count. The adjacent export button downloads the current selection as JSON. To replace or clear the journal, tap the journal name above the report.
 
 ## Perpetual futures executions
 

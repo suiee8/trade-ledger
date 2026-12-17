@@ -49,53 +49,8 @@ import assert from "node:assert/strict";
       assert(first.fonts.includes("DM Sans") && first.fonts.includes("Source Serif 4"));
       await page.waitForLoadState("networkidle");
       assert.deepEqual(await snapshot(), first);
-      assert.equal(await page.locator(".intro-art").isVisible(), width === 390);
-      assert.equal(await page.locator(".motion-toggle").isVisible(), false);
-      const artwork = await page.evaluate(() =>
-        globalThis.performance.getEntriesByType("resource").some(r => r.name.endsWith("/glass-candles.webp")),
-      );
-      assert.equal(artwork, width === 390);
       await page.close();
     }
-    // Use a real touch event stream for the mobile controls and inspect the
-    // existing sign-in destination without leaving the journal.
-    const phone = await b.newPage({
-      viewport: { width: 320, height: 568 },
-      hasTouch: true,
-      isMobile: true,
-      reducedMotion: "no-preference",
-    });
-    await phone.route("**/api/auth/status", r => r.fulfill({json: {enabled: true, signed: false}}));
-    await phone.goto(url);
-    await phone.locator("a.sign-in").waitFor();
-    assert.equal(await phone.locator("a.sign-in").getAttribute("href"), "/api/auth/login");
-    await phone.getByRole("button", {name: "Pause animation"}).tap();
-    assert(await phone.locator(".market-depth").evaluate(el => {
-      const motion = el.getAnimations({subtree:true});
-      return motion.length > 0 && motion.every(a => a.playState === "paused");
-    }));
-    await phone.getByRole("button", {name: "Play animation"}).tap();
-    await phone.setViewportSize({width:844, height:390});
-    assert(await phone.locator(".mobile-dock").isVisible());
-    await phone.locator(".mobile-dock").getByText("Trades").tap();
-    await phone.getByText("Explore 1,000 sample trades", {exact:true}).tap();
-    await phone.locator(".trade-list").waitFor();
-    await phone.setViewportSize({width:390,height:844});
-    await phone.locator(".mobile-dock").getByText("Analytics").tap();
-    const chart = phone.locator(".primary-chart input[type=range]");
-    await chart.scrollIntoViewIfNeeded();
-    await chart.tap();
-    await phone.locator(".primary-chart .probe output").waitFor();
-    assert(Math.abs(Number(await chart.inputValue()) - 500) < 10);
-    await phone.getByRole("button", { name: "Filters", exact: true }).tap();
-    await phone.getByLabel("Market", {exact:true}).selectOption("AAPL");
-    await phone.locator(".report-filter-toggle").tap();
-    assert.match(await phone.locator(".active-filters").innerText(), /AAPL/);
-    const filteredDownload = phone.waitForEvent("download");
-    await phone.getByRole("button", { name: "Export report" }).tap();
-    assert.equal((await filteredDownload).suggestedFilename(), "trade-ledger-report.json");
-    await phone.getByRole("button", { name: "Reset filters" }).tap();
-    await phone.close();
     ctx.on(
       "request",
       (r) =>
@@ -198,29 +153,16 @@ import assert from "node:assert/strict";
       await p.locator(".agent-panel").waitFor({state:"detached",timeout:3000});
     }
     await click("Drawdown");
-    await click("Timing");
-    await p.locator(".report-index [aria-current]").filter({ hasText: "Timing" }).waitFor();
-    assert.equal(await p.locator(".heat button").count(), 42);
-    await click("Breakdowns");
-    await p.locator(".report-index [aria-current]").filter({ hasText: "Breakdowns" }).waitFor();
     await p.getByLabel("Group trades by").selectOption({ label: "Holding time" });
-    await p.locator(".segment-list summary").first().click();
-    assert(await p.locator(".segment-list details[open] .trade-fields").isVisible());
     await p.getByLabel("Min P&L", { exact: true }).fill("0.01");
     await click("View 485 trades");
     await text("P&L selection · 485 trades");
     await click("Clear selection");
-    await p.locator(".trade-strip button").first().click();
-    assert(await p.locator(".trade-list details[open]").getByText("Quantity").isVisible());
-    await click("Next");
-    assert.equal(await p.locator(".trade-list details[open]").count(), 0);
-    await click("More");
     await click("Behavior");
     await text("Discipline score");
     await click("After a loss");
     await text("After a loss · 514 trades");
     await click("Clear selection");
-    await click("More");
     await click("Simulator");
     await p.getByLabel("Most trades per day").fill("1");
     await text("3,393.07");

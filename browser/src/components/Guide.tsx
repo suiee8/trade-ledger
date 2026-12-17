@@ -59,8 +59,7 @@ export function Guide({
                   ? "Select replacement files"
                   : "Import trades"}
             </strong>
-            <span className="desktop-copy">Drop files here or browse your device</span>
-            <span className="phone-copy">Tap to choose files</span>
+            <span>Drop files here or browse your device</span>
             <small>CSV or XLSX · 20 MB total · 100,000 rows</small>
           </button>
           {data ? (
@@ -118,7 +117,7 @@ export function Guide({
             </p>
           </details>
           <a href="/template.csv" download className="text-link">
-            Download template ↓
+            Download template
           </a>
         </section>
       </div>

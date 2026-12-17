@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { summary, type Trade } from "../analysis";
 import {
   bucket,
@@ -12,7 +12,6 @@ import {
 import { Curve } from "./Curve";
 import {
   Chapter,
-  Comparison,
   Panel,
   Figures,
   fmt,
@@ -21,15 +20,8 @@ import {
   type ReportProps,
 } from "./ReportUI";
 import { Distribution, MonteCarlo } from "./Distribution";
-import { IconChevron } from "./icons";
-import { usePhoneLayout } from "./usePhoneLayout";
 
-const compact = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumSignificantDigits: 3,
-});
 function Calendar({ rows, inspect }: ReportProps) {
-  const phone = usePhoneLayout();
   const days = useMemo(() => bucket(rows, day), [rows]);
   const months = [...new Set([...days.keys()].map((d) => d.slice(0, 7)))];
   const [month, setMonth] = useState(months.at(-1)!);
@@ -75,20 +67,13 @@ function Calendar({ rows, inspect }: ReportProps) {
               onClick={() => items && inspect(d, items)}
             >
               {i + 1}
-              {items && (
-                <b>
-                  {phone && fmt(total).length > 7
-                    ? compact.format(total)
-                    : fmt(total)}
-                </b>
-              )}
+              {items && <b>{fmt(total)}</b>}
             </button>
           );
         })}
       </div>
       <div className="row chart-foot">
         <span>{list.length} closes</span>
-        {phone && <span>Tap a day for details</span>}
         <strong className={tone(summary(list).total)}>
           {fmt(summary(list).total)} {rows[0].currency}
         </strong>
@@ -98,10 +83,8 @@ function Calendar({ rows, inspect }: ReportProps) {
 }
 
 function Hours({ rows, inspect }: ReportProps) {
-  const phone = usePhoneLayout();
   const entry = rows.every((t) => t.entry);
   const [value, setValue] = useState("");
-  const [windowIndex, setWindowIndex] = useState<number>();
   const cells = useMemo(
     () =>
       bucket(
@@ -127,12 +110,6 @@ function Hours({ rows, inspect }: ReportProps) {
   const hours = Array.from({ length: 24 }, (_, i) =>
     String(i).padStart(2, "0"),
   );
-  const counts = [0, 0, 0, 0];
-  for (const [key, trades] of cells) {
-    counts[Math.floor(Number(key.slice(-5, -3)) / 6)] += trades.length;
-  }
-  const index = windowIndex ?? counts.indexOf(Math.max(...counts));
-  const visible = phone ? hours.slice(index * 6, index * 6 + 6) : hours;
   return (
     <Panel
       title="Weekday and hour"
@@ -143,35 +120,18 @@ function Hours({ rows, inspect }: ReportProps) {
         </small>
       }
     >
-      {phone && (
-        <div role="group" aria-label="Hours in UTC" className="hour-windows">
-          {counts.map((count, i) => (
-            <button
-              key={i}
-              aria-pressed={index === i}
-              onClick={() => {
-                setWindowIndex(i);
-                setValue("");
-              }}
-            >
-              {hours[i * 6]}–{hours[i * 6 + 5]}
-              <small>{count.toLocaleString("en-US")} trades</small>
-            </button>
-          ))}
-        </div>
-      )}
       <div className="table-wrap">
         <div className="heat">
           <div>
             <span />
-            {visible.map((h) => (
-              <small key={h}>{phone || +h % 3 === 0 ? h : ""}</small>
+            {hours.map((h) => (
+              <small key={h}>{+h % 3 ? "" : h}</small>
             ))}
           </div>
           {week.map((w) => (
             <div key={w}>
               <small>{w}</small>
-              {visible.map((h) => {
+              {hours.map((h) => {
                 const k = w + " " + h + ":00",
                   n = sums.get(k),
                   items = cells.get(k);
@@ -195,11 +155,7 @@ function Hours({ rows, inspect }: ReportProps) {
                               ")",
                           }
                     }
-                  >
-                    {phone &&
-                      n !== undefined &&
-                      (n < 0 ? "−" : n === 0 ? "0" : "+")}
-                  </button>
+                  />
                 );
               })}
             </div>
@@ -222,29 +178,7 @@ const measures = {
   n: "Trades",
   r: "Average R",
 };
-type Segment = ReturnType<typeof segments>[number];
-const segmentFields: [string, (s: Segment) => ReactNode][] = [
-  ["Trades", (s) => s.n],
-  ["Win rate", (s) => (s.rate === null ? "—" : pct(s.rate))],
-  ["P&L", (s) => <span className={tone(s.total)}>{fmt(s.total)}</span>],
-  ["Per trade", (s) => <span className={tone(s.mean)}>{fmt(s.mean)}</span>],
-  ["Profit factor", (s) => fmt(s.factor)],
-  ["Avg R", (s) => <span className={tone(s.r ?? 0)}>{fmt(s.r)}</span>],
-  [
-    "95% CI per trade",
-    (s) =>
-      s.margin === null
-        ? "—"
-        : fmt(s.mean - s.margin) + " to " + fmt(s.mean + s.margin),
-  ],
-  [
-    "q-value",
-    (s) => (s.q === null ? "—" : s.q < 0.001 ? "<0.001" : s.q.toFixed(3)),
-  ],
-];
-
 function Segments({ rows, inspect }: ReportProps) {
-  const phone = usePhoneLayout();
   const [key, setKey] = useState("Symbol"),
     [metric, setMetric] = useState<keyof typeof measures>("mean"),
     [page, setPage] = useState(0);
@@ -259,31 +193,9 @@ function Segments({ rows, inspect }: ReportProps) {
   );
   const max =
     slices.reduce((v, s) => Math.max(v, Math.abs(s[metric] ?? 0)), 0) || 1;
-  const visible = sorted.slice(page * 15, page * 15 + 15);
-  function rank(s: Segment) {
-    const v = s[metric] ?? 0;
-    return (
-      <div className="rank" aria-hidden="true">
-        <i
-          style={{
-            width: (Math.abs(v) / max) * 50 + "%",
-            left: v >= 0 ? "50%" : undefined,
-            right: v < 0 ? "50%" : undefined,
-            background:
-              metric === "n" || metric === "rate"
-                ? "#86afff"
-                : v < 0
-                  ? "var(--pnl-loss)"
-                  : "var(--pnl-profit)",
-          }}
-        />
-      </div>
-    );
-  }
   return (
     <Panel
       title="Segment explorer"
-      className="segment-explorer"
       tools={
         <div className="row-actions">
           <select
@@ -315,63 +227,30 @@ function Segments({ rows, inspect }: ReportProps) {
         </div>
       }
     >
-      {phone ? (
-        <div className="segment-list trade-list" key={key + metric + page}>
-          <div className="row">
-            <small>{key}</small>
-            <small>{measures[metric]}</small>
-          </div>
-          {visible.map((s) => (
-            <details key={s.name}>
-              <summary>
-                <strong>{s.name}</strong>
-                {rank(s)}
-                <b
-                  className={
-                    metric === "n" || metric === "rate"
-                      ? ""
-                      : tone(s[metric] ?? 0)
-                  }
-                >
-                  {metric === "n"
-                    ? s.n
-                    : metric === "rate" && s.rate !== null
-                      ? pct(s.rate)
-                      : fmt(s[metric])}
-                </b>
-                <IconChevron />
-              </summary>
-              <dl className="trade-fields">
-                {segmentFields.map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value(s)}</dd>
-                  </div>
-                ))}
-              </dl>
-              <button
-                className="btn"
-                onClick={() => inspect(key + " · " + s.name, s.items)}
-              >
-                View {s.n} {s.n === 1 ? "trade" : "trades"}
-              </button>
-            </details>
-          ))}
-        </div>
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>{key}</th>
-                <th>{measures[metric]} rank</th>
-                {segmentFields.map(([label]) => (
-                  <th key={label}>{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((s) => (
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              {[
+                key,
+                measures[metric] + " rank",
+                "Trades",
+                "Win rate",
+                "P&L",
+                "Per trade",
+                "Profit factor",
+                "Avg R",
+                "95% CI per trade",
+                "q-value",
+              ].map((v) => (
+                <th key={v}>{v}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.slice(page * 15, page * 15 + 15).map((s) => {
+              const v = s[metric] ?? 0;
+              return (
                 <tr key={s.name}>
                   <td>
                     <button
@@ -381,16 +260,49 @@ function Segments({ rows, inspect }: ReportProps) {
                       {s.name}
                     </button>
                   </td>
-                  <td>{rank(s)}</td>
-                  {segmentFields.map(([label, value]) => (
-                    <td key={label}>{value(s)}</td>
-                  ))}
+                  <td>
+                    <div className="rank">
+                      <i
+                        style={{
+                          width: (Math.abs(v) / max) * 50 + "%",
+                          left: v >= 0 ? "50%" : undefined,
+                          right: v < 0 ? "50%" : undefined,
+                          background:
+                            metric === "n" || metric === "rate"
+                              ? "#86afff"
+                              : v < 0
+                                ? "var(--pnl-loss)"
+                                : "var(--pnl-profit)",
+                        }}
+                      />
+                    </div>
+                  </td>
+                  <td>{s.n}</td>
+                  <td>{s.rate === null ? "N/A" : pct(s.rate)}</td>
+                  <td className={tone(s.total)}>{fmt(s.total)}</td>
+                  <td className={tone(s.mean)}>{fmt(s.mean)}</td>
+                  <td>{fmt(s.factor)}</td>
+                  <td className={tone(s.r ?? 0)}>{fmt(s.r)}</td>
+                  <td>
+                    {s.margin === null
+                      ? "N/A"
+                      : fmt(s.mean - s.margin) +
+                        " to " +
+                        fmt(s.mean + s.margin)}
+                  </td>
+                  <td>
+                    {s.q === null
+                      ? "N/A"
+                      : s.q < 0.001
+                        ? "<0.001"
+                        : s.q.toFixed(3)}
+                  </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       {slices.length > 15 && (
         <div className="row">
           <button
@@ -411,75 +323,17 @@ function Segments({ rows, inspect }: ReportProps) {
         </div>
       )}
       <details>
-        <summary>
-          {phone ? "About these measures" : "Reading the table"}
-        </summary>
+        <summary>Reading the table</summary>
         <p>
           Select a group to see its trades. Position size uses quantity thirds.
-          R measures P&L per unit of planned risk. A dash means the data or
+          R measures P&L per unit of planned risk. N/A means the data or
           denominator is missing. The 95% t interval estimates mean P&L for
           groups of at least 30 trades. Welch’s test compares each group with at
           least 30 other trades. The q-value adjusts across groups using
-          Benjamini–Hochberg. Related trades can make intervals too narrow.
+          Benjamini-Hochberg. Related trades can make intervals too narrow.
         </p>
       </details>
     </Panel>
-  );
-}
-
-const chapters = ["Performance", "Timing", "Breakdowns", "Risk"];
-
-function AnalyticsIndex() {
-  const phone = usePhoneLayout();
-  const nav = useRef<HTMLElement>(null);
-  const [active, setActive] = useState(0);
-  useEffect(() => {
-    if (!phone) return;
-    const headings = chapters.map(
-      (_, i) => document.getElementById("chapter-" + i)!,
-    );
-    let frame = 0;
-    function update() {
-      frame = 0;
-      const edge = nav.current!.getBoundingClientRect().bottom + 24;
-      let current = 0;
-      headings.forEach((el, i) => {
-        if (el.getBoundingClientRect().top <= edge) current = i;
-      });
-      setActive(current);
-    }
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      cancelAnimationFrame(frame);
-    };
-  }, [phone]);
-  return (
-    <nav className="report-index" aria-label="Analytics sections" ref={nav}>
-      {chapters.map((label, i) => (
-        <button
-          key={label}
-          aria-current={phone && active === i ? "location" : undefined}
-          onClick={() => {
-            const el = document.getElementById("chapter-" + i);
-            el?.focus({ preventScroll: true });
-            el?.scrollIntoView({
-              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-                ? "instant"
-                : "smooth",
-            });
-          }}
-        >
-          {label}
-        </button>
-      ))}
-    </nav>
   );
 }
 
@@ -498,7 +352,24 @@ export function Analytics({ rows, inspect }: ReportProps) {
   const props = { rows, inspect };
   return (
     <>
-      <AnalyticsIndex />
+      <nav className="report-index" aria-label="Analytics sections">
+        {["Performance", "Timing", "Breakdowns", "Risk"].map((label, i) => (
+          <button
+            key={label}
+            onClick={() => {
+              const el = document.getElementById("chapter-" + i);
+              el?.focus({ preventScroll: true });
+              el?.scrollIntoView({
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "instant"
+                  : "smooth",
+              });
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
       <div
         id="chapter-0"
         tabIndex={-1}
@@ -514,7 +385,6 @@ export function Analytics({ rows, inspect }: ReportProps) {
                   aria-pressed={dd === !!i}
                   onClick={() => setDD(!!i)}
                 >
-                  {!i && <span className="phone-copy">Cumulative </span>}
                   {name}
                 </button>
               ))}
@@ -523,7 +393,6 @@ export function Analytics({ rows, inspect }: ReportProps) {
         >
           <div className="axis-pad">
             <Curve
-              key={String(dd)}
               axis
               drawdown={dd}
               label={dd ? "Drawdown" : "Cumulative P&L"}
@@ -610,12 +479,7 @@ export function Analytics({ rows, inspect }: ReportProps) {
                 Longest winning run <strong>{s.maxWin}</strong> · Longest losing
                 run <strong>{s.maxLoss}</strong>
               </p>
-              <div
-                className="run-list"
-                tabIndex={0}
-                role="region"
-                aria-label="Winning and losing runs"
-              >
+              <div className="run-list">
                 {sizes.map(([n, [w, l]]) => (
                   <div key={n}>
                     <span>{n} in a row</span>
@@ -626,7 +490,7 @@ export function Analytics({ rows, inspect }: ReportProps) {
               </div>
             </div>
             <div className="table-wrap">
-              <table className="longest-runs">
+              <table>
                 <thead>
                   <tr>
                     <th>Longest runs</th>
@@ -636,7 +500,7 @@ export function Analytics({ rows, inspect }: ReportProps) {
                 </thead>
                 <tbody>
                   {longest.map((r) => {
-                    const text = day(rows[r.start]) + " – " + day(rows[r.end]);
+                    const text = day(rows[r.start]) + " to " + day(rows[r.end]);
                     return (
                       <tr key={r.start}>
                         <td>
@@ -692,16 +556,16 @@ export function Analytics({ rows, inspect }: ReportProps) {
                   {fmt(s.underwater.at(-1))}
                 </span>,
               ],
-              ["Average R", s.r.n ? fmt(s.r.mean) : "—"],
+              ["Average R", s.r.n ? fmt(s.r.mean) : "N/A"],
               [
                 "SQN",
-                s.r.sd ? fmt((Math.sqrt(s.r.n) * s.r.mean) / s.r.sd) : "—",
+                s.r.sd ? fmt((Math.sqrt(s.r.n) * s.r.mean) / s.r.sd) : "N/A",
               ],
               [
                 "Recorded fees",
-                s.fees.length ? fmt(s.fees.reduce((x, y) => x + y, 0)) : "—",
+                s.fees.length ? fmt(s.fees.reduce((x, y) => x + y, 0)) : "N/A",
               ],
-              ["Drawdown %", s.depth !== null ? pct(s.depth) : "—"],
+              ["Drawdown %", s.depth !== null ? pct(s.depth) : "N/A"],
               ["Sharpe", fmt(s.sharpe)],
               ["Sortino", fmt(s.sortino)],
               ["Calmar", fmt(s.calmar)],
@@ -720,7 +584,7 @@ export function Analytics({ rows, inspect }: ReportProps) {
         className="text-link back-up"
         onClick={() => window.scrollTo(0, 0)}
       >
-        Back to performance ↑
+        Back to performance
       </button>
     </>
   );
@@ -761,26 +625,41 @@ function PeriodResults({ rows, inspect }: ReportProps) {
       title="Best and worst periods"
       tools={<small>UTC close dates · Monday start</small>}
     >
-      <Comparison
-        labels={["Period", "Active periods", "Best", "P&L", "Worst", "P&L"]}
-        countLabel="active periods"
-        rows={extremes.map(({ label, count, best, worst }) => ({
-          name: label,
-          cells: [
-            label,
-            count,
-            ...[best, worst].flatMap((v) => [
-              <button
-                className="drill"
-                onClick={() => inspect(label + " · " + v.name, v.items)}
-              >
-                {v.name}
-              </button>,
-              <span className={tone(v.total)}>{fmt(v.total)}</span>,
-            ]),
-          ],
-        }))}
-      />
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Active periods</th>
+              <th>Best</th>
+              <th>P&L</th>
+              <th>Worst</th>
+              <th>P&L</th>
+            </tr>
+          </thead>
+          <tbody>
+            {extremes.map(({ label, count, best, worst }) => (
+              <tr key={label}>
+                <td>{label}</td>
+                <td>{count}</td>
+                {[best, worst].flatMap((v, i) => [
+                  <td key={i}>
+                    <button
+                      className="drill"
+                      onClick={() => inspect(label + " · " + v.name, v.items)}
+                    >
+                      {v.name}
+                    </button>
+                  </td>,
+                  <td key={i + 2} className={tone(v.total)}>
+                    {fmt(v.total)}
+                  </td>,
+                ])}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Panel>
   );
 }

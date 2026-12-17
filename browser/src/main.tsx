@@ -7,12 +7,7 @@ import { Shell } from "./components/Shell";
 import { ROUTE_LABELS, type Route } from "./routes";
 import { Introduction } from "./components/Introduction";
 import { Guide } from "./components/Guide";
-import {
-  IconArrow,
-  IconChevron,
-  IconImport,
-  IconSignIn,
-} from "./components/icons";
+import { IconArrow, IconImport } from "./components/icons";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "@fontsource/manrope/latin-400.css";
@@ -25,7 +20,6 @@ import "./style.css";
 import "./journal.css";
 import "./reports.css";
 import "./curves.css";
-import "./mobile.css";
 
 const loadReports = () => import("./Report");
 const JournalCoach = lazy(async () => {
@@ -43,6 +37,32 @@ const JournalCoach = lazy(async () => {
   }
 });
 
+function GoogleLabel() {
+  return (
+    <>
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+        <path
+          fill="#4285F4"
+          d="M46.98 24.55c0-1.57-.14-3.09-.4-4.55H24v9.02h12.94a11.07 11.07 0 0 1-4.8 7.26v6.01h7.77c4.54-4.18 7.07-10.34 7.07-17.74Z"
+        />
+        <path
+          fill="#34A853"
+          d="M24 48c6.48 0 11.92-2.15 15.91-5.71l-7.77-6.01c-2.15 1.44-4.92 2.29-8.14 2.29-6.25 0-11.54-4.22-13.43-9.89H2.54v6.21A24 24 0 0 0 24 48Z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M10.57 28.68a14.8 14.8 0 0 1 0-9.36v-6.21H2.54a24.02 24.02 0 0 0 0 21.78Z"
+        />
+        <path
+          fill="#EA4335"
+          d="M24 9.43c3.52 0 6.68 1.21 9.17 3.59l6.87-6.87C35.89 2.28 30.47 0 24 0A24 24 0 0 0 2.54 13.11l8.03 6.21C12.46 13.65 17.75 9.43 24 9.43Z"
+        />
+      </svg>
+      Sign in with Google
+    </>
+  );
+}
+
 export function App() {
   const [connection, connect] = useState({ index: 0, keyText: "" });
   useEffect(() => {
@@ -57,10 +77,8 @@ export function App() {
   const [manual, setManual] = useState(false);
   const [route, setRoute] = useState<Route>("dashboard");
   const [coach, setCoach] = useState(false);
-  const [journalOpen, setJournalOpen] = useState(false);
   function navigate(next: Route) {
     setCoach(false);
-    setJournalOpen(false);
     setMapping(null);
     setError("");
     setRoute(next);
@@ -72,10 +90,6 @@ export function App() {
     sample: boolean;
     id: number;
   } | null>(null);
-  const report = ["analytics", "behavior", "simulator", "trades"].includes(
-    route,
-  );
-  const importDestination = report && !data ? route : "analytics";
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const [imported, setImported] = useState<{
@@ -89,9 +103,9 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [imported]);
   const [signInFailed, setSignInFailed] = useState(false);
-  const [auth, setAuth] = useState({ enabled: false, signed: false });
+  const googleNotice = useRef<HTMLDialogElement>(null);
   const [checkingAuth, setCheckingAuth] = useState(import.meta.env.PROD);
-  const signInNotice = useRef<HTMLDialogElement>(null);
+  const [auth, setAuth] = useState({ enabled: false, signed: false });
   const job = useRef<Worker | null>(null),
     serial = useRef(0),
     input = useRef<HTMLInputElement>(null);
@@ -118,7 +132,9 @@ export function App() {
         signal: AbortSignal.timeout?.(8000),
       })
         .then((r) => r.json())
-        .then((s) => setAuth({ enabled: !!s.enabled, signed: !!s.signed }))
+        .then((s) =>
+          setAuth({ enabled: s.enabled === true, signed: s.signed === true }),
+        )
         .catch(() => {})
         .finally(() => setCheckingAuth(false));
     const channel = new BroadcastChannel("ledger-signout");
@@ -140,7 +156,7 @@ export function App() {
   async function load(
     files: File[],
     sample = false,
-    destination: Route | "coach" = importDestination,
+    destination: Route | "coach" = "analytics",
     maps: string[][] = [],
   ) {
     setMapping(null);
@@ -211,7 +227,7 @@ export function App() {
       w.postMessage({
         files,
         maps,
-        manual: !sample && (route === "import" || (!data && report)) && manual,
+        manual: !sample && route === "import" && manual,
       });
     } catch {
       fail("Could not open the selected files.");
@@ -227,17 +243,13 @@ export function App() {
       {busy ? "Analyzing…" : data ? "Replace trades" : "Import trades"}
     </button>
   );
+  const report = ["analytics", "behavior", "simulator", "trades"].includes(
+    route,
+  );
   const sampleButton = (
     <button className="btn" disabled={busy} onClick={() => load([], true)}>
       Explore 1,000 sample trades <IconArrow />
     </button>
-  );
-  const journalLabel = data && (
-    <small className="muted">
-      {data.sample ? "Sample journal" : "Private journal"} ·{" "}
-      {data.rows.length.toLocaleString("en-US")}{" "}
-      {data.rows.length === 1 ? "trade" : "trades"}
-    </small>
   );
   return (
     <Preferences.Provider
@@ -296,65 +308,63 @@ export function App() {
           </div>
         }
         status={
-          auth.signed ? (
-            <button
-              className="btn"
-              onClick={async () => {
-                clear();
-                const c = new BroadcastChannel("ledger-signout");
-                c.postMessage("clear");
-                c.close();
-                const response = await fetch("/api/auth/logout", {
-                  method: "POST",
-                }).catch(() => null);
-                if (response?.ok) location.replace("/");
-                else
-                  setError(
-                    "Workspace cleared. Sign-out could not be confirmed.",
-                  );
-              }}
-            >
-              Sign out
-            </button>
-          ) : (
-            !data &&
-            !busy &&
-            (auth.enabled ? (
-              <a
-                className="btn sign-in"
-                href="/api/auth/login"
-                aria-label="Sign in with Google"
-              >
-                <IconSignIn /> Sign in
-              </a>
-            ) : (
+          <div className="row-actions">
+            {auth.signed ? (
               <button
-                className="btn sign-in"
-                type="button"
-                disabled={checkingAuth}
-                aria-busy={checkingAuth}
-                onClick={() => signInNotice.current?.showModal()}
+                className="btn"
+                onClick={async () => {
+                  clear();
+                  const c = new BroadcastChannel("ledger-signout");
+                  c.postMessage("clear");
+                  c.close();
+                  const response = await fetch("/api/auth/logout", {
+                    method: "POST",
+                  }).catch(() => null);
+                  if (response?.ok) location.replace("/");
+                  else
+                    setError(
+                      "Workspace cleared. Sign-out could not be confirmed.",
+                    );
+                }}
               >
-                <IconSignIn /> Sign in
+                Sign out
               </button>
-            ))
-          )
+            ) : (
+              !data &&
+              !busy &&
+              (auth.enabled ? (
+                <a className="google-login" href="/api/auth/login">
+                  <GoogleLabel />
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className="google-login"
+                  disabled={checkingAuth}
+                  aria-busy={checkingAuth}
+                  onClick={() => googleNotice.current?.showModal()}
+                >
+                  <GoogleLabel />
+                </button>
+              ))
+            )}
+            <dialog
+              ref={googleNotice}
+              className="google-notice"
+              aria-labelledby="google-title"
+            >
+              <h2 id="google-title">Google sign-in</h2>
+              <p>
+                Google sign-in is unavailable on this site. You can still use
+                the journal as a guest.
+              </p>
+              <form method="dialog">
+                <button className="btn">Continue as guest</button>
+              </form>
+            </dialog>
+          </div>
         }
       >
-        <dialog
-          ref={signInNotice}
-          className="sign-in-notice"
-          aria-labelledby="sign-in-title"
-        >
-          <h2 id="sign-in-title">Sign in</h2>
-          <p>
-            Google sign-in is unavailable on this site. You can still import and
-            analyze trades as a guest.
-          </p>
-          <form method="dialog">
-            <button className="btn btn-primary">Continue as guest</button>
-          </form>
-        </dialog>
         <input
           hidden
           ref={input}
@@ -387,9 +397,7 @@ export function App() {
         {mapping && (
           <Match
             source={mapping}
-            apply={(maps) =>
-              load(mapping.files, false, importDestination, maps)
-            }
+            apply={(maps) => load(mapping.files, false, "analytics", maps)}
             cancel={() => {
               setMapping(null);
               setError("");
@@ -398,17 +406,11 @@ export function App() {
         )}
         {data && (
           <div className="row tools">
-            {journalLabel}
-            <button
-              type="button"
-              className="journal-toggle"
-              aria-expanded={journalOpen}
-              aria-controls="journal-actions"
-              onClick={() => setJournalOpen(!journalOpen)}
-            >
-              {journalLabel} <IconChevron />
-            </button>
-            <div className="row-actions" id="journal-actions">
+            <small className="muted">
+              {data.sample ? "Sample journal" : "Private journal"} ·{" "}
+              {data.rows.length} trades
+            </small>
+            <div className="row-actions">
               {pick}
               <button className="btn" onClick={clear}>
                 Clear workspace
@@ -422,22 +424,6 @@ export function App() {
               key={data?.id ?? 0}
               rows={data?.rows ?? []}
               close={() => setCoach(false)}
-              emptyActions={
-                !data && (
-                  <div className="row-actions">
-                    <button className="btn" onClick={() => navigate("import")}>
-                      Import trades
-                    </button>
-                    <button
-                      className="btn btn-primary"
-                      disabled={busy}
-                      onClick={() => load([], true, "coach")}
-                    >
-                      Try sample trades
-                    </button>
-                  </div>
-                )
-              }
             />
           </Suspense>
         )}

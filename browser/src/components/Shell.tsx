@@ -1,18 +1,13 @@
-import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
 import { CONFIG, glyphIndex } from "./glyph-field";
 import TidalField from "./TidalField";
-import { usePhoneLayout } from "./usePhoneLayout";
 import { FlipBrand, LiquidFilter, SocialFooter } from "./ShellEffects";
 import { ROUTE_LABELS, type Route } from "../routes";
 import {
   IconAnalytics,
-  IconArrow,
   IconBehavior,
-  IconClose,
-  IconCoach,
   IconImport,
-  IconMore,
   IconOverview,
   IconSettings,
   IconSimulator,
@@ -56,87 +51,15 @@ type ShellProps = {
   children: ReactNode;
 };
 
-const icons = {
-  dashboard: <IconOverview />,
-  analytics: <IconAnalytics />,
-  behavior: <IconBehavior />,
-  simulator: <IconSimulator />,
-  trades: <IconTrades />,
-  import: <IconImport />,
-  settings: <IconSettings />,
-};
-type Destination = keyof typeof icons;
-const NAV = Object.keys(icons) as Destination[];
-const DOCK: Destination[] = ["dashboard", "analytics", "import", "trades"];
-const MORE: Destination[] = ["behavior", "simulator", "settings"];
-
-function MobileNavigation({ route, onNavigate }: Pick<ShellProps, "route" | "onNavigate">) {
-  const menu = useRef<HTMLDialogElement>(null);
-  const phone = usePhoneLayout();
-  const inMenu = MORE.some(id => id === route);
-  useEffect(() => {
-    menu.current?.close();
-  }, [phone, route]);
-
-  return (
-    <>
-      <nav className="mobile-dock" aria-label="Primary">
-        {DOCK.map(id => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onNavigate(id)}
-            aria-current={route === id ? "page" : undefined}
-          >
-            {icons[id]}
-            {id === "dashboard" ? "Home" : ROUTE_LABELS[id]}
-          </button>
-        ))}
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-label="More"
-          className={inMenu ? "is-current" : undefined}
-          onClick={() => menu.current?.showModal()}
-        >
-          <IconMore />
-          More
-        </button>
-      </nav>
-      <dialog
-        ref={menu}
-        className="more-menu"
-        aria-labelledby="more-title"
-        onClick={event => {
-          if (event.target === event.currentTarget) menu.current?.close();
-        }}
-      >
-        <section>
-          <header className="row">
-            <h2 id="more-title">More tools</h2>
-            <button aria-label="Close menu" onClick={() => menu.current?.close()}>
-              <IconClose />
-            </button>
-          </header>
-          {MORE.map(id => (
-            <button
-              key={id}
-              aria-current={route === id ? "page" : undefined}
-              onClick={() => {
-                menu.current?.close();
-                onNavigate(id);
-              }}
-            >
-              {icons[id]}
-              {ROUTE_LABELS[id]}
-              <IconArrow />
-            </button>
-          ))}
-        </section>
-      </dialog>
-    </>
-  );
-}
+const NAV: readonly { id: Route; icon: ReactNode }[] = [
+  { id: "dashboard", icon: <IconOverview /> },
+  { id: "analytics", icon: <IconAnalytics /> },
+  { id: "behavior", icon: <IconBehavior /> },
+  { id: "simulator", icon: <IconSimulator /> },
+  { id: "trades", icon: <IconTrades /> },
+  { id: "import", icon: <IconImport /> },
+  { id: "settings", icon: <IconSettings /> },
+];
 
 const LIQUID_CONTROL = ".coach-toggle, .health-badge, .filters-toggle, .filter-bar button";
 
@@ -216,27 +139,25 @@ export function Shell({
             aria-pressed={coachOpen}
             onClick={onToggleCoach}
           >
-            <IconCoach />
             Coach
           </button>}
         </div>
       </header>
       <nav className="rail" aria-label="Primary">
-        {NAV.map((id) => (
+        {NAV.map((item) => (
           <button
             type="button"
-            key={id}
+            key={item.id}
             className="rail-button"
-            aria-label={ROUTE_LABELS[id]}
-            title={ROUTE_LABELS[id]}
-            aria-current={route === id ? "page" : undefined}
-            onClick={() => onNavigate(id)}
+            aria-label={ROUTE_LABELS[item.id]}
+            title={ROUTE_LABELS[item.id]}
+            aria-current={route === item.id ? "page" : undefined}
+            onClick={() => onNavigate(item.id)}
           >
-            {icons[id]}
+            {item.icon}
           </button>
         ))}
       </nav>
-      <MobileNavigation route={route} onNavigate={onNavigate} />
       <main className="main" id="content" tabIndex={-1}>
         <div className="shell-ambient" aria-hidden="true">
           {desktop ? <Suspense fallback={ambient}><SapphireAurora /></Suspense> : ambient}
