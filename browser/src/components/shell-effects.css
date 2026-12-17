@@ -637,17 +637,3 @@ body {
     opacity: 0.05;
   }
 }
-
-/* A thin ice-blue crest over the incoming page, beneath the fixed controls. */
-.shell > .page-wave {
-  position: fixed;
-  inset: 0 auto auto 0;
-  z-index: 5;
-  width: 512px;
-  height: 512px;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle closest-side,
-    transparent 54%, #477fff0a 78%, #649cff28 94%,
-    #b4dcff70 97%, #6296ff38 98%, transparent 100%);
-}

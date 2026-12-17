@@ -109,7 +109,7 @@ export function Shell({
   status,
   children,
 }: ShellProps) {
-  const { content, wave, captureOrigin } = usePageMotion(route, journalId);
+  const content = usePageMotion(route, journalId);
   const [desktop, setDesktop] = useState(false);
   useEffect(() => {
     const screen = matchMedia("(width > 800px)");
@@ -130,9 +130,7 @@ export function Shell({
       className="shell"
       data-route={route}
       data-coach-open={coachOpen ? "true" : "false"}
-      onClickCapture={captureOrigin}
     >
-      <div className="page-wave" ref={wave} aria-hidden="true" />
       <LiquidFilter />
       <a className="skip-link" href="#content">
         Skip to content

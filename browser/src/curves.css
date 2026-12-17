@@ -962,14 +962,6 @@ body > .agent-panel {
     grid-template-columns: 1fr;
     max-width: 410px;
   }
-  .shell[data-route="dashboard"] .main > .tidal-field {
-    height: 730px;
-    mask-image: linear-gradient(black 82%, transparent);
-  }
-  .shell[data-route="dashboard"] .tidal-field canvas {
-    mask-image: linear-gradient(#0003, transparent 45%, #000 62%);
-    animation: none;
-  }
   .main .tour {
     margin-top: 0;
   }
@@ -996,7 +988,7 @@ body > .agent-panel {
   border: 1px solid #435177;
 }
 @media (max-width: 360px) {
-  .shell[data-route="dashboard"] .main > .tidal-field {
+  .main > .tidal-field {
     height: 720px;
   }
   .matching select {
@@ -1011,9 +1003,6 @@ body > .agent-panel {
     position: fixed;
     pointer-events: none;
   }
-  .shell[data-route="dashboard"] .main > .tidal-field {
-    transition: opacity .35s ease, transform .5s ease;
-  }
   .shell[data-route="dashboard"] .main > .tidal-field[data-scrolled] {
     transform: translateY(clamp(-160px, 82svh - 600px, 260px));
     mask-image: linear-gradient(transparent, black 18%, black 82%, transparent);
@@ -1021,15 +1010,5 @@ body > .agent-panel {
   }
   .main .shell-social-footer {
     position: relative;
-  }
-}
-@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
-  .shell[data-route="dashboard"] .main > .tidal-field canvas {
-    animation: tide 19s ease-in-out infinite alternate;
-  }
-}
-@media (max-width: 800px) and (prefers-reduced-motion: reduce) {
-  .shell[data-route="dashboard"] .main > .tidal-field {
-    transition: none;
   }
 }
