@@ -60,15 +60,25 @@
   gap: 11px;
   letter-spacing: -0.035em;
 }
+.shell {
+  --journal-highlight: #e0edff;
+}
+.shell .topbar :is(.coach-toggle, .google-login),
+.main .intro .btn-primary {
+  background: var(--journal-highlight);
+  color: #101827;
+  border: 1px solid #ffffff85;
+  box-shadow: 0 3px 15px #02092133;
+}
+.shell .topbar :is(.coach-toggle, .google-login):hover:not(:disabled),
+.main .intro .btn-primary:hover:not(:disabled) {
+  background: #f5f9ff;
+  box-shadow: 0 4px 18px #a0c2ff30;
+  filter: none;
+}
 .shell .topbar .coach-toggle {
-  background: var(--shell-black);
-  color: #f2f6ff;
-  border: 1px solid #b2cbff55;
   font-weight: 600;
   padding-inline: 21px;
-}
-.shell .topbar .coach-toggle:hover {
-  border-color: var(--palette-ice);
 }
 .shell .topbar .coach-toggle.is-open {
   border-color: var(--palette-royal400);
@@ -137,7 +147,7 @@
     600 clamp(48px, 6.4cqw, 80px)/1.055 "Sora",
     sans-serif;
   letter-spacing: -0.067em;
-  color: #f6f9ff;
+  color: var(--journal-highlight);
 }
 .intro em {
   font-style: normal;
@@ -846,16 +856,11 @@ meter::-moz-meter-bar {
   gap: 10px;
   min-height: 42px;
   padding: 0 16px;
-  border: 1px solid #d8e1f1;
   border-radius: 999px;
-  background: white;
-  color: #1f2937;
   font: 600 14px/1.25 var(--journal-sans);
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 3px 15px #02092133;
 }
-.topbar .google-login:hover { background: #edf4ff; }
 .topbar .google-login:focus-visible { outline: 3px solid #8eb5ff; outline-offset: 3px; }
 .google-notice {
   margin: auto;
