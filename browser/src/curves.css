@@ -237,25 +237,33 @@ body,
     0 20px 72px #0106152e;
 }
 .main .tour {
+  background: linear-gradient(135deg, #232326, #151517);
+  border-color: #ffffff21;
   border-top-right-radius: clamp(38px, 7cqw, 90px);
   padding-inline: clamp(16px, 4cqw, 48px);
 }
 .main .tour-head {
-  border-bottom: var(--hairline);
+  border-bottom: 1px solid #ffffff1a;
 }
 .tour-tabs {
-  background: #060e20;
-  border: var(--hairline);
+  background: #111113;
+  border: 1px solid #ffffff1a;
   border-radius: 40px;
   padding: 5px;
 }
-.tour-tabs button[aria-pressed="true"] {
-  background: #24458a;
-  border-color: #5683e692;
+.tour-tabs button,
+.tour-demo small,
+.main .tour-copy p:not(.overline) {
+  color: #cacace;
+}
+.tour-tabs button[aria-pressed="true"],
+.main .tour-demo .btn[aria-pressed="true"] {
+  background: #38383c;
+  border-color: #ffffff38;
   color: white;
 }
 .tour-tabs button[aria-pressed="true"] svg {
-  color: #c3d9ff;
+  color: currentColor;
 }
 .main .tour-stats strong,
 .figures dd,
