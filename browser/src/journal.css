@@ -63,37 +63,18 @@
 .shell {
   --journal-highlight: #e0edff;
 }
-.shell .topbar .google-login {
+.shell .topbar :is(.coach-toggle, .google-login),
+.main .intro .btn-primary {
   background: var(--journal-highlight);
   color: #101827;
   border: 1px solid #ffffff85;
   box-shadow: 0 3px 15px #02092133;
 }
-.shell .topbar .google-login:hover:not(:disabled) {
+.shell .topbar :is(.coach-toggle, .google-login):hover:not(:disabled),
+.main .intro .btn-primary:hover:not(:disabled) {
   background: #f5f9ff;
   box-shadow: 0 4px 18px #a0c2ff30;
   filter: none;
-}
-.shell .topbar .coach-toggle,
-.main .intro :is(.btn-primary, .headline-trades) {
-  background: #050506;
-  color: #d4d8e0;
-  border: 1px solid #ffffff38;
-  box-shadow: 0 3px 12px #0003;
-}
-.shell .topbar .coach-toggle:hover:not(:disabled),
-.main .intro :is(.btn-primary, .headline-trades):hover:not(:disabled) {
-  background: #121214;
-  border-color: #ffffff70;
-  box-shadow: 0 4px 16px #0004;
-  filter: none;
-}
-.intro .headline-trades {
-  font: inherit;
-  letter-spacing: inherit;
-  padding: 0.04em 0.19em 0.09em;
-  margin: 0 0 0.06em -0.1em;
-  border-radius: 0.29em;
 }
 .shell .topbar .coach-toggle {
   font-weight: 600;
