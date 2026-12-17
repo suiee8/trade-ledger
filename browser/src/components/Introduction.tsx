@@ -195,7 +195,15 @@ export function Introduction({
       <header className="intro">
         <p className="overline">Private trading journal</p>
         <h1>
-          Your trades,
+          <button
+            className="headline-trades"
+            type="button"
+            disabled={busy}
+            title={rows ? "View your trades" : "Explore sample trades"}
+            onClick={() => open("trades")}
+          >
+            Your trades,
+          </button>
           <br />
           <em>in perspective.</em>
         </h1>
