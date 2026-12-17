@@ -454,26 +454,24 @@ SOFTWARE.
   }
 
   .shell > .main {
-    padding-inline: 16px;
-    padding-bottom: 84px;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 
   .shell > .rail {
-    inset: auto 50% 12px auto;
+    inset: auto 50% calc(8px + env(safe-area-inset-bottom)) auto;
     transform: translateX(50%);
-    width: max-content;
-    max-width: 100%;
-    height: 52px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    width: min(calc(100% - 8px), 460px);
+    padding: 4px 2px;
+    gap: 0;
     border-radius: 26px;
-    flex-direction: row;
-    gap: 6px;
-    padding: 0 12px;
-    background: rgba(14, 22, 47, .94);
+    background: #0e162ff7;
     border: 1px solid var(--white-24);
     box-shadow: var(--elev-3);
   }
 
-  .shell > .topbar { padding-inline: 16px; }
 }
 
 @media (max-width: 900px) {

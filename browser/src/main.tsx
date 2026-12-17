@@ -7,7 +7,7 @@ import { Shell } from "./components/Shell";
 import { ROUTE_LABELS, type Route } from "./routes";
 import { Introduction } from "./components/Introduction";
 import { Guide } from "./components/Guide";
-import { IconArrow, IconImport } from "./components/icons";
+import { IconArrow, IconImport, IconSignIn } from "./components/icons";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "@fontsource/manrope/latin-400.css";
@@ -78,6 +78,7 @@ export function App() {
   }, [imported]);
   const [signInFailed, setSignInFailed] = useState(false);
   const [auth, setAuth] = useState({ enabled: false, signed: false });
+  const signInNotice = useRef<HTMLDialogElement>(null);
   const job = useRef<Worker | null>(null),
     serial = useRef(0),
     input = useRef<HTMLInputElement>(null);
@@ -274,35 +275,43 @@ export function App() {
           </div>
         }
         status={
-          <div className="row-actions">
-            {auth.enabled &&
-              (auth.signed ? (
-                <button
-                  className="btn"
-                  onClick={async () => {
-                    clear();
-                    const c = new BroadcastChannel("ledger-signout");
-                    c.postMessage("clear");
-                    c.close();
-                    const response = await fetch("/api/auth/logout", {
-                      method: "POST",
-                    }).catch(() => null);
-                    if (response?.ok) location.replace("/");
-                    else
-                      setError(
-                        "Workspace cleared. Sign-out could not be confirmed.",
-                      );
-                  }}
-                >
-                  Sign out
-                </button>
-              ) : (
-                !data &&
-                !busy && <a href="/api/auth/login">Sign in with Google</a>
-              ))}
-          </div>
+          auth.signed ? (
+            <button
+              className="btn"
+              onClick={async () => {
+                clear();
+                const c = new BroadcastChannel("ledger-signout");
+                c.postMessage("clear");
+                c.close();
+                const response = await fetch("/api/auth/logout", {
+                  method: "POST",
+                }).catch(() => null);
+                if (response?.ok) location.replace("/");
+                else setError("Workspace cleared. Sign-out could not be confirmed.");
+              }}
+            >
+              Sign out
+            </button>
+          ) : !data && !busy && (
+            auth.enabled ? (
+              <a className="btn sign-in" href="/api/auth/login" aria-label="Sign in with Google">
+                <IconSignIn /> Sign in
+              </a>
+            ) : (
+              <button className="btn sign-in" type="button" onClick={() => signInNotice.current?.showModal()}>
+                <IconSignIn /> Sign in
+              </button>
+            )
+          )
         }
       >
+        <dialog ref={signInNotice} className="sign-in-notice" aria-labelledby="sign-in-title">
+          <h2 id="sign-in-title">Sign in</h2>
+          <p>Google sign-in is unavailable on this site. You can still import and analyze trades as a guest.</p>
+          <form method="dialog">
+            <button className="btn btn-primary">Continue as guest</button>
+          </form>
+        </dialog>
         <input
           hidden
           ref={input}

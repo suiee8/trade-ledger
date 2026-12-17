@@ -43,6 +43,10 @@ export function IconImport() {
   return <NavIcon><path d="M12 3v11m-4-4 4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" /></NavIcon>;
 }
 
+export function IconSignIn() {
+  return <NavIcon><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M4 12h11m-4-4 4 4-4 4" /></NavIcon>;
+}
+
 export function IconSettings() {
   return <NavIcon>
     <path d="M4 6h8m4 0h4M4 12h3m4 0h9M4 18h11m4 0h1" />

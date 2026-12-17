@@ -786,6 +786,7 @@ body,
   .report-index button {
     padding: 8px clamp(7px, 2.8cqw, 13px);
     font-size: clamp(11px, 3.5cqw, 13px);
+    min-height: 44px;
   }
   .main .dashboard table td,
   .main .dashboard th {
@@ -976,7 +977,7 @@ body > .agent-panel {
 }
 @media (max-width: 800px) {
   .shell[data-route="dashboard"] .main .intro {
-    padding: 34px 4px 156px;
+    padding: 28px 4px clamp(76px, 15vw, 116px);
   }
   .main .intro .row-actions {
     display: grid;
@@ -984,7 +985,7 @@ body > .agent-panel {
     max-width: 410px;
   }
   .shell[data-route="dashboard"] .main > .tidal-field {
-    height: 730px;
+    height: clamp(590px, 85svh, 730px);
     mask-image: linear-gradient(black 82%, transparent);
   }
   .shell[data-route="dashboard"] .tidal-field canvas {

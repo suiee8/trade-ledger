@@ -155,6 +155,9 @@ export function Shell({
             onClick={() => onNavigate(item.id)}
           >
             {item.icon}
+            <span className="rail-label" aria-hidden="true">
+              {item.id === "dashboard" ? "Home" : ROUTE_LABELS[item.id]}
+            </span>
           </button>
         ))}
       </nav>

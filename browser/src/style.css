@@ -8,6 +8,10 @@ a {
 a.btn {
   text-decoration: none;
 }
+.rail-label,
+.main .btn.report-filter-toggle {
+  display: none;
+}
 .row,
 .row-actions {
   display: flex;
@@ -93,10 +97,6 @@ a.btn {
   :root {
     --frame-edge: 36px;
     --frame-edge-top: 52px;
-  }
-  .shell > .rail {
-    padding-inline: 12px;
-    gap: 6px;
   }
   .topbar .btn,
   .tools .btn,

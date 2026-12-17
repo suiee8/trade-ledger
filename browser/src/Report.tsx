@@ -131,6 +131,7 @@ export default function Report({
     [to, setTo] = useState(""),
     [outcome, setOutcome] = useState("");
   const [rules, setRules] = useState(defaults);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selection, setSelection] = useState<{
     name: string;
     items: Trade[];
@@ -238,7 +239,16 @@ export default function Report({
       )}
       <div className="row report-heading">
         <h1 className="screen-title">{tab}</h1>
-        <div className="row-actions report-filters">
+        <button
+          type="button"
+          className="btn report-filter-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls="report-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          Report options{(symbol || from || to || outcome || drill) && " · Active"}
+        </button>
+        <div id="report-filters" className="row-actions report-filters" data-expanded={filtersOpen}>
           <select
             aria-label="Market"
             value={symbol}
