@@ -7,6 +7,7 @@ import { ROUTE_LABELS, type Route } from "../routes";
 import {
   IconAnalytics,
   IconBehavior,
+  IconCoach,
   IconImport,
   IconOverview,
   IconSettings,
@@ -61,7 +62,7 @@ const NAV: readonly { id: Route; icon: ReactNode }[] = [
   { id: "settings", icon: <IconSettings /> },
 ];
 
-const LIQUID_CONTROL = ".coach-toggle, .health-badge, .filters-toggle, .filter-bar button";
+const LIQUID_CONTROL = ".health-badge, .filters-toggle, .filter-bar button";
 
 function animateShellClick(event: MouseEvent<HTMLElement>) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || !(event.target instanceof Element)) return;
@@ -133,14 +134,6 @@ export function Shell({
         <div className="topbar-center">{filters}</div>
         <div className="topbar-end">
           {status}
-          {showCoach && <button
-            type="button"
-            className={`coach-toggle${coachOpen ? " is-open" : ""}`}
-            aria-pressed={coachOpen}
-            onClick={onToggleCoach}
-          >
-            Coach
-          </button>}
         </div>
       </header>
       <nav className="rail" aria-label="Primary">
@@ -157,6 +150,18 @@ export function Shell({
             {item.icon}
           </button>
         ))}
+        {showCoach && (
+          <button
+            type="button"
+            className="rail-button"
+            aria-label="Coach"
+            title="Coach"
+            aria-expanded={coachOpen}
+            onClick={onToggleCoach}
+          >
+            <IconCoach />
+          </button>
+        )}
       </nav>
       <main className="main" id="content" tabIndex={-1}>
         <div className="shell-ambient" aria-hidden="true">

@@ -63,25 +63,32 @@
 .shell {
   --journal-highlight: #e0edff;
 }
-.shell .topbar :is(.coach-toggle, .google-login),
+.shell .topbar .google-login,
 .main .intro .btn-primary {
   background: var(--journal-highlight);
   color: #101827;
   border: 1px solid #ffffff85;
   box-shadow: 0 3px 15px #02092133;
 }
-.shell .topbar :is(.coach-toggle, .google-login):hover:not(:disabled),
+.shell .topbar .google-login:hover:not(:disabled),
 .main .intro .btn-primary:hover:not(:disabled) {
   background: #f5f9ff;
   box-shadow: 0 4px 18px #a0c2ff30;
   filter: none;
 }
-.shell .topbar .coach-toggle {
-  font-weight: 600;
-  padding-inline: 21px;
+.shell .rail-button[aria-expanded="true"] {
+  color: #101827;
+  background: var(--journal-highlight);
 }
-.shell .topbar .coach-toggle.is-open {
-  border-color: var(--palette-royal400);
+@media (max-width: 800px) {
+  .shell > .rail {
+    gap: 3px;
+    padding-inline: 8px;
+  }
+  .shell .rail-button {
+    width: clamp(30px, calc((100vw - 56px) / 8), 40px);
+    height: 40px;
+  }
 }
 .text-link svg,
 .main .btn svg {
@@ -717,9 +724,6 @@ meter::-moz-meter-bar {
   .guide-columns {
     grid-template-columns: 1fr;
   }
-  .shell .topbar .coach-toggle {
-    padding-inline: 12px;
-  }
   .intro {
     padding: 48px 6px 106px;
   }
@@ -883,9 +887,8 @@ meter::-moz-meter-bar {
     padding-inline: 11px;
   }
   .shell .topbar-end { gap: 7px; }
-  .shell .topbar .coach-toggle { min-height: 44px; }
 }
-@media (max-width: 420px) {
+@media (max-width: 359px) {
   .topbar:has(.google-login) .shell-flip-brand {
     position: absolute;
     width: 1px;
