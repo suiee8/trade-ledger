@@ -73,7 +73,7 @@ jobs:
         run: |
           uvx --python 3.12 semgrep==1.189.0 scan --metrics=off --disable-version-check \
             --config p/python --config p/javascript --config p/typescript \
-            --severity ERROR --error api/src web/src scripts
+            --severity ERROR --error api/src web/src browser/src browser/api scripts
   codeql:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
