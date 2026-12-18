@@ -63,6 +63,15 @@ function GoogleLabel() {
   );
 }
 
+function signOutChannel() {
+  try {
+    return new BroadcastChannel("ledger-signout");
+  } catch {
+    // Some privacy modes disallow cross-tab messages.
+    return null;
+  }
+}
+
 export function App() {
   const [connection, connect] = useState({ index: 0, keyText: "" });
   useEffect(() => {
@@ -123,6 +132,8 @@ export function App() {
     if (input.current) input.current.value = "";
   }
   useEffect(() => {
+    let active = true;
+    let expiry: number | undefined;
     setSignInFailed(
       new URLSearchParams(location.search).get("signin") === "failed",
     );
@@ -132,13 +143,20 @@ export function App() {
         signal: AbortSignal.timeout?.(8000),
       })
         .then((r) => r.json())
-        .then((s) =>
-          setAuth({ enabled: s.enabled === true, signed: s.signed === true }),
-        )
+        .then((s) => {
+          if (!active) return;
+          setAuth({ enabled: s.enabled === true, signed: s.signed === true });
+          if (s.signed && Number.isFinite(s.expiresAt))
+            expiry = window.setTimeout(
+              () => setAuth((a) => ({ ...a, signed: false })),
+              Math.max(0, s.expiresAt - Date.now()),
+            );
+        })
         .catch(() => {})
         .finally(() => setCheckingAuth(false));
-    const channel = new BroadcastChannel("ledger-signout");
-    channel.onmessage = () => {
+    const channel = signOutChannel();
+    if (channel) channel.onmessage = () => {
+      active = false;
       clear();
       setAuth((a) => ({ ...a, signed: false }));
     };
@@ -148,7 +166,9 @@ export function App() {
     window.addEventListener("pagehide", clear);
     window.addEventListener("pageshow", restore);
     return () => {
-      channel.close();
+      active = false;
+      window.clearTimeout(expiry);
+      channel?.close();
       window.removeEventListener("pagehide", clear);
       window.removeEventListener("pageshow", restore);
     };
@@ -176,7 +196,10 @@ export function App() {
     }
     try {
       if (sample) {
-        const response = await fetch("/examples/sample.csv");
+        const response = await fetch("/examples/sample.csv", {
+          signal: AbortSignal.timeout?.(15000),
+        });
+        if (!response.ok) return fail("Sample unavailable. Retry or import a file.");
         if (id !== serial.current) return;
         files = [new File([await response.blob()], "sample.csv")];
       }
@@ -230,7 +253,7 @@ export function App() {
         manual: !sample && route === "import" && manual,
       });
     } catch {
-      fail("Could not open the selected files.");
+      fail(sample ? "Sample unavailable. Retry or import a file." : "Could not open the selected files.");
     }
   }
   const pick = (
@@ -315,9 +338,9 @@ export function App() {
                 className="btn"
                 onClick={async () => {
                   clear();
-                  const c = new BroadcastChannel("ledger-signout");
-                  c.postMessage("clear");
-                  c.close();
+                  const c = signOutChannel();
+                  c?.postMessage("clear");
+                  c?.close();
                   const response = await fetch("/api/auth/logout", {
                     method: "POST",
                   }).catch(() => null);

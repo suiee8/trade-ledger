@@ -33,3 +33,20 @@ api/.coverage
 /web/dist-e2e-*/
 /artifacts/
 /docs/verification-report.md
+
+# Local credentials, deployment metadata and private journal exports
+.env.*
+!.env.example
+.envrc
+.vercel/
+*.pem
+*.p12
+*.pfx
+*.key
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.sqlite*
+/private-data/
+trade-ledger-report*.json
+coach-report*.txt

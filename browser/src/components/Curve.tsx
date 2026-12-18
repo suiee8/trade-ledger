@@ -153,7 +153,7 @@ export function Curve({
         min={0}
         max={rows.length}
         value={i}
-        aria-valuetext={`After ${i} trades, ${number.format(values[i])}{comparison&&" / "+number.format(comparison[i])}`}
+        aria-valuetext={`After ${i} trades, ${number.format(values[i])}${comparison ? " compared with " + number.format(comparison[i]) : ""}`}
         onChange={(e) => setPoint(+e.target.value)}
         onFocus={() => setPoint(i)}
         onBlur={() => setPoint(null)}

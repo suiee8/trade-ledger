@@ -652,6 +652,12 @@ meter::-moz-meter-bar {
 .dashboard .table-wrap + .row {
   margin-top: 18px;
 }
+.shell-social-footer .privacy-link {
+  color: #c6d3ed;
+  font-size: 14px;
+  padding: 12px;
+  text-underline-offset: 4px;
+}
 .main .shell-social-footer {
   margin: 48px 0 16px;
 }

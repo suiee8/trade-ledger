@@ -6,15 +6,29 @@ const models = new Map([
 ]);
 export default async function review(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  const { model, stats } = req.body ?? {};
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({});
+  }
+  const size = Number(req.headers["content-length"] ?? 0);
+  if (!Number.isSafeInteger(size) || size < 0 || size > 2048)
+    return res.status(413).json({});
+  const type = req.headers["content-type"]?.split(";")[0].trim().toLowerCase();
+  if (type !== "application/json") return res.status(415).json({});
   const auth = req.headers.authorization || "";
   if (
-    req.method !== "POST" ||
+    !req.headers.host ||
     req.headers.origin !== "https://" + req.headers.host ||
-    !/^Bearer [!-~]{8,500}$/.test(auth) ||
+    !/^Bearer [!-~]{8,500}$/.test(auth)
+  ) return res.status(400).json({});
+  const body = req.body ?? {};
+  const { model, stats } = body;
+  if (
+    Object.keys(body).length !== 2 ||
     !models.has(model) ||
     !Array.isArray(stats) ||
     stats.length !== 33 ||
+    ![0, 1].includes(stats[0]) ||
     !stats.every(Number.isFinite)
   )
     return res.status(400).json({});
@@ -26,6 +40,7 @@ export default async function review(req, res) {
       headers: { "Content-Type": "application/json", Authorization: auth },
       body: JSON.stringify({
         model,
+        max_tokens: 1200,
         ...(model === "glm-4.7-flash"
           ? { thinking: { type: "disabled" } }
           : {}),

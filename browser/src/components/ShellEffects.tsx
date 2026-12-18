@@ -75,6 +75,9 @@ export function SocialFooter() {
           </a>
         ))}
       </nav>
+      <a className="privacy-link" href="/privacy.html" target="_blank" rel="noopener noreferrer">
+        Privacy and use
+      </a>
     </footer>
   );
 }

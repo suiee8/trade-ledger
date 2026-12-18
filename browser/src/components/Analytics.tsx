@@ -63,7 +63,7 @@ function Calendar({ rows, inspect }: ReportProps) {
               key={d}
               disabled={!items}
               className={tone(total)}
-              aria-label={d + " · " + (items ? fmt(total) : "No trades")}
+              aria-description={items ? d : d + " · No trades"}
               onClick={() => items && inspect(d, items)}
             >
               {i + 1}
@@ -479,7 +479,7 @@ export function Analytics({ rows, inspect }: ReportProps) {
                 Longest winning run <strong>{s.maxWin}</strong> · Longest losing
                 run <strong>{s.maxLoss}</strong>
               </p>
-              <div className="run-list">
+              <div className="run-list" tabIndex={0} role="region" aria-label="Winning and losing streaks">
                 {sizes.map(([n, [w, l]]) => (
                   <div key={n}>
                     <span>{n} in a row</span>

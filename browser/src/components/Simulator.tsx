@@ -162,7 +162,7 @@ export function Simulator({
               comparison={a.curve}
             />
           </div>
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label="Simulation comparison">
             <table>
               <thead>
                 <tr>
