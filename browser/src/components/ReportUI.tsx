@@ -5,9 +5,9 @@ const format = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 export const fmt = (v: number | null | undefined) =>
-  v != null && Number.isFinite(v) ? format.format(v) : "—";
+  v != null && Number.isFinite(v) ? format.format(v) : "N/A";
 export const pct = (v: number, n = 1) =>
-  n ? ((100 * v) / n).toFixed(1) + "%" : "—";
+  n ? ((100 * v) / n).toFixed(1) + "%" : "N/A";
 export const tone = (v: number) =>
   v < 0 ? "tone-loss" : v > 0 ? "tone-profit" : "";
 export type Inspect = (label: string, rows: Trade[]) => void;
@@ -80,7 +80,7 @@ export function Breakdown({
                 <td>{pct(s.wins, s.decided)}</td>
                 <td className={tone(s.total)}>{fmt(s.total / s.count)}</td>
                 <td className={tone(s.total)}>
-                  {s.count ? fmt(s.total) : "—"}
+                  {s.count ? fmt(s.total) : "N/A"}
                 </td>
               </tr>
             );

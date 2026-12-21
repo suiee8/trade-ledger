@@ -5,6 +5,7 @@ const request = {
   method: "POST",
   headers: {
     origin: "https://journal.test",
+    "content-type": "application/json",
     host: "journal.test",
     authorization: "Bearer test-token-only",
   },
@@ -13,7 +14,7 @@ const request = {
 async function run(changes = {}) {
   const res = {
     setHeader(k, v) {
-      assert.equal(v, "no-store");
+      if (k === "Cache-Control") assert.equal(v, "no-store");
     },
     status(code) {
       this.code = code;
@@ -32,7 +33,8 @@ test("Only same-origin reviews with an approved model and numeric summaries reac
   );
   for (const changes of [
     { headers: { ...request.headers, origin: "https://other.test" } },
-    { method: "GET" },
+    { body: { ...request.body, rows: [] } },
+    { body: { ...request.body, stats: [2, ...Array(32).fill(0)] } },
     { body: { ...request.body, model: "other" } },
     { body: { ...request.body, stats: ["account", ...Array(32).fill(0)] } },
   ])
@@ -55,4 +57,22 @@ test("Provider errors never echo credentials or diagnostics", async (t) => {
   const res = await run();
   assert.equal(res.code, 401);
   assert.deepEqual(res.value, {});
+});
+
+test("Reject unsupported or oversized requests before accessing the body", async () => {
+  for (const [method, headers, code] of [
+    ["GET", {}, 405],
+    ["POST", { "content-type": "text/plain" }, 415],
+    ["POST", { "content-length": "4096" }, 413],
+  ]) {
+    const res = {
+      setHeader() {},
+      status(value) { assert.equal(value, code); return this; },
+      json(value) { assert.deepEqual(value, {}); },
+    };
+    await review({
+      method, headers: { ...request.headers, ...headers },
+      get body() { assert.fail("Unexpected body read"); },
+    }, res);
+  }
 });

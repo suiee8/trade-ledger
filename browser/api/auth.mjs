@@ -59,10 +59,15 @@ export default async function auth(req, res) {
     res.writeHead(303, { Location: to });
     res.end();
   };
-  if (action === "status" && req.method === "GET")
-    return res.end(
-      JSON.stringify({ enabled, signed: enabled && !!unpack(session) }),
-    );
+  if (action === "status" && req.method === "GET") {
+    const value = enabled ? unpack(session) : "";
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    return res.end(JSON.stringify({
+      enabled,
+      signed: !!value,
+      expiresAt: value ? Number(value.split(".")[0]) : null,
+    }));
+  }
   if (!enabled) {
     res.statusCode = 404;
     return res.end();

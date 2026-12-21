@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
 import { CONFIG, glyphIndex } from "./glyph-field";
+import { usePageMotion } from "./usePageMotion";
 import TidalField from "./TidalField";
 import { FlipBrand, LiquidFilter, SocialFooter } from "./ShellEffects";
 import { ROUTE_LABELS, type Route } from "../routes";
 import {
   IconAnalytics,
   IconBehavior,
+  IconCoach,
   IconImport,
   IconOverview,
   IconSettings,
@@ -41,6 +43,7 @@ const grid = (
 
 type ShellProps = {
   route: Route;
+  journalId?: number;
   busy: boolean;
   onNavigate: (route: Route) => void;
   coachOpen: boolean;
@@ -61,7 +64,9 @@ const NAV: readonly { id: Route; icon: ReactNode }[] = [
   { id: "settings", icon: <IconSettings /> },
 ];
 
-const LIQUID_CONTROL = ".coach-toggle, .health-badge, .filters-toggle, .filter-bar button";
+const MORE = NAV.filter(({ id }) => !["dashboard", "analytics", "trades"].includes(id));
+
+const LIQUID_CONTROL = ".health-badge, .filters-toggle, .filter-bar button";
 
 function animateShellClick(event: MouseEvent<HTMLElement>) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || !(event.target instanceof Element)) return;
@@ -94,6 +99,7 @@ function animateShellClick(event: MouseEvent<HTMLElement>) {
 
 export function Shell({
   route,
+  journalId,
   busy,
   onNavigate,
   coachOpen,
@@ -103,6 +109,7 @@ export function Shell({
   status,
   children,
 }: ShellProps) {
+  const content = usePageMotion(route, journalId);
   const [desktop, setDesktop] = useState(false);
   useEffect(() => {
     const screen = matchMedia("(width > 800px)");
@@ -119,7 +126,11 @@ export function Shell({
 
   const ambient = <div className="aurora-layer" data-fallback="true" data-render-state="fallback" />;
   return (
-    <div className="shell" data-route={route} data-coach-open={coachOpen ? "true" : "false"}>
+    <div
+      className="shell"
+      data-route={route}
+      data-coach-open={coachOpen ? "true" : "false"}
+    >
       <LiquidFilter />
       <a className="skip-link" href="#content">
         Skip to content
@@ -133,14 +144,6 @@ export function Shell({
         <div className="topbar-center">{filters}</div>
         <div className="topbar-end">
           {status}
-          {showCoach && <button
-            type="button"
-            className={`coach-toggle${coachOpen ? " is-open" : ""}`}
-            aria-pressed={coachOpen}
-            onClick={onToggleCoach}
-          >
-            Coach
-          </button>}
         </div>
       </header>
       <nav className="rail" aria-label="Primary">
@@ -148,7 +151,7 @@ export function Shell({
           <button
             type="button"
             key={item.id}
-            className="rail-button"
+            className={MORE.includes(item) ? "rail-button secondary-route" : "rail-button"}
             aria-label={ROUTE_LABELS[item.id]}
             title={ROUTE_LABELS[item.id]}
             aria-current={route === item.id ? "page" : undefined}
@@ -157,8 +160,46 @@ export function Shell({
             {item.icon}
           </button>
         ))}
+        {showCoach && (
+          <button
+            type="button"
+            className="rail-button"
+            aria-label="Coach"
+            title="Coach"
+            aria-expanded={coachOpen}
+            onClick={onToggleCoach}
+          >
+            <IconCoach />
+          </button>
+        )}
+        <button
+          type="button"
+          className="rail-button more-toggle"
+          aria-label="More"
+          popoverTarget="more-routes"
+          data-active={MORE.some(({ id }) => id === route)}
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            {[5, 12, 19].map(x => <circle key={x} cx={x} cy="12" r="2" />)}
+          </svg>
+        </button>
+        <div id="more-routes" popover="auto">
+          {MORE.map(({ id, icon }) => (
+            <button
+              type="button"
+              key={id}
+              aria-current={route === id ? "page" : undefined}
+              popoverTarget="more-routes"
+              popoverTargetAction="hide"
+              onClick={() => onNavigate(id)}
+            >
+              {icon}
+              {ROUTE_LABELS[id]}
+            </button>
+          ))}
+        </div>
       </nav>
-      <main className="main" id="content" tabIndex={-1}>
+      <main ref={content} className="main" id="content" tabIndex={-1}>
         <div className="shell-ambient" aria-hidden="true">
           {desktop ? <Suspense fallback={ambient}><SapphireAurora /></Suspense> : ambient}
         </div>

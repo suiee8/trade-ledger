@@ -2,7 +2,12 @@
 
 Trade Ledger is a local-first trading journal for reviewing completed trades. Import a journal, examine performance and behavior, and use the Coach to explain the evidence. All calculations run locally. The journal is for historical review and education.
 
-## Features
+## Choose an edition
+
+- **Browser edition** · Start in [browser/](browser/README.md) for the Vercel site. CSV and XLSX analysis runs in a tab. There is no saved cloud journal. Google sign-in is optional. An external Coach review sends a numeric summary and your provider key through a server function only when requested. Read the [browser release guide](docs/browser-release.md) before publishing.
+- **Self-hosted edition** · The instructions below cover the separate web and Python applications with local storage. Keep the local server private. Its [deployment checklist](docs/release-checklist.md) covers a different service.
+
+## Self-hosted features
 
 - **Import and reconcile.** Import CSV, TSV, text, XLSX, XLS, or JSON. Review detected columns, assumptions, capabilities, and rejected rows before committing. IBKR execution imports can pair fills using FIFO.
 - **Review a journal.** Filter by account, symbol, and side. The Dashboard explains the workflow and links to Import. Analytics shows headline metrics, equity, a P&L calendar, and a weekday-by-hour heatmap. Use Trades to inspect individual records and edit journal fields.

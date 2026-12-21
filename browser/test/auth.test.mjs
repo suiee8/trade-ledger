@@ -53,14 +53,28 @@ test("PKCE, callback validation, signed session and same-origin logout", async (
   );
   assert.equal(result.Location, "/");
   const session = result["Set-Cookie"][1].split(";")[0];
-  assert.equal(JSON.parse((await call("status", session)).body).signed, true);
+  const status = await call("status", session);
+  assert.equal(status["Cache-Control"], "no-store");
+  assert.match(status["Content-Type"], /^application\/json/);
+  const payload = JSON.parse(status.body);
+  assert.equal(payload.signed, true);
+  assert.ok(payload.expiresAt > Date.now());
   assert.equal(
     JSON.parse((await call("status", session + "x")).body).signed,
     false,
   );
+  t.mock.method(Date, "now", () => payload.expiresAt + 1);
+  assert.equal(JSON.parse((await call("status", session)).body).signed, false);
   assert.equal(
     (await call("logout", session, "POST", "https://foreign.example")).status,
     405,
   );
   assert.equal((await call("logout", session, "POST")).status, 204);
+});
+
+test("A different deployment host stays in guest mode", async () => {
+  process.env.AUTH_ORIGIN = "https://other.example";
+  const status = await call("status");
+  assert.deepEqual(JSON.parse(status.body), { enabled: false, signed: false, expiresAt: null });
+  assert.equal((await call("login")).status, 404);
 });

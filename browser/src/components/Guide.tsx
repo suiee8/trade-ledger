@@ -117,7 +117,7 @@ export function Guide({
             </p>
           </details>
           <a href="/template.csv" download className="text-link">
-            Download template ↓
+            Download template
           </a>
         </section>
       </div>

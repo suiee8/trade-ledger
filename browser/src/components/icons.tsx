@@ -53,3 +53,10 @@ export function IconSettings() {
 export function IconArrow() {
   return <NavIcon><path d="M5 19 19 5M6 5h13v13" /></NavIcon>;
 }
+
+export function IconCoach() {
+  return <NavIcon>
+    <path d="M8 19H7l-4 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8Z" />
+    <path d="M8 9h8m-8 4h5" />
+  </NavIcon>;
+}

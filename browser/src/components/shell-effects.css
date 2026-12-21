@@ -345,7 +345,7 @@ SOFTWARE.
   width:86px;
   height:42px;
   border-radius:21px;
-  background: #0b1329;
+  background: var(--journal-inset);
   box-shadow: inset 0 0 0 1px var(--white-12);
 }
 .social-orbit {
@@ -468,7 +468,7 @@ SOFTWARE.
     flex-direction: row;
     gap: 6px;
     padding: 0 12px;
-    background: rgba(14, 22, 47, .94);
+    background: var(--journal-panel);
     border: 1px solid var(--white-24);
     box-shadow: var(--elev-3);
   }
@@ -585,21 +585,33 @@ body {
 }
 
 
-/* Each screen settles in from just below. Transform only, so contrast never dips mid-animation. */
-.main > :is(.dashboard, .page, .import-screen, .trades) {
-  animation: frame-screen-in 320ms var(--motion-ease) both;
-}
-
-@keyframes frame-screen-in {
-  from { transform: translateY(8px); }
-  to { transform: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .main > :is(.dashboard, .page, .import-screen, .trades) {
-    animation: none;
+@media (prefers-reduced-motion: no-preference) {
+  .shell :is(.btn, .google-login, .text-link, #more-routes button) {
+    transition: scale 200ms ease-out, background-color 180ms ease, border-color 180ms ease;
   }
-
+  .shell .rail-button {
+    transition: scale 200ms ease-out, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  }
+  .shell :is(.rail-button, .btn, .google-login, .text-link, #more-routes button):active:not(:disabled) {
+    scale: 0.96;
+    transition-duration: 75ms;
+  }
+  .shell .rail-button:active svg {
+    transform: none;
+  }
+  #more-routes:popover-open {
+    transform-origin: bottom center;
+    animation: more-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .agent-panel {
+    animation: coach-enter 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes more-enter {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+@keyframes coach-enter {
+  from { opacity: 0; transform: translateX(24px); }
 }
 
 .main > .initial-grid {

@@ -6,9 +6,9 @@ import { planLabel } from "./Introduction";
 
 const price = (v?: number) =>
   v === undefined
-    ? "—"
+    ? "N/A"
     : v.toLocaleString("en-US", { maximumFractionDigits: 12 });
-const date = (s?: string) => s?.slice(0, 19).replace("T", " ") ?? "—";
+const date = (s?: string) => s?.slice(0, 19).replace("T", " ") ?? "N/A";
 export function Trades({ rows }: { rows: Trade[] }) {
   const [page, setPage] = useState(0);
   const [order, setOrder] = useState("Latest");
@@ -126,14 +126,14 @@ export function Trades({ rows }: { rows: Trade[] }) {
                         fmt(t.fees),
                         fmt(t.risk),
                         fmt(t.r),
-                        planLabel(t.plan) || "—",
+                        planLabel(t.plan) || "N/A",
                         t.session,
                         t.emotion,
                         t.account,
                       ]),
                 ].map((v, j) => (
                   <td key={j} className={j === 3 ? tone(t.pnl) : ""}>
-                    {v ?? "—"}
+                    {v ?? "N/A"}
                   </td>
                 ))}
               </tr>

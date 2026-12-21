@@ -17,13 +17,13 @@ const fmt = (n: number) =>
     maximumFractionDigits: 2,
   });
 const pct = (n: number, d: number) =>
-  d ? ((100 * n) / d).toFixed(1) + "%" : "—";
+  d ? ((100 * n) / d).toFixed(1) + "%" : "N/A";
 
 function Coach({ trades, currency }: { trades: Trade[]; currency: string }) {
   const r = useMemo(() => review(trades), [trades]);
   const [focus, setFocus] = useState("Performance");
   const money = (n: number | null) =>
-    n === null ? "—" : fmt(n) + " " + currency;
+    n === null ? "N/A" : fmt(n) + " " + currency;
   const best = r.comparisons[0],
     low = r.comparisons.at(-1);
   return (
@@ -335,7 +335,7 @@ export default function Report({
             {estimate
               ? "Before fees and funding"
               : m.count
-                ? day(trades[0]) + " – " + day(trades[m.count - 1])
+                ? day(trades[0]) + " to " + day(trades[m.count - 1])
                 : "No matching trades"}
           </small>
         </div>

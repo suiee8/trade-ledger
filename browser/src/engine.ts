@@ -180,9 +180,9 @@ export function analyze(rows: Trade[], progress = (s: string) => {}) {
       : "");
   const caveat =
     tested.length +
-    " comparisons. Up to 100 largest groups with 30+ trades on each side. Welch tests with Benjamini–Hochberg q < 0.05. Up to six results ranked by absolute mean difference. Historical associations can overlap and do not establish cause.";
+    " comparisons. Up to 100 largest groups with 30+ trades on each side. Welch tests with Benjamini-Hochberg q < 0.05. Up to six results ranked by absolute mean difference. Historical associations can overlap and do not establish cause.";
   const plan = [
-    "Days 1–2 · " +
+    "Days 1 and 2 · " +
       (r.worst
         ? "Review the exit and risk limit for " +
           r.worst.symbol +
@@ -190,11 +190,11 @@ export function analyze(rows: Trade[], progress = (s: string) => {}) {
           r.worst.date.slice(0, 10) +
           "."
         : "Check that the journal includes losses."),
-    "Days 3–5 · " +
+    "Days 3 to 5 · " +
       (leak
         ? "Audit the trades in " + leak.name + " for deviations from your plan."
         : "Record a setup and planned exit for every trade."),
-    "Days 6–7 · " +
+    "Days 6 and 7 · " +
       (strength
         ? "Check whether " + strength.name + " holds across a different period."
         : "Compare plan adherence across two sessions."),

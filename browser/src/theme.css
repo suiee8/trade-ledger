@@ -105,6 +105,9 @@ select {
   --glow-royal: rgba(65, 105, 225, 0.35);
   --glow-royal-strong: rgba(65, 105, 225, 0.45);
   --glow-royal-ring: rgba(65, 105, 225, 0.5);
+  --journal-panel: linear-gradient(135deg, #232326, #151517);
+  --journal-inset: #111113;
+  --journal-selected: #38383c;
   --palette-background: #0b0d11;
   --palette-border: #262c38;
   --palette-borderSubtle: #1d222c;

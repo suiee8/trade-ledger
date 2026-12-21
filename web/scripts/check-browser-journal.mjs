@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
   const b = await chromium.launch({
     ...(process.env.E2E_CHROMIUM_PATH
       ? { executablePath: process.env.E2E_CHROMIUM_PATH }
-      : { channel: "msedge" }),
+      : { channel: process.env.E2E_BROWSER_CHANNEL || "msedge" }),
   });
   try {
     const ctx = await b.newContext(),
@@ -19,6 +19,15 @@ import assert from "node:assert/strict";
       assert(await initial.locator(".intro h1").isVisible());
       assert(await initial.getByRole("button", { name: "Import trades", exact: true }).isVisible());
     }
+    const privacy = initial.getByRole("link", { name: "Privacy and use" });
+    assert.equal(await privacy.getAttribute("target"), "_blank");
+    assert.equal(await privacy.getAttribute("href"), "/privacy.html");
+    const notice = await initial.goto(url + "/privacy.html");
+    assert(notice.ok());
+    await initial.getByRole("heading", { name: "Privacy and use" }).waitFor();
+    const licenses = await initial.request.get(url + "/licenses.txt");
+    assert(licenses.ok());
+    assert.match(await licenses.text(), /@fontsource-variable\/dm-sans/);
     await initial.close();
     // Hold back hydration to catch late waves, font swaps and missing charts.
     for (const width of [390, 1440]) {
@@ -158,11 +167,13 @@ import assert from "node:assert/strict";
     await click("View 485 trades");
     await text("P&L selection · 485 trades");
     await click("Clear selection");
+    await click("More");
     await click("Behavior");
     await text("Discipline score");
     await click("After a loss");
     await text("After a loss · 514 trades");
     await click("Clear selection");
+    await click("More");
     await click("Simulator");
     await p.getByLabel("Most trades per day").fill("1");
     await text("3,393.07");

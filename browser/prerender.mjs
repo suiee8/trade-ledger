@@ -1,6 +1,6 @@
 // Generate the public, empty journal at build time. No runtime server or private trade data.
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { App } from "./node_modules/.cache/ledger-render/main.js";
@@ -54,3 +54,16 @@ await writeFile(
     .replace(stylesheet[0], () => `<style>${faces.join("")}</style><script>${decode}</script><style>${css}</style>`)
     .replace(root, () => `<div id="root">${page}</div>`),
 );
+
+// Ship the copyright notices with the Vercel build, including self-hosted fonts.
+const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
+const notices = [await readFile("LICENSE", "utf8")];
+for (const [path, pkg] of Object.entries(lock.packages)) {
+  if (!path || pkg.dev) continue;
+  const files = await readdir(path);
+  const license = files.find(name => /^licen[sc]e(\.(md|txt))?$/i.test(name));
+  if (!license) throw Error(`Missing license for ${path}`);
+  notices.push(`${path.split("node_modules/").pop()} ${pkg.version}\n\n` +
+    await readFile(`${path}/${license}`, "utf8"));
+}
+await writeFile("dist/licenses.txt", notices.join("\n\n"));

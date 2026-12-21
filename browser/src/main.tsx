@@ -37,6 +37,41 @@ const JournalCoach = lazy(async () => {
   }
 });
 
+function GoogleLabel() {
+  return (
+    <>
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+        <path
+          fill="#4285F4"
+          d="M46.98 24.55c0-1.57-.14-3.09-.4-4.55H24v9.02h12.94a11.07 11.07 0 0 1-4.8 7.26v6.01h7.77c4.54-4.18 7.07-10.34 7.07-17.74Z"
+        />
+        <path
+          fill="#34A853"
+          d="M24 48c6.48 0 11.92-2.15 15.91-5.71l-7.77-6.01c-2.15 1.44-4.92 2.29-8.14 2.29-6.25 0-11.54-4.22-13.43-9.89H2.54v6.21A24 24 0 0 0 24 48Z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M10.57 28.68a14.8 14.8 0 0 1 0-9.36v-6.21H2.54a24.02 24.02 0 0 0 0 21.78Z"
+        />
+        <path
+          fill="#EA4335"
+          d="M24 9.43c3.52 0 6.68 1.21 9.17 3.59l6.87-6.87C35.89 2.28 30.47 0 24 0A24 24 0 0 0 2.54 13.11l8.03 6.21C12.46 13.65 17.75 9.43 24 9.43Z"
+        />
+      </svg>
+      <span>Sign in<span className="google-provider"> with Google</span></span>
+    </>
+  );
+}
+
+function signOutChannel() {
+  try {
+    return new BroadcastChannel("ledger-signout");
+  } catch {
+    // Some privacy modes disallow cross-tab messages.
+    return null;
+  }
+}
+
 export function App() {
   const [connection, connect] = useState({ index: 0, keyText: "" });
   useEffect(() => {
@@ -77,6 +112,8 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [imported]);
   const [signInFailed, setSignInFailed] = useState(false);
+  const googleNotice = useRef<HTMLDialogElement>(null);
+  const [checkingAuth, setCheckingAuth] = useState(import.meta.env.PROD);
   const [auth, setAuth] = useState({ enabled: false, signed: false });
   const job = useRef<Worker | null>(null),
     serial = useRef(0),
@@ -95,16 +132,31 @@ export function App() {
     if (input.current) input.current.value = "";
   }
   useEffect(() => {
+    let active = true;
+    let expiry: number | undefined;
     setSignInFailed(
       new URLSearchParams(location.search).get("signin") === "failed",
     );
     if (import.meta.env.PROD)
-      fetch("/api/auth/status", { cache: "no-store" })
+      fetch("/api/auth/status", {
+        cache: "no-store",
+        signal: AbortSignal.timeout?.(8000),
+      })
         .then((r) => r.json())
-        .then((s) => setAuth(s))
-        .catch(() => {});
-    const channel = new BroadcastChannel("ledger-signout");
-    channel.onmessage = () => {
+        .then((s) => {
+          if (!active) return;
+          setAuth({ enabled: s.enabled === true, signed: s.signed === true });
+          if (s.signed && Number.isFinite(s.expiresAt))
+            expiry = window.setTimeout(
+              () => setAuth((a) => ({ ...a, signed: false })),
+              Math.max(0, s.expiresAt - Date.now()),
+            );
+        })
+        .catch(() => {})
+        .finally(() => setCheckingAuth(false));
+    const channel = signOutChannel();
+    if (channel) channel.onmessage = () => {
+      active = false;
       clear();
       setAuth((a) => ({ ...a, signed: false }));
     };
@@ -114,7 +166,9 @@ export function App() {
     window.addEventListener("pagehide", clear);
     window.addEventListener("pageshow", restore);
     return () => {
-      channel.close();
+      active = false;
+      window.clearTimeout(expiry);
+      channel?.close();
       window.removeEventListener("pagehide", clear);
       window.removeEventListener("pageshow", restore);
     };
@@ -142,7 +196,10 @@ export function App() {
     }
     try {
       if (sample) {
-        const response = await fetch("/examples/sample.csv");
+        const response = await fetch("/examples/sample.csv", {
+          signal: AbortSignal.timeout?.(15000),
+        });
+        if (!response.ok) return fail("Sample unavailable. Retry or import a file.");
         if (id !== serial.current) return;
         files = [new File([await response.blob()], "sample.csv")];
       }
@@ -196,7 +253,7 @@ export function App() {
         manual: !sample && route === "import" && manual,
       });
     } catch {
-      fail("Could not open the selected files.");
+      fail(sample ? "Sample unavailable. Retry or import a file." : "Could not open the selected files.");
     }
   }
   const pick = (
@@ -227,6 +284,7 @@ export function App() {
     >
       <Shell
         route={route}
+        journalId={data?.id}
         onNavigate={navigate}
         busy={busy}
         coachOpen={coach}
@@ -275,31 +333,59 @@ export function App() {
         }
         status={
           <div className="row-actions">
-            {auth.enabled &&
-              (auth.signed ? (
-                <button
-                  className="btn"
-                  onClick={async () => {
-                    clear();
-                    const c = new BroadcastChannel("ledger-signout");
-                    c.postMessage("clear");
-                    c.close();
-                    const response = await fetch("/api/auth/logout", {
-                      method: "POST",
-                    }).catch(() => null);
-                    if (response?.ok) location.replace("/");
-                    else
-                      setError(
-                        "Workspace cleared. Sign-out could not be confirmed.",
-                      );
-                  }}
-                >
-                  Sign out
-                </button>
+            {auth.signed ? (
+              <button
+                className="btn"
+                onClick={async () => {
+                  clear();
+                  const c = signOutChannel();
+                  c?.postMessage("clear");
+                  c?.close();
+                  const response = await fetch("/api/auth/logout", {
+                    method: "POST",
+                  }).catch(() => null);
+                  if (response?.ok) location.replace("/");
+                  else
+                    setError(
+                      "Workspace cleared. Sign-out could not be confirmed.",
+                    );
+                }}
+              >
+                Sign out
+              </button>
+            ) : (
+              !data &&
+              !busy &&
+              (auth.enabled ? (
+                <a className="google-login" href="/api/auth/login">
+                  <GoogleLabel />
+                </a>
               ) : (
-                !data &&
-                !busy && <a href="/api/auth/login">Sign in with Google</a>
-              ))}
+                <button
+                  type="button"
+                  className="google-login"
+                  disabled={checkingAuth}
+                  aria-busy={checkingAuth}
+                  onClick={() => googleNotice.current?.showModal()}
+                >
+                  <GoogleLabel />
+                </button>
+              ))
+            )}
+            <dialog
+              ref={googleNotice}
+              className="google-notice"
+              aria-labelledby="google-title"
+            >
+              <h2 id="google-title">Google sign-in</h2>
+              <p>
+                Google sign-in is unavailable on this site. You can still use
+                the journal as a guest.
+              </p>
+              <form method="dialog">
+                <button className="btn">Continue as guest</button>
+              </form>
+            </dialog>
           </div>
         }
       >
@@ -379,6 +465,7 @@ export function App() {
         ) : route === "dashboard" ? (
           <Introduction
             rows={data?.rows}
+            isSample={data?.sample ?? true}
             busy={busy}
             open={(next) => {
               if (next === "import") navigate("import");

@@ -49,7 +49,7 @@ export function Behavior({ rows, inspect }: ReportProps) {
                 )}
               </svg>
               <div>
-                <strong>{b.score === null ? "—" : Math.round(b.score)}</strong>
+                <strong>{b.score === null ? "N/A" : Math.round(b.score)}</strong>
                 <small>out of 100</small>
               </div>
             </div>
@@ -62,7 +62,7 @@ export function Behavior({ rows, inspect }: ReportProps) {
                   <div className="score-track">
                     <i style={{ width: pct(v ?? 0) }} />
                   </div>
-                  <strong>{v === null ? "—" : pct(v)}</strong>
+                  <strong>{v === null ? "N/A" : pct(v)}</strong>
                 </div>
               ))}
             </div>

@@ -66,6 +66,22 @@ jobs:
         run: pnpm test:e2e
         env:
           E2E_BROWSER_CHANNEL: chromium
+      - name: Verify the browser edition deployed on Vercel
+        env:
+          E2E_BROWSER_CHANNEL: chromium
+          PREVIEW: http://127.0.0.1:4179
+        run: |
+          cmp LICENSE browser/LICENSE
+          npm ci --prefix browser
+          npm audit --prefix browser --audit-level=high
+          npm test --prefix browser
+          npm run build --prefix browser
+          python -m http.server 4179 --bind 127.0.0.1 --directory browser/dist &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --retry 5 --retry-connrefused "$PREVIEW/" -o /dev/null
+          cd web
+          node scripts/check-browser-journal.mjs
       - name: Check deployment configuration
         env:
           LEDGER_DOMAIN: ledger.example
@@ -107,4 +123,4 @@ jobs:
           docker run --rm --network none -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo \
             -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
             zricethezav/gitleaks:v8.24.3@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 \
-            git . --redact --no-banner
+            git . --redact --no-banner --log-opts="--all"

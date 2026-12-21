@@ -99,7 +99,7 @@ export function Settings({ rows, open }: { rows: Trade[]; open: () => void }) {
               <dd>{rows[0].currency}</dd>
               <dt>Closing dates · UTC</dt>
               <dd>
-                {rows[0].date.slice(0, 10)} – {rows.at(-1)?.date.slice(0, 10)}
+                {rows[0].date.slice(0, 10)} to {rows.at(-1)?.date.slice(0, 10)}
               </dd>
               <dt>Result basis</dt>
               <dd>{rows[0].fills ? "Gross estimate" : "Net P&L"}</dd>
@@ -110,7 +110,7 @@ export function Settings({ rows, open }: { rows: Trade[]; open: () => void }) {
           Reloading clears the journal. Keep the original export to reopen it.
         </p>
         <a className="text-link" href="/template.csv" download>
-          Download CSV template ↓
+          Download CSV template
         </a>
       </section>
     </div>

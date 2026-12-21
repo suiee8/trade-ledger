@@ -110,4 +110,45 @@ export function paint(canvas) {
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "source-over";
+
+  // A satin fold passes in front of the luminous ridge and recedes into the base.
+  const silk = ctx.createLinearGradient(0, 0, 0, height);
+  silk.addColorStop(0, "#232326");
+  silk.addColorStop(phone ? 0.65 : 0.42, "#232326");
+  silk.addColorStop(phone ? 0.88 : 0.8, "#151517");
+  silk.addColorStop(1, "#15151700");
+  const rim = ctx.createLinearGradient(0, 0, width, 0);
+  rim.addColorStop(0, "#15151700");
+  rim.addColorStop(phone ? 0.58 : 0.76, "#858ea4");
+  rim.addColorStop(phone ? 0.75 : 0.87, "#c5d9ff");
+  rim.addColorStop(1, "#898b94");
+  for (let i = 0; i <= 48; i++) {
+    const t = i / 48;
+    ctx.beginPath();
+    if (phone) {
+      ctx.moveTo(0, 0.72 * height);
+      ctx.bezierCurveTo(
+        width * 0.46, height * (1.04 + t * 0.1),
+        width * 0.72, height * (0.64 + t * 0.23),
+        width, height * (0.65 + t * 0.07),
+      );
+    } else {
+      ctx.moveTo(0, 0.83 * height);
+      ctx.bezierCurveTo(
+        width * 0.6, height * (0.39 + t * 0.19),
+        width * 0.57, height * (1.08 + t * 0.21),
+        width, height * (0.29 + t * 0.13),
+      );
+    }
+    ctx.lineWidth = i === 0 ? 1 : 0.55;
+    ctx.globalAlpha = i === 0 ? 0.65 : 0.24 * (1 - t) ** 2;
+    ctx.strokeStyle = rim;
+    ctx.stroke();
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.fillStyle = silk;
+    ctx.globalAlpha = 0.079;
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }

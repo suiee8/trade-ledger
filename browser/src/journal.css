@@ -1,9 +1,9 @@
 /* One continuous night sky. The wave sits behind the main content and the navigation. */
 .shell > .main {
   background:
-    radial-gradient(ellipse 52% 510px at 5% 65%, #0f235788, transparent 93%),
-    radial-gradient(ellipse 95% 720px at 90% 100%, #10245bb0, transparent 75%),
-    color-mix(in srgb, var(--journal-ink), #070b16);
+    radial-gradient(ellipse 52% 510px at 5% 65%, #23232688, transparent 93%),
+    radial-gradient(ellipse 95% 720px at 90% 100%, #10245b55, transparent 75%),
+    var(--journal-panel);
   overflow: clip;
 }
 .main::before {
@@ -25,7 +25,7 @@
     ),
     radial-gradient(ellipse 50% 63% at 93% 7%, color-mix(in srgb, var(--journal-ink), #1b419b), transparent 80%),
     radial-gradient(ellipse 55% 40% at 61% 51%, color-mix(in srgb, var(--journal-ink), #123486), transparent 85%),
-    radial-gradient(ellipse 39% 64% at 0 28%, color-mix(in srgb, var(--journal-ink), #102350), transparent 85%);
+    radial-gradient(ellipse 39% 64% at 0 28%, #151517, transparent 85%);
   mask-image: linear-gradient(#000 65%, transparent);
 }
 .tidal-field canvas {
@@ -36,6 +36,9 @@
   mask-image: linear-gradient(100deg, #0007, #0001 26%, #0002 42%, #000 61%);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .main > .tidal-field {
+    transition: opacity 240ms ease-out, transform 400ms ease-out;
+  }
   .tidal-field canvas {
     animation: tide 19s ease-in-out infinite alternate;
     transform-origin: 70% 50%;
@@ -60,18 +63,80 @@
   gap: 11px;
   letter-spacing: -0.035em;
 }
-.shell .topbar .coach-toggle {
-  background: var(--shell-black);
-  color: #f2f6ff;
-  border: 1px solid #b2cbff55;
-  font-weight: 600;
-  padding-inline: 21px;
+.shell {
+  --journal-highlight: #e0edff;
 }
-.shell .topbar .coach-toggle:hover {
-  border-color: var(--palette-ice);
+.shell .topbar .google-login,
+.main .intro .btn-primary {
+  background: var(--journal-highlight);
+  color: #101827;
+  border: 1px solid #ffffff85;
+  box-shadow: 0 3px 15px #02092133;
 }
-.shell .topbar .coach-toggle.is-open {
-  border-color: var(--palette-royal400);
+.shell .topbar .google-login:hover:not(:disabled),
+.main .intro .btn-primary:hover:not(:disabled) {
+  background: #f5f9ff;
+  box-shadow: 0 4px 18px #a0c2ff30;
+  filter: none;
+}
+.shell .rail-button[aria-expanded="true"] {
+  color: #101827;
+  background: var(--journal-highlight);
+}
+.shell .more-toggle,
+#more-routes {
+  display: none;
+}
+@media (max-width: 800px) {
+  .shell > .rail {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  .shell .rail-button {
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+  }
+  .shell .secondary-route {
+    display: none;
+  }
+  .shell .more-toggle {
+    display: grid;
+    place-items: center;
+  }
+  .shell .more-toggle[data-active="true"],
+  .shell .rail:has(:popover-open) .more-toggle {
+    background: var(--journal-highlight);
+    color: #101827;
+  }
+  #more-routes:popover-open {
+    display: grid;
+    position: fixed;
+    inset: auto 0 74px;
+    margin: 0 auto;
+    width: 258px;
+    max-height: calc(100dvh - 90px);
+    padding: 6px;
+    background: var(--journal-panel);
+    color: #edf2fc;
+    border: 1px solid #ffffff26;
+    border-radius: 22px;
+    box-shadow: 0 8px 32px #0008;
+  }
+  #more-routes button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 16px;
+    min-height: 46px;
+    border-radius: 16px;
+    color: inherit;
+    font: 600 15px var(--journal-sans);
+  }
+  #more-routes button:is(:hover, :focus-visible, [aria-current]) {
+    background: var(--journal-selected);
+  }
 }
 .text-link svg,
 .main .btn svg {
@@ -87,21 +152,21 @@
     gap: 9px;
   }
   .shell .rail-button {
-    background: #09132780;
-    border-color: #6487df38;
+    background: var(--journal-inset);
+    border-color: #ffffff21;
     color: #bdcdf0;
     width: 40px;
     height: 40px;
     border-radius: 13px;
   }
   .shell .rail-button[aria-current="page"] {
-    background: #406df5;
+    background: var(--journal-selected);
     color: white;
-    border-color: #8fabff93;
-    box-shadow: 0 3px 15px #225fff55;
+    border-color: #ffffff52;
+    box-shadow: 0 3px 15px #0004;
   }
   .shell .rail-button:is(:hover, :focus-visible) {
-    background: #203872;
+    background: #2c2c30;
     color: white;
   }
 }
@@ -137,7 +202,7 @@
     600 clamp(48px, 6.4cqw, 80px)/1.055 "Sora",
     sans-serif;
   letter-spacing: -0.067em;
-  color: #f6f9ff;
+  color: var(--journal-highlight);
 }
 .intro em {
   font-style: normal;
@@ -167,16 +232,15 @@
   font-size: 14px;
   font-weight: 600;
   padding: 9px 16px;
-  background-color: #101b31a6;
-  border-color: #b3ccff40;
+  background-color: var(--journal-inset);
+  border-color: #ffffff30;
 }
 .intro .btn {
   padding: 13px 20px;
   min-height: 49px;
   font-size: 15px;
 }
-.main .btn-primary,
-.main .btn[aria-pressed="true"] {
+.main .btn-primary {
   background: linear-gradient(155deg, #527fff, #2858ec);
   border-color: #85a6ff80;
   box-shadow:
@@ -206,14 +270,11 @@
 .guide,
 .dashboard .glass.panel,
 .agent-panel section {
-  background:
-    linear-gradient(var(--panel-tint), var(--panel-tint)),
-    linear-gradient(120deg, #152443df, #0c1428ed 56%, #101a32e8);
-  --panel-tint: color-mix(in srgb, var(--journal-ink), transparent);
+  background: var(--journal-panel);
   box-shadow:
     0 12px 38px #02071138,
     inset 0 1px #ffffff08;
-  border: 1px solid #a1bdff30;
+  border: 1px solid #ffffff21;
   border-radius: 22px;
 }
 .tour,
@@ -232,6 +293,7 @@
 .guide h2 {
   font-size: clamp(21px, 2.1cqw, 26px);
 }
+.tour-head h2 { margin: 0; }
 .tour-head {
   display: flex;
   align-items: center;
@@ -241,40 +303,6 @@
   border-bottom: 1px solid #a5c2ff24;
   padding-bottom: 24px;
 }
-.tour-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.tour-tabs button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  font-weight: 600;
-  font-size: 14px;
-  padding: 11px 16px;
-  color: #bdc9df;
-  border-radius: 11px;
-  border: 1px solid transparent;
-}
-.tour-tabs svg {
-  width: 18px;
-  height: 18px;
-}
-.tour-tabs button:hover {
-  color: white;
-  background: #b3cdff10;
-}
-.tour-tabs button[aria-pressed="true"] {
-  background: #356aff33;
-  border-color: #648bfa77;
-  color: #deebff;
-}
-.tour-tabs button[aria-pressed="true"] svg {
-  color: #82aaff;
-}
-.tour-body,
 .walkthrough,
 .guide-columns {
   display: grid;
@@ -282,14 +310,6 @@
   gap: 6%;
   align-items: center;
 }
-.tour-body {
-  padding-top: 30px;
-}
-.tour-copy h3 {
-  font-size: clamp(22px, 2.3cqw, 30px);
-  margin: 15px 0 12px;
-}
-.tour-copy p:not(.overline),
 .walkthrough p:not(.overline),
 .guide p,
 .guide dd,
@@ -315,10 +335,14 @@
   text-decoration: underline;
 }
 .tour-demo {
+  padding-top: clamp(16px, 2cqw, 24px);
   display: grid;
   min-width: 0;
   align-content: center;
   gap: 15px;
+}
+.tour-demo .curve {
+  height: clamp(145px, 22cqw, 230px);
 }
 .tour-stats {
   display: flex;
@@ -389,7 +413,7 @@
 .probe output {
   position: absolute;
   top: 0;
-  background: #081226;
+  background: var(--journal-inset);
   color: #fff;
   padding: 6px 9px;
   border-radius: 8px;
@@ -398,22 +422,6 @@
   font:
     12px "JetBrains Mono",
     monospace;
-}
-.mini-trades > div {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr 1fr;
-  gap: 7px;
-  padding: 10px 0;
-  border-bottom: 1px solid #aac5ff24;
-  overflow-wrap: anywhere;
-  font-size: 14px;
-}
-.mini-trades > div span:last-child {
-  text-align: right;
-  font-family: "JetBrains Mono", monospace;
-}
-.mini-bars > div {
-  margin-top: 14px;
 }
 meter {
   appearance: none;
@@ -436,9 +444,6 @@ meter::-webkit-meter-optimum-value {
 meter::-moz-meter-bar {
   background: #6999ff;
   border-radius: 9px;
-}
-.mini-bars meter {
-  margin-top: 7px;
 }
 .walkthrough {
   padding: 72px 2%;
@@ -475,7 +480,7 @@ meter::-moz-meter-bar {
   display: grid;
   place-items: center;
   border: 1px solid #719cff52;
-  background: #385bc22e;
+  background: var(--journal-selected);
   color: #91afff;
   border-radius: 50%;
   font:
@@ -647,28 +652,21 @@ meter::-moz-meter-bar {
 .dashboard .table-wrap + .row {
   margin-top: 18px;
 }
+.shell-social-footer .privacy-link {
+  color: #c6d3ed;
+  font-size: 14px;
+  padding: 12px;
+  text-underline-offset: 4px;
+}
 .main .shell-social-footer {
   margin: 48px 0 16px;
 }
 @container (max-width:900px) {
-  .tour-tabs {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .tour-tabs button {
-    flex: 1;
-    padding: 10px;
-  }
   .intro-copy {
     max-width: 65%;
   }
-  .tour-body {
-    grid-template-columns: 1fr 1.2fr;
-    gap: 4%;
-  }
 }
 @container (max-width:700px) {
-  .tour-body,
   .walkthrough {
     grid-template-columns: 100%;
     gap: 28px;
@@ -676,15 +674,15 @@ meter::-moz-meter-bar {
   .intro-copy {
     max-width: 480px;
   }
-  .tour-tabs button {
-    flex-direction: column;
-    gap: 6px;
-    padding: 8px 3px;
+  .journal-home .tour-head h2 {
+    font-size: clamp(17px, 5cqw, 21px);
+  }
+  .tour-head small {
     font-size: 12px;
   }
   .tour-head {
     padding-bottom: 16px;
-    gap: 16px;
+    gap: 6px;
   }
   .walkthrough {
     padding: 42px 0;
@@ -695,8 +693,7 @@ meter::-moz-meter-bar {
   .tour-stats strong {
     font-size: 16px;
   }
-  .tour-demo small,
-  .mini-trades > div {
+  .tour-demo small {
     font-size: 11px;
   }
 }
@@ -710,9 +707,6 @@ meter::-moz-meter-bar {
   }
   .guide-columns {
     grid-template-columns: 1fr;
-  }
-  .shell .topbar .coach-toggle {
-    padding-inline: 12px;
   }
   .intro {
     padding: 48px 6px 106px;
@@ -740,16 +734,14 @@ meter::-moz-meter-bar {
     color: #e1ebff;
   }
   .main > .tidal-field {
-    height: 740px;
+    height: 730px;
+    mask-image: linear-gradient(black 82%, transparent);
     background:
       radial-gradient(ellipse 98% 46% at 73% 64%, color-mix(in srgb, var(--journal-ink), #3157c6), transparent 78%),
-      radial-gradient(ellipse 106% 51% at 80% 4%, color-mix(in srgb, var(--journal-ink), #183b87), transparent 85%);
+      radial-gradient(ellipse 106% 51% at 80% 4%, color-mix(in srgb, var(--journal-ink), #17223b), transparent 85%);
   }
   .tidal-field canvas {
-    mask-image: linear-gradient(#0007, transparent 25%, #0002 63%, #000 76%);
-  }
-  .main > .tidal-field {
-    mask-image: linear-gradient(#000 78%, transparent);
+    mask-image: linear-gradient(#0003, transparent 45%, #000 62%);
   }
   .dashboard .report-intro {
     margin-top: 0;
@@ -798,16 +790,10 @@ meter::-moz-meter-bar {
   }
 }
 @media (max-width: 380px) {
-  .tour-tabs button {
-    font-size: 10px;
-  }
   .tour-stats strong {
     font-size: 13px;
   }
   .tour-demo small {
-    font-size: 10px;
-  }
-  .mini-trades > div {
     font-size: 10px;
   }
   .intro {
@@ -840,5 +826,53 @@ meter::-moz-meter-bar {
   }
   .shell[data-coach-open="true"] .guide-columns {
     grid-template-columns: 1fr;
+  }
+}
+
+.topbar .google-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font: 600 13px/1.25 var(--journal-sans);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.topbar .google-login:focus-visible { outline: 3px solid #8eb5ff; outline-offset: 3px; }
+.google-notice {
+  margin: auto;
+  padding: 24px;
+  max-width: min(380px, calc(100% - 32px));
+  background: var(--journal-panel);
+  color: white;
+  border: 1px solid #516185;
+  border-radius: 22px;
+  white-space: normal;
+  text-align: left;
+}
+.google-notice::backdrop { background: #020710b8; }
+.google-notice p { margin: 14px 0 20px; }
+.topbar .google-login svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 800px) {
+  .google-provider {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .topbar .google-login {
+    position: relative;
+  }
+  .topbar .google-login::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
   }
 }

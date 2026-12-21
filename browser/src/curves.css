@@ -51,14 +51,12 @@ body,
 .main .btn,
 .shell .coach-toggle,
 .text-link,
-.tour-tabs button,
 .guide summary,
 .agent-panel button {
   font-weight: 680;
 }
 .main .btn,
 .agent-panel .btn,
-.tour-tabs button,
 .dashboard select,
 .dashboard input:is([type="date"], [type="number"]),
 .dashboard .switch,
@@ -228,10 +226,8 @@ body,
 .report-surface,
 .main .dashboard .ledger-sheet {
   border-radius: var(--sweep);
-  border: var(--hairline);
-  background:
-    radial-gradient(ellipse at 0 0, #182f5a66, transparent 54%),
-    linear-gradient(135deg, #0d162af5, #080e1cf7);
+  border: 1px solid #ffffff21;
+  background: var(--journal-panel);
   box-shadow:
     inset 0 1px 0 #ffffff07,
     0 20px 72px #0106152e;
@@ -241,21 +237,17 @@ body,
   padding-inline: clamp(16px, 4cqw, 48px);
 }
 .main .tour-head {
-  border-bottom: var(--hairline);
+  border-bottom: 1px solid #ffffff1a;
 }
-.tour-tabs {
-  background: #060e20;
-  border: var(--hairline);
-  border-radius: 40px;
-  padding: 5px;
+.tour-demo small,
+.tour-head small {
+  color: #cacace;
 }
-.tour-tabs button[aria-pressed="true"] {
-  background: #24458a;
-  border-color: #5683e692;
+.main .btn[aria-pressed="true"] {
+  box-shadow: none;
+  background: var(--journal-selected);
+  border-color: #ffffff38;
   color: white;
-}
-.tour-tabs button[aria-pressed="true"] svg {
-  color: #c3d9ff;
 }
 .main .tour-stats strong,
 .figures dd,
@@ -269,7 +261,6 @@ body,
   font-size: clamp(17px, 2.15cqw, 27px);
   letter-spacing: -0.04em;
 }
-.tour-copy p:not(.overline),
 .walkthrough p:not(.overline),
 .guide p,
 .guide dd,
@@ -426,10 +417,10 @@ body,
 .report-index button {
   border: var(--hairline);
   color: #dce9ff;
-  background: #122445cc;
+  background: var(--journal-inset);
 }
 .report-index button:hover {
-  background: #254a9a;
+  background: var(--journal-selected);
   border-color: #abcaff60;
 }
 .report-index button:first-child {
@@ -473,11 +464,6 @@ body,
 .primary-chart {
   gap: clamp(22px, 3.5cqw, 54px);
 }
-.primary-chart {
-  background:
-    radial-gradient(ellipse at 25% 95%, #183d7c55, transparent 65%),
-    linear-gradient(140deg, #101f3af5, #070d1bf7);
-}
 .main .sheet-title .panel-title,
 .main .agent-panel .panel-title {
   font: 700 clamp(20px, 2.12cqw, 27px)/1.16 var(--journal-sans);
@@ -511,7 +497,7 @@ body,
   flex: none;
   border-radius: 50%;
   font: 650 15px var(--journal-sans);
-  background: #142957;
+  background: var(--journal-selected);
   color: #b1ceff;
   border: 1px solid #678dda69;
 }
@@ -553,7 +539,7 @@ body,
   border-radius: 0 14px 14px 0;
 }
 .main .dashboard table thead {
-  background: #101e35;
+  background: var(--journal-inset);
 }
 .dashboard .drill.tone-profit {
   color: var(--pnl-profit);
@@ -838,13 +824,6 @@ body,
   .main .tour {
     border-top-right-radius: var(--sweep);
   }
-  .tour-tabs {
-    border-radius: 22px;
-    padding: 4px;
-  }
-  .tour-tabs button {
-    border-radius: 18px;
-  }
   .main .tour-stats strong {
     font-size: clamp(13px, 4.5cqw, 19px);
   }
@@ -917,7 +896,7 @@ body > .agent-panel {
   z-index: 8;
   margin-inline: -18px;
   padding: 12px 16px;
-  background: #101c34;
+  background: var(--journal-panel);
   border-bottom: var(--hairline);
 }
 .agent-panel .btn.close-review {
@@ -965,7 +944,7 @@ body > .agent-panel {
   width: 100%;
   min-width: 0;
   color: #fff;
-  background: #101e38;
+  background: var(--journal-inset);
   border: 1px solid #435177;
   border-radius: 18px;
   padding: 12px;
@@ -982,14 +961,6 @@ body > .agent-panel {
     display: grid;
     grid-template-columns: 1fr;
     max-width: 410px;
-  }
-  .shell[data-route="dashboard"] .main > .tidal-field {
-    height: 730px;
-    mask-image: linear-gradient(black 82%, transparent);
-  }
-  .shell[data-route="dashboard"] .tidal-field canvas {
-    mask-image: linear-gradient(#0003, transparent 45%, #000 62%);
-    animation: none;
   }
   .main .tour {
     margin-top: 0;
@@ -1011,13 +982,13 @@ body > .agent-panel {
   margin-block: 16px;
 }
 .preferences .guide input[type="password"] {
-  background: #101e38;
+  background: var(--journal-inset);
   border-radius: 18px;
   color: white;
   border: 1px solid #435177;
 }
 @media (max-width: 360px) {
-  .shell[data-route="dashboard"] .main > .tidal-field {
+  .main > .tidal-field {
     height: 720px;
   }
   .matching select {
@@ -1032,9 +1003,6 @@ body > .agent-panel {
     position: fixed;
     pointer-events: none;
   }
-  .shell[data-route="dashboard"] .main > .tidal-field {
-    transition: opacity .35s ease, transform .5s ease;
-  }
   .shell[data-route="dashboard"] .main > .tidal-field[data-scrolled] {
     transform: translateY(clamp(-160px, 82svh - 600px, 260px));
     mask-image: linear-gradient(transparent, black 18%, black 82%, transparent);
@@ -1042,15 +1010,5 @@ body > .agent-panel {
   }
   .main .shell-social-footer {
     position: relative;
-  }
-}
-@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
-  .shell[data-route="dashboard"] .main > .tidal-field canvas {
-    animation: tide 19s ease-in-out infinite alternate;
-  }
-}
-@media (max-width: 800px) and (prefers-reduced-motion: reduce) {
-  .shell[data-route="dashboard"] .main > .tidal-field {
-    transition: none;
   }
 }

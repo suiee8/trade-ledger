@@ -162,7 +162,7 @@ export function Simulator({
               comparison={a.curve}
             />
           </div>
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label="Simulation comparison">
             <table>
               <thead>
                 <tr>
@@ -176,7 +176,7 @@ export function Simulator({
                 {metrics.map(([label, x, y]) => {
                   const show = (n: number | null) =>
                     n === null
-                      ? "—"
+                      ? "N/A"
                       : label === "Win rate"
                         ? pct(n)
                         : label === "Trades"

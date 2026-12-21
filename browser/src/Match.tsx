@@ -82,7 +82,7 @@ export function Match({
         <label key={i}>
           <span>
             {h || "Column " + (i + 1)}
-            <small>{example[i] || "—"}</small>
+            <small>{example[i] || "N/A"}</small>
           </span>
           <select
             aria-label={"Match " + (h || i + 1)}

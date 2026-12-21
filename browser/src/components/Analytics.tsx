@@ -63,7 +63,7 @@ function Calendar({ rows, inspect }: ReportProps) {
               key={d}
               disabled={!items}
               className={tone(total)}
-              aria-label={d + " · " + (items ? fmt(total) : "No trades")}
+              aria-description={items ? d : d + " · No trades"}
               onClick={() => items && inspect(d, items)}
             >
               {i + 1}
@@ -278,21 +278,21 @@ function Segments({ rows, inspect }: ReportProps) {
                     </div>
                   </td>
                   <td>{s.n}</td>
-                  <td>{s.rate === null ? "—" : pct(s.rate)}</td>
+                  <td>{s.rate === null ? "N/A" : pct(s.rate)}</td>
                   <td className={tone(s.total)}>{fmt(s.total)}</td>
                   <td className={tone(s.mean)}>{fmt(s.mean)}</td>
                   <td>{fmt(s.factor)}</td>
                   <td className={tone(s.r ?? 0)}>{fmt(s.r)}</td>
                   <td>
                     {s.margin === null
-                      ? "—"
+                      ? "N/A"
                       : fmt(s.mean - s.margin) +
                         " to " +
                         fmt(s.mean + s.margin)}
                   </td>
                   <td>
                     {s.q === null
-                      ? "—"
+                      ? "N/A"
                       : s.q < 0.001
                         ? "<0.001"
                         : s.q.toFixed(3)}
@@ -326,11 +326,11 @@ function Segments({ rows, inspect }: ReportProps) {
         <summary>Reading the table</summary>
         <p>
           Select a group to see its trades. Position size uses quantity thirds.
-          R measures P&L per unit of planned risk. A dash means the data or
+          R measures P&L per unit of planned risk. N/A means the data or
           denominator is missing. The 95% t interval estimates mean P&L for
           groups of at least 30 trades. Welch’s test compares each group with at
           least 30 other trades. The q-value adjusts across groups using
-          Benjamini–Hochberg. Related trades can make intervals too narrow.
+          Benjamini-Hochberg. Related trades can make intervals too narrow.
         </p>
       </details>
     </Panel>
@@ -479,7 +479,7 @@ export function Analytics({ rows, inspect }: ReportProps) {
                 Longest winning run <strong>{s.maxWin}</strong> · Longest losing
                 run <strong>{s.maxLoss}</strong>
               </p>
-              <div className="run-list">
+              <div className="run-list" tabIndex={0} role="region" aria-label="Winning and losing streaks">
                 {sizes.map(([n, [w, l]]) => (
                   <div key={n}>
                     <span>{n} in a row</span>
@@ -500,7 +500,7 @@ export function Analytics({ rows, inspect }: ReportProps) {
                 </thead>
                 <tbody>
                   {longest.map((r) => {
-                    const text = day(rows[r.start]) + " – " + day(rows[r.end]);
+                    const text = day(rows[r.start]) + " to " + day(rows[r.end]);
                     return (
                       <tr key={r.start}>
                         <td>
@@ -556,16 +556,16 @@ export function Analytics({ rows, inspect }: ReportProps) {
                   {fmt(s.underwater.at(-1))}
                 </span>,
               ],
-              ["Average R", s.r.n ? fmt(s.r.mean) : "—"],
+              ["Average R", s.r.n ? fmt(s.r.mean) : "N/A"],
               [
                 "SQN",
-                s.r.sd ? fmt((Math.sqrt(s.r.n) * s.r.mean) / s.r.sd) : "—",
+                s.r.sd ? fmt((Math.sqrt(s.r.n) * s.r.mean) / s.r.sd) : "N/A",
               ],
               [
                 "Recorded fees",
-                s.fees.length ? fmt(s.fees.reduce((x, y) => x + y, 0)) : "—",
+                s.fees.length ? fmt(s.fees.reduce((x, y) => x + y, 0)) : "N/A",
               ],
-              ["Drawdown %", s.depth !== null ? pct(s.depth) : "—"],
+              ["Drawdown %", s.depth !== null ? pct(s.depth) : "N/A"],
               ["Sharpe", fmt(s.sharpe)],
               ["Sortino", fmt(s.sortino)],
               ["Calmar", fmt(s.calmar)],
@@ -584,7 +584,7 @@ export function Analytics({ rows, inspect }: ReportProps) {
         className="text-link back-up"
         onClick={() => window.scrollTo(0, 0)}
       >
-        Back to performance ↑
+        Back to performance
       </button>
     </>
   );
