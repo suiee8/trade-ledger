@@ -2,7 +2,7 @@
 
 This inventory covers the app's direct dependencies and selected transitive and development tools. The [web lockfile](../pnpm-lock.yaml) and [API lockfile](../api/uv.lock) record the resolved dependency trees.
 
-The project is MIT licensed. Apache-2.0 packages require that their `NOTICE` file, if any, stays with redistributed copies. The OFL-1.1 fonts may be bundled and self-hosted with their license text included.
+Trade Ledger uses the MIT license. When redistributing Apache-2.0 dependencies, include the Apache license and retain applicable attributions from any upstream `NOTICE` file. The `web` production build copies the installed ECharts license, notice, and related d3 and zrender licenses into `dist/licenses/echarts/`. Keep that directory with the deployed assets. The OFL-1.1 fonts may be bundled and self-hosted with their license text included.
 
 ## Shipped to the browser (web runtime)
 

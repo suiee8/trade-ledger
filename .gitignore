@@ -31,6 +31,7 @@ web/playwright-report/
 api/.coverage
 /web/coverage/
 /web/dist-e2e-*/
+/web/dist-before-trade-ledger-build-*/
 /artifacts/
 /docs/verification-report.md
 
