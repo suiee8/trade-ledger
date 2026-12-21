@@ -1,4 +1,6 @@
 
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitest/config";
@@ -27,6 +29,21 @@ if (siteOrigin && (new URL(siteOrigin).origin !== siteOrigin || !siteOrigin.star
 
 export default defineConfig({
   plugins: [
+    {
+      name: "chart-licenses",
+      apply: "build",
+      generateBundle() {
+        const fromECharts = createRequire(import.meta.resolve("echarts/package.json"));
+        const files = ["./NOTICE", "./LICENSE", "./licenses/LICENSE-d3", "zrender/LICENSE"];
+        for (const file of files) {
+          this.emitFile({
+            type: "asset",
+            fileName: `licenses/echarts/${file.replace(/^\.\//, "")}.txt`,
+            source: readFileSync(fromECharts.resolve(file)),
+          });
+        }
+      },
+    },
     {
       name: "social-preview",
       transformIndexHtml(html) {
