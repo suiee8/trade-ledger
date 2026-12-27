@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { palette } from "../tokens";
 import { AuroraController, type AuroraFrame, type AuroraControllerState } from "./controller";
@@ -197,17 +197,12 @@ function createRenderer(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext): 
 }
 
 export default function SapphireAurora() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [fallback, setFallback] = useState(false);
   const [renderState, setRenderState] = useState<"pending" | "animated" | "static" | "fallback">("pending");
   const [paused, setPaused] = useState(false);
-  const controllerRef = useRef<AuroraController | null>(null);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
+  const attachCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
     if (!canvas) return;
     if (document.documentElement.dataset.shader === "off") {
-      setFallback(true);
       setRenderState("fallback");
       return;
     }
@@ -218,14 +213,12 @@ export default function SapphireAurora() {
       powerPreference: "low-power",
     });
     if (!gl) {
-      setFallback(true);
       setRenderState("fallback");
       return;
     }
 
     const renderer = createRenderer(canvas, gl);
     if (!renderer) {
-      setFallback(true);
       setRenderState("fallback");
       return;
     }
@@ -240,7 +233,6 @@ export default function SapphireAurora() {
       saveData: connection?.saveData ?? false,
       onStateChange: (state: AuroraControllerState) => {
         setRenderState(state.contextLost ? "fallback" : state.motion);
-        setFallback(state.contextLost);
         setPaused(state.paused);
       },
     });
@@ -256,7 +248,6 @@ export default function SapphireAurora() {
       attributes: true,
       attributeFilter: ["class", "data-cb", "data-theme", "style"],
     });
-    controllerRef.current = controller;
     const resize = () => controller.invalidate();
     const pointer = (event: PointerEvent) => {
       controller.setPointer((event.clientX / window.innerWidth) * 2 - 1, 1 - (event.clientY / window.innerHeight) * 2);
@@ -268,7 +259,6 @@ export default function SapphireAurora() {
     controller.start();
 
     return () => {
-      controllerRef.current = null;
       observer.disconnect();
       motion.removeEventListener("change", updateMotion);
       window.removeEventListener("resize", resize);
@@ -284,9 +274,9 @@ export default function SapphireAurora() {
       aria-hidden="true"
       data-render-state={renderState}
       data-paused={paused ? "true" : "false"}
-      data-fallback={fallback ? "true" : "false"}
+      data-fallback={renderState === "fallback" ? "true" : "false"}
     >
-      <canvas ref={canvasRef} className="aurora-canvas" aria-hidden="true" />
+      <canvas ref={attachCanvas} className="aurora-canvas" aria-hidden="true" />
     </div>
   );
 }

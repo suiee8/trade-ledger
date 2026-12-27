@@ -105,6 +105,11 @@ export function Simulator({
           </button>
         }
       >
+        <p role="status" aria-atomic="true">
+          Replay keeps <strong>{b.count.toLocaleString("en-US")}</strong> of{" "}
+          {a.count.toLocaleString("en-US")} trades. P&amp;L changes from{" "}
+          {fmt(a.total)} to <strong>{fmt(b.total)}</strong>.
+        </p>
         <div className="rule-grid">
           {select("side", "Direction", "All directions", ["Long", "Short"])}
           {select(

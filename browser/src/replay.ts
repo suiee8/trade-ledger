@@ -4,7 +4,9 @@ import { bucket, day, dimensions, moments } from "./performance.ts";
 export function behavior(rows: Trade[]) {
   // Rows are in close order. Advance only as far as the current entry so
   // overlapping trades cannot influence a decision before they have closed.
-  const entries = rows
+  // Date-only imports use midnight for grouping, not an observed close time.
+  const closes = rows.filter((t) => !t.dateOnly);
+  const entries = closes
     .filter((t) => t.entry)
     .sort((a, b) => a.entry!.localeCompare(b.entry!));
   const days = bucket(entries, (t) => t.entry!.slice(0, 10));
@@ -18,16 +20,16 @@ export function behavior(rows: Trade[]) {
     run = 0;
   for (const t of entries) {
     while (
-      cursor < rows.length &&
-      rows[cursor].date <= t.entry! &&
-      rows[cursor] !== t
+      cursor < closes.length &&
+      closes[cursor].date <= t.entry! &&
+      closes[cursor] !== t
     ) {
-      const prev = rows[cursor];
-      if (!cursor || day(rows[cursor - 1]) !== day(prev)) run = 0;
+      const prev = closes[cursor];
+      if (!cursor || day(closes[cursor - 1]) !== day(prev)) run = 0;
       run = prev.pnl < 0 ? run + 1 : 0;
       cursor++;
     }
-    const prev = rows[cursor - 1];
+    const prev = closes[cursor - 1];
     if (!prev) continue;
     if (prev.pnl > 0) afterWin.push(t);
     if (prev.pnl >= 0) continue;

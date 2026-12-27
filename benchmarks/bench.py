@@ -517,9 +517,11 @@ def render_results(labels: list[str]) -> None:
         if not any(any(s["rows"] == rows for s in run["sizes"]) for run in runs.values()):
             continue
         lines += [f"## {rows:,} trades", ""]
-        header = "| Measure | " + " | ".join(
-            f"{label} ({run_counts[label]} runs)" for label in labels_shown
-        ) + " |"
+        header = (
+            "| Measure | "
+            + " | ".join(f"{label} ({run_counts[label]} runs)" for label in labels_shown)
+            + " |"
+        )
         lines += [header, "|" + "---|" * (len(labels_shown) + 1)]
         for name, getter, range_key in metrics:
             row = [cell(label, rows, getter, range_key) for label in labels_shown]

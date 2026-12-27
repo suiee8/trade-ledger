@@ -91,15 +91,12 @@ function FilterSheet({ onClose, children }: { onClose: () => void; children: Rea
 // Renders its children in the top bar on wide screens. On narrow screens it renders a Filters
 // button, and the children appear inside the sheet that button opens.
 export function FilterSlot({ children }: { children: ReactNode }) {
-  const narrow = useNarrow();
+  return useNarrow() ? <MobileFilters>{children}</MobileFilters> : <>{children}</>;
+}
+
+function MobileFilters({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!narrow) setOpen(false);
-  }, [narrow]);
-
-  if (!narrow) return <>{children}</>;
 
   const close = () => {
     setOpen(false);

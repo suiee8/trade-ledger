@@ -43,6 +43,7 @@ docker compose version
 docker info --format '{{.Driver}}'
 Get-PSDrive -PSProvider FileSystem
 pnpm.cmd install --frozen-lockfile
+npm.cmd ci --prefix browser
 uv sync --directory api --frozen --python 3.12
 pnpm.cmd -C web exec playwright install chromium
 $env:E2E_BROWSER_CHANNEL = "chromium"

@@ -44,19 +44,14 @@ function useUndoWindow() {
 
 function Privacy({ settings }: { settings: SettingsData }) {
   const save = useSaveSettings();
-  // The boxes follow local state, which changes inside the click. The server value replaces it
-  // when no save is running, so a failed save puts the boxes back.
-  const [shown, setShown] = useState(settings.privacy);
-  useEffect(() => {
-    if (!save.isPending) setShown(settings.privacy);
-  }, [settings.privacy, save.isPending]);
+  // Show the pending edit until the server confirms or rejects it.
+  const shown = (save.isPending && save.variables.privacy) || settings.privacy;
   const { aggregates_only, include_notes, include_trade_rows } = shown;
   const set = (patch: Partial<SettingsData["privacy"]>) => {
     let next = { ...shown, ...patch };
     if (next.aggregates_only) {
       next = { aggregates_only: true, include_notes: false, include_trade_rows: false };
     }
-    setShown(next);
     save.mutate({ privacy: next });
   };
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { EChartsOption } from "echarts";
 import type { echarts } from "./echarts";
 
@@ -12,8 +12,10 @@ export function useChart(option: EChartsOption, onChart?: (chart: echarts.EChart
   const chartRef = useRef<echarts.ECharts | null>(null);
   const onChartRef = useRef(onChart);
   const optionRef = useRef(option);
-  onChartRef.current = onChart;
-  optionRef.current = option;
+  useLayoutEffect(() => {
+    onChartRef.current = onChart;
+    optionRef.current = option;
+  }, [onChart, option]);
 
   useEffect(() => {
     const element = ref.current;

@@ -223,3 +223,27 @@ def test_mean_bootstrap_preserves_draws_across_batches(monkeypatch: pytest.Monke
     expected = np.percentile(values[draws].mean(axis=1), [2.5, 97.5])
     monkeypatch.setattr(effects, "ELEMENT_BUDGET", 3 * values.size)
     assert effects.mean_bootstrap(values, 17, 42) == tuple(expected)
+
+
+def test_effect_bootstrap_matches_direct_draws_across_batches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pnl = np.arange(11, dtype=np.float64) - 5
+    risk = pnl / 2
+    risk[0] = np.nan
+    mask = pnl < 0
+    draws = np.random.default_rng(42).integers(0, pnl.size, size=(101, pnl.size))
+
+    def bounds(values: effects.Array) -> tuple[float, float]:
+        gaps: list[float] = []
+        for row in draws:
+            left = values[row[mask[row]]]
+            right = values[row[~mask[row]]]
+            if np.isfinite(left).any() and np.isfinite(right).any():
+                gaps.append(float(np.nanmean(left) - np.nanmean(right)))
+        low, high = np.percentile(gaps, [2.5, 97.5])
+        return float(low), float(high)
+
+    monkeypatch.setattr(effects, "ELEMENT_BUDGET", 7 * pnl.size)
+    intervals = effects.bootstrap_intervals(pnl, risk, [(mask, ~mask)], 101, 42)
+    assert intervals == [effects.EffectInterval(*bounds(pnl), *bounds(risk))]

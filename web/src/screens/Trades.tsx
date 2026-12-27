@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { defaultRangeExtractor } from "@tanstack/react-virtual";
 import { useQueryClient } from "@tanstack/react-query";
-import { useVirtualizer } from "@tanstack/react-virtual";
 
 import { useDebouncedValue } from "../lib/useDebouncedValue";
 import {
@@ -25,6 +25,7 @@ import { TradePositionSchema, type TradeRow } from "../lib/schemas";
 import { TradeDrawer } from "../components/TradeDrawer";
 
 const ROW_HEIGHT = 40;
+const OVERSCAN = 12;
 
 const COLUMN_LABELS: Record<TradeColumn, string> = {
   exit_time: "Closed",
@@ -408,35 +409,43 @@ export default function Trades() {
   const filterOptions = useFilterOptions();
   const edit = useEditTrade();
 
-  // Block 0 is always loaded, because it carries the total. Visible rows add their blocks.
-  const [loadedTotal, setLoadedTotal] = useState(0);
-  const virtualizer = useVirtualizer({
-    count: loadedTotal,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_HEIGHT,
-    overscan: 12,
-  });
-  // The virtualizer object is stable, so the blocks must come from the rows it reports as
-  // visible on this render. Keying on the object itself would load block 0 and never another.
-  const virtualItems = virtualizer.getVirtualItems();
-  const firstBlock = Math.floor((virtualItems[0]?.index ?? 0) / BLOCK_ROWS);
-  const lastBlock = Math.floor((virtualItems[virtualItems.length - 1]?.index ?? 0) / BLOCK_ROWS);
+  // Fixed-height rows let us derive the visible range directly from the viewport.
+  const [range, setRange] = useState({ startIndex: 0, endIndex: 0 });
+  useEffect(() => {
+    const grid = scrollRef.current;
+    if (!grid) return;
+    const measure = () => {
+      const startIndex = Math.max(0, Math.floor(grid.scrollTop / ROW_HEIGHT));
+      const endIndex = Math.max(startIndex, Math.ceil((grid.scrollTop + grid.clientHeight) / ROW_HEIGHT) - 1);
+      setRange((prev) => prev.startIndex === startIndex && prev.endIndex === endIndex
+        ? prev
+        : { startIndex, endIndex });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    grid.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      grid.removeEventListener("scroll", measure);
+    };
+  }, []);
+  // Block zero supplies the total. Request the overscan range before it arrives,
+  // then clip the rendered rows to the actual total.
+  const indices = useMemo(() => defaultRangeExtractor({
+    ...range, overscan: OVERSCAN, count: range.endIndex + 1 + OVERSCAN,
+  }), [range]);
   const blocks = useMemo(() => {
     const wanted = new Set([0]);
-    for (let block = firstBlock; block <= lastBlock; block += 1) wanted.add(block);
+    for (const index of indices) wanted.add(Math.floor(index / BLOCK_ROWS));
     return [...wanted];
-  }, [firstBlock, lastBlock]);
+  }, [indices]);
   const pages = useTradeBlocks(params, sortParams, blocks);
   const total = pages[0]?.data?.total ?? 0;
-
-  useEffect(() => {
-    setLoadedTotal(total);
-  }, [total]);
 
   // A Coach chip asks for a trade. Find where it sits in the current sort and filters, then scroll
   // to it. A trade the filters hide cannot be shown, and the screen says so.
   useEffect(() => {
-    if (!highlightKey || loadedTotal === 0) return undefined;
+    if (!highlightKey || total === 0) return undefined;
     const marker = `${highlightKey}|${params}|${sortParams}`;
     if (scrolledFor.current === marker) return undefined;
     let cancelled = false;
@@ -452,13 +461,16 @@ export default function Trades() {
         if (cancelled) return;
         scrolledFor.current = marker;
         setHiddenNote(found.index === null);
-        if (found.index !== null) virtualizer.scrollToIndex(found.index, { align: "center" });
+        const grid = scrollRef.current;
+        if (found.index !== null && grid) {
+          grid.scrollTop = (found.index + 0.5) * ROW_HEIGHT - grid.clientHeight / 2;
+        }
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [client, highlightKey, loadedTotal, params, sortParams, virtualizer]);
+  }, [client, highlightKey, total, params, sortParams]);
 
   const rowAt = (index: number): TradeRow | undefined => {
     const block = Math.floor(index / BLOCK_ROWS);
@@ -585,14 +597,14 @@ export default function Trades() {
           })}
         </div>
         <div className="grid-scroll" ref={scrollRef}>
-          <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
-            {virtualizer.getVirtualItems().map((item) => {
-              const row = rowAt(item.index);
+          <div style={{ height: total * ROW_HEIGHT, position: "relative" }}>
+            {indices.filter((index) => index < total).map((index) => {
+              const row = rowAt(index);
               return (
                 <GridRow
-                  key={item.key}
-                  index={item.index}
-                  start={item.start}
+                  key={index}
+                  index={index}
+                  start={index * ROW_HEIGHT}
                   row={row}
                   columns={columns}
                   template={template}

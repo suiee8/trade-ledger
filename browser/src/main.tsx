@@ -137,7 +137,7 @@ export function App() {
     setSignInFailed(
       new URLSearchParams(location.search).get("signin") === "failed",
     );
-    if (import.meta.env.PROD)
+    if (import.meta.env.PROD && location.protocol === "https:")
       fetch("/api/auth/status", {
         cache: "no-store",
         signal: AbortSignal.timeout?.(8000),
@@ -154,6 +154,7 @@ export function App() {
         })
         .catch(() => {})
         .finally(() => setCheckingAuth(false));
+    else setCheckingAuth(false);
     const channel = signOutChannel();
     if (channel) channel.onmessage = () => {
       active = false;
@@ -432,7 +433,8 @@ export function App() {
           <div className="row tools">
             <small className="muted">
               {data.sample ? "Sample journal" : "Private journal"} ·{" "}
-              {data.rows.length} trades
+              {data.rows.length.toLocaleString("en-US")}{" "}
+              {data.rows.length === 1 ? "trade" : "trades"}
             </small>
             <div className="row-actions">
               {pick}

@@ -54,6 +54,7 @@ const tasks={
     const {bavail,bsize}=statfsSync(".");
     return bavail*bsize<2*2**30 ? skipped("Under 2 GiB free") : run("pnpm",["test:e2e"]);
   },
+  browserEdition:command("pnpm","verify:browser"),
   temporary:command("pnpm","-C","web","test:e2e","--temporary"),
   windows:()=>windows?run("powershell.exe",["-NoProfile","-File","scripts/verify-windows.ps1","-SeparateAntivirus"]):skipped("Requires native Windows"),
   antivirus:command("uv","run","--directory","api","--frozen","python","../scripts/check-av.py"),

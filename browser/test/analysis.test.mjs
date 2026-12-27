@@ -19,6 +19,16 @@ test("template directions, prices and drawdown", () => {
   assert.equal(s.total.toFixed(2), "10.90");
   assert.equal(s.dd.toFixed(2), "4.00");
 });
+test("stock side determines direction even with signed share counts", () => {
+  const stock = (qty) => parse(csv(
+    "symbol,date,qty,side,entry_price,exit_price,fees\n" +
+    `ABC,2026-01-01,${qty},short,12,10,1`,
+  ))[0];
+  assert.equal(stock(-5).pnl, 9);
+  assert.deepEqual(stock(-5), stock(5));
+  assert.throws(() => stock(0), /Check row 2/);
+});
+
 test("net results are already after fees", () => {
   const s = summary(
     parse(csv("symbol,date,net_pnl,fees\nABC,2026-01-01,-10,2")),

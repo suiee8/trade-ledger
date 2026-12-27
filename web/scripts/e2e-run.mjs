@@ -3,9 +3,12 @@
 // or a long browser test) is visibly still alive. Ends with a pass and fail count.
 
 import { rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
+import { testDirectory } from "./test-directory.mjs";
 import { testPorts } from "../../scripts/test-ports.mjs";
 
 Object.assign(process.env, await testPorts(["E2E_API_PORT", "E2E_WEB_PORT", "E2E_MOCK_PORT", "E2E_TEMP_API_PORT"]));
@@ -30,13 +33,18 @@ function say(text) {
   console.log(`[${clock()}] ${text}`);
 }
 
+// Launch the installed CLIs directly so a multi-word Playwright filter stays one argument on Windows.
+const require = createRequire(import.meta.url);
+const vite = join(dirname(require.resolve("vite/package.json")), "bin/vite.js");
+const playwright = join(dirname(require.resolve("@playwright/test/package.json")), "cli.js");
+
 function runStep(label, command, args) {
   phase = label;
   say(`${label}: start`);
   return new Promise((resolve) => {
-    const child = spawn(command, args, {
+    const child = spawn(process.execPath, [command, ...args], {
       stdio: ["ignore", "pipe", "pipe"],
-      shell: process.platform === "win32",
+      windowsHide: true,
       env: process.env,
     });
     for (const stream of [child.stdout, child.stderr]) {
@@ -67,16 +75,19 @@ const heartbeat = setInterval(() => {
   );
 }, HEARTBEAT_MS);
 
+const scratch = testDirectory("ledger-playwright-");
+Object.assign(process.env, { TEMP: scratch, TMP: scratch, TMPDIR: scratch });
 let exitCode = 1;
 try {
-  const build = await runStep("build", "pnpm", ["exec", "vite", "build", "--outDir", process.env.E2E_OUTPUT_DIR]);
+  const build = await runStep("build", vite, ["build", "--outDir", process.env.E2E_OUTPUT_DIR]);
   if (build === 0) {
-    exitCode = await runStep("playwright", "pnpm", ["exec", "playwright", "test", ...(temporary ? ["easy-import.spec.ts", "--grep", "a second tab"] : [])]);
+    exitCode = await runStep("playwright", playwright, ["test", ...(temporary ? ["easy-import.spec.ts", "--grep", "a second tab"] : [])]);
   } else {
     exitCode = build;
   }
 } finally {
   clearInterval(heartbeat);
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 3 });
   rmSync(process.env.E2E_OUTPUT_DIR, { recursive: true, force: true });
   say(
     `summary: ${counts.passed ?? 0} passed, ${counts.failed ?? 0} failed, ` +

@@ -11,6 +11,7 @@ export const checks = {
   core: "Run pnpm coverage:core and inspect missed statements.",
   web: "Run pnpm coverage:web and inspect missed statements.",
   browser: "Provide 2 GiB free and Edge or install Playwright Chromium and set E2E_BROWSER_CHANNEL=chromium. Run pnpm test:e2e.",
+  browserEdition: "Run npm ci --prefix browser and pnpm verify:browser with Edge or Chromium.",
   temporary: "Run pnpm -C web test:e2e --temporary.",
   windows: "Run scripts/verify-windows.ps1 on Windows with current Defender or ClamAV.",
   antivirus: "Install current Defender or ClamAV definitions and run uv run --directory api python ../scripts/check-av.py.",

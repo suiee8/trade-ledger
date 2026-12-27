@@ -444,17 +444,19 @@ export default function Import() {
   const [staged, setStaged] = useState<StagedFile | null>(null);
   const [delimiter, setDelimiter] = useState("");
   const [header, setHeader] = useState("");
-  const queue = useRef<File[]>([]);
-  const completed = useRef<ImportedFile[]>([]);
+  const [queue, setQueue] = useState<File[]>([]);
+  const [completed, setCompleted] = useState<ImportedFile[]>([]);
   const loading = useRef(false);
 
-  async function nextFile() {
+  async function nextFile(files = queue, imported = completed) {
     if (loading.current) return;
     loading.current = true;
     setError("");
     setStaged(null);
     try {
-      const file = queue.current.shift();
+      const [file, ...remaining] = files;
+      setQueue(remaining);
+      setCompleted(imported);
       if (file) {
         const preview = await read.mutateAsync({
           file, delimiter: delimiter || undefined, headerRow: header === "" ? undefined : Number(header),
@@ -470,10 +472,9 @@ export default function Import() {
           }
         }
         setStaged({ preview, checked });
-      } else if (completed.current.length > 0) {
-        const imported = completed.current;
+      } else if (imported.length > 0) {
         useImportSession.setState({ files: imported });
-        completed.current = [];
+        setCompleted([]);
         const hasTrades = imported.some(({ result }) => result.accepted > 0);
         const hasActivity = imported.some(({ result }) => result.activity_events > 0);
         const ui = useUi.getState();
@@ -512,9 +513,7 @@ export default function Import() {
         setError("Enter a whole header record number. Use 0 if there is no header.");
         return;
       }
-      queue.current = [...accepted];
-      completed.current = [];
-      void nextFile();
+      void nextFile(accepted, []);
     },
   });
 
@@ -523,10 +522,9 @@ export default function Import() {
       <h1 className="screen-title">Import</h1>
       <input {...dropzone.getInputProps()} aria-label="Trade file" />
       {staged ? (
-        <ReviewFile key={staged.preview.preview_id} staged={staged} remaining={queue.current.length}
+        <ReviewFile key={staged.preview.preview_id} staged={staged} remaining={queue.length}
           onSkip={() => void nextFile()} onImported={(entry) => {
-            completed.current.push(entry);
-            void nextFile();
+            void nextFile(queue, [...completed, entry]);
           }} />
       ) : (
         <>
@@ -564,9 +562,9 @@ export default function Import() {
       {error && (
         <div className="glass panel">
           <p role="alert">{error}</p>
-          {(queue.current.length > 0 || completed.current.length > 0) && (
+          {(queue.length > 0 || completed.length > 0) && (
             <button type="button" className="btn" onClick={() => void nextFile()}>
-              {queue.current.length > 0 ? "Review next file" : "Open Dashboard"}
+              {queue.length > 0 ? "Review next file" : "Open Dashboard"}
             </button>
           )}
         </div>

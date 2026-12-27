@@ -4,12 +4,7 @@ Trade Ledger is a local-first journal for reviewing completed trades. It compute
 
 ## Install and start
 
-Install Node.js 22 or newer, pnpm 12.18.0, Python 3.12, and [uv](https://docs.astral.sh/uv/). From the repository root in PowerShell:
-
-```powershell
-pnpm bootstrap
-pnpm dev
-```
+Follow [Run the local API and web app](../README.md#run-the-local-api-and-web-app) for the pinned tools and install commands. The [browser edition](../README.md#replay-the-sample) runs separately.
 
 Open <http://127.0.0.1:5173>. Open **Import** to add your first trade history file. See [ingestion.md](./ingestion.md) for accepted file formats and mapping details.
 
