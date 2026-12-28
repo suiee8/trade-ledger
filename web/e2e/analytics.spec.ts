@@ -179,12 +179,14 @@ test.describe("Settings", () => {
     await aggregates.uncheck();
     await expect(rows).toBeEnabled();
     await rows.check();
+    await expect(rows).toBeEnabled();
     await page.reload();
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await expect(page.getByRole("checkbox", { name: /individual trade rows/ })).toBeChecked();
     await expect(page.getByRole("checkbox", { name: /Aggregates only/ })).not.toBeChecked();
 
     await page.getByRole("checkbox", { name: /Aggregates only/ }).check();
+    await expect(aggregates).toBeEnabled();
     await expect(page.getByRole("checkbox", { name: /individual trade rows/ })).not.toBeChecked();
   });
 
