@@ -78,14 +78,20 @@ export function useCoachRun(params: string, trigger: number, enabled: boolean): 
     setForced((value) => value + 1);
   }, []);
 
+  // Reset before committing a new run so consumers never see the previous report as ready.
+  const [run, setRun] = useState({ enabled: false, params, trigger, forced });
+  if (enabled !== run.enabled || params !== run.params || trigger !== run.trigger || forced !== run.forced) {
+    setRun({ enabled, params, trigger, forced });
+    setPhase(enabled ? "running" : "idle");
+    setReport(null);
+    setSteps(initialSteps());
+    setError(null);
+  }
+
   useEffect(() => {
     if (!enabled) return undefined;
     const force = forceNext.current;
     forceNext.current = false;
-    setPhase("running");
-    setReport(null);
-    setSteps(initialSteps());
-    setError(null);
     const query = [params, force ? "force=true" : ""].filter(Boolean).join("&");
     const stream = new EventSource(journalUrl(`/api/coach/stream${query ? `?${query}` : ""}`), {
       withCredentials: true,

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
-import { csv, parse } from "./src/analysis";
+import { csv, parse } from "./src/analysis.ts";
 
 // Only the public tour needs these fields. The full sample stays on demand.
 const preview = parse(csv(readFileSync("public/examples/sample.csv", "utf8")))

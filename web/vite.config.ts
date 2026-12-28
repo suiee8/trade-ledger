@@ -27,13 +27,26 @@ if (siteOrigin && (new URL(siteOrigin).origin !== siteOrigin || !siteOrigin.star
   throw new Error("VITE_SITE_ORIGIN must be a canonical HTTPS origin without a trailing slash");
 }
 
+const fromECharts = createRequire(import.meta.resolve("echarts/package.json"));
+
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep the chart stack lazy and avoid large temporary transforms on Windows.
+        manualChunks: {
+          react: ["react", "react-dom/client"],
+          renderer: [fromECharts.resolve("zrender/lib/zrender.js")],
+          charts: ["echarts/core"],
+        },
+      },
+    },
+  },
   plugins: [
     {
       name: "chart-licenses",
       apply: "build",
       generateBundle() {
-        const fromECharts = createRequire(import.meta.resolve("echarts/package.json"));
         const files = ["./NOTICE", "./LICENSE", "./licenses/LICENSE-d3", "zrender/LICENSE"];
         for (const file of files) {
           this.emitFile({

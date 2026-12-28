@@ -70,6 +70,21 @@ test("behavior uses closed positions only, resets daily runs and excludes missin
     null,
   );
 });
+test("a date-only close cannot establish what was known at entry", () => {
+  const rows = parse(csv(
+    "symbol,entry_time,exit_time,net_pnl\n" +
+    "A,,2026-01-01,-5\n" +
+    "B,2026-01-01T00:05Z,2026-01-01T00:10Z,2\n" +
+    "C,2026-01-01T00:15Z,2026-01-01T00:20Z,-1",
+  ));
+  const result = behavior(rows);
+  assert.deepEqual(result.afterLoss, []);
+  assert.deepEqual(result.afterWin, [rows[2]]);
+  assert.equal(result.score, 100);
+  assert.equal(replay(rows, defaults).timed, false);
+  assert.equal(summary(rows).total, -4);
+});
+
 test("daily rules ignore future closes, scale planned risk, and preserve the source", () => {
   const rows = sample([-30, 20, 5, 7]);
   rows[1].entry = rows[0].entry;

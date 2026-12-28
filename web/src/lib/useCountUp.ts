@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
+import { prefersReducedMotion } from "./theme";
 
 export function useCountUp(target: number, durationMs = 400): number {
+  const reduced = prefersReducedMotion();
   const [value, setValue] = useState(0);
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (media.matches) {
-      setValue(target);
-      return;
-    }
+    if (reduced) return;
     const start = performance.now();
     let frame = 0;
     const tick = (now: number) => {
@@ -21,7 +19,7 @@ export function useCountUp(target: number, durationMs = 400): number {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [durationMs, target]);
+  }, [durationMs, target, reduced]);
 
-  return value;
+  return reduced ? target : value;
 }

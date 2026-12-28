@@ -1,13 +1,42 @@
 # Trade Ledger
 
-Trade Ledger is a local-first trading journal for reviewing completed trades. Import a journal, examine performance and behavior, and use the Coach to explain the evidence. All calculations run locally. The journal is for historical review and education.
+Trade Ledger helps traders review closed trades, trace drawdowns and replay rules against their own history. Try the browser edition with 1,000 synthetic trades. No account, API key or database required.
 
-## Choose an edition
+![Browser Analytics showing 5,083.08 USD net P&L, a 48.5% win rate and the cumulative result over 250 trading days](docs/screenshots/browser-analytics.png)
 
-- **Browser edition** · Start in [browser/](browser/README.md) for the Vercel site. CSV and XLSX analysis runs in a tab. There is no saved cloud journal. Google sign-in is optional. An external Coach review sends a numeric summary and your provider key through a server function only when requested. Read the [browser release guide](docs/browser-release.md) before publishing.
-- **Self-hosted edition** · The instructions below cover the separate web and Python applications with local storage. Keep the local server private. Its [deployment checklist](docs/release-checklist.md) covers a different service.
+## Replay the sample
 
-## Self-hosted features
+Use Node.js 24 and npm from the repository root.
+
+```sh
+cd browser
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5174 --strictPort
+```
+
+Open <http://127.0.0.1:5174> and choose **Explore 1,000 sample trades**. If the port is busy, change `5174` in both places.
+
+1. **Analytics** shows 485 wins and 515 losses. Average wins of 84.65 USD exceed average losses of 69.85 USD. The [sample journal](browser/public/examples/sample.csv) finishes up **5,083.08 USD** despite losing more often than winning.
+2. In **Simulator**, set **Direction** to **Long**. On mobile, open **More** to find Simulator. The replay keeps 505 trades and finishes at **5,538.76 USD**. The original curve stays visible for comparison.
+3. Choose **Reset rules**, then set **Most trades per day** to **1**. The same history now totals **3,393.07 USD**. These are comparisons on one synthetic dataset. They cannot predict future returns.
+
+For a smaller example, use **Replace trades** with [template.csv](browser/public/template.csv). Two longs earned 8.50 and 6.40. One short lost 4.00. The total is **10.90**, or **14.90** with longs only. A rejected replacement leaves the previous report intact.
+
+Files are parsed in a browser worker. Use a single currency and non-overlapping files. Refreshing clears the journal. The local Coach works in the tab. Google sign-in and external reviews require server functions. An external review sends a numeric summary and your provider key through the review function on request. See [browser formats and privacy](browser/README.md) and the [browser release guide](docs/browser-release.md).
+
+### What was known when a trade opened?
+
+Suppose trade A opens at 09:00 and loses money at 10:00. A rule to stop after one loss should still allow trade B at 09:30. Simply iterating through completed trades can apply A’s loss too early.
+
+The [import worker](browser/src/import.worker.ts) sorts trades by close time. The [simulator](browser/src/replay.ts) visits entries in time order and advances through closes up to each entry. Only retained trades contribute realized results, using their resized P&L and UTC entry day. A skipped trade contributes zero to the comparison curve.
+
+This needs both timestamps for every selected trade. Missing times disable daily rules. Behavior excludes date-only closes from post-loss comparisons because midnight would invent a sequence. See the [overlap and missing-time tests](browser/test/performance.test.mjs) and [browser walkthrough test](web/scripts/check-browser-journal.mjs).
+
+Stop the dev server with Ctrl+C. From `browser/`, run `npm test` and `npm run build` for the parser, replay, Coach, server function tests, TypeScript checks and production build.
+
+## Self-hosted edition
+
+Choose the React and FastAPI application for import previews, broker-specific parsing, editable records and local DuckDB and Parquet storage. It runs separately from the browser edition.
 
 - **Import and reconcile.** Import CSV, TSV, text, XLSX, XLS, or JSON. Review detected columns, assumptions, capabilities, and rejected rows before committing. IBKR execution imports can pair fills using FIFO.
 - **Review a journal.** Filter by account, symbol, and side. The Dashboard explains the workflow and links to Import. Analytics shows headline metrics, equity, a P&L calendar, and a weekday-by-hour heatmap. Use Trades to inspect individual records and edit journal fields.
@@ -15,7 +44,7 @@ Trade Ledger is a local-first trading journal for reviewing completed trades. Im
 - **Use Coach with or without AI.** The rules-based report runs locally. Optional AI explains computed tool results through a provider you configure and authorize.
 - **Keep and export your data.** The local DuckDB and Parquet store holds the journal and source records. Export a workspace ZIP from Settings or export a Coach report and print the HTML to PDF.
 
-## Get started
+### Run the local API and web app
 
 **Requirements:** Node.js 22+, pnpm 12.23.0, Python 3.12, and [uv](https://docs.astral.sh/uv/).
 
@@ -24,7 +53,8 @@ Linux also requires libseccomp2 for file imports. Keep the API on loopback for l
 Run these commands from the repository root in PowerShell or a terminal:
 
 ```text
-pnpm bootstrap
+pnpm install --frozen-lockfile
+uv sync --directory api --frozen
 pnpm dev
 ```
 
@@ -32,7 +62,9 @@ Open <http://127.0.0.1:5173>. The launcher starts Vite on port 5173 and FastAPI 
 
 The default setup works without an `.env` file. Set LEDGER_DEV_API_PORT and LEDGER_DEV_WEB_PORT to override the launcher ports. See the [local configuration and troubleshooting guide](docs/user-guide.md#local-configuration) for settings and separate service commands.
 
-### Local Docker Desktop
+<details>
+<summary>Local Docker Desktop setup</summary>
+
 
 With Docker Desktop running Linux containers, Node.js 22+ and pnpm installed, run these from the repository root. Leave VITE_API_URL unset so the built app uses the local proxy.
 
@@ -49,11 +81,13 @@ This login-free configuration binds only to loopback. Keep it private. It saves 
 
 Use `docker compose -f compose.local.yaml logs --tail 100` for diagnostics and `docker compose -f compose.local.yaml down` to stop while keeping the volume.
 
-## Privacy
+</details>
+
+### Self-hosted privacy
 
 The browser sends imports to the local API, which stores the journal on your machine. The app has no telemetry. AI is optional. If you consent to using a cloud provider, the provider receives the selected result data. Aggregate-only sharing is the default, and provider keys are stored in the operating system's keychain. See the [privacy guide](docs/user-guide.md#privacy-choices) and [security notes](docs/security.md).
 
-## Development
+### Self-hosted checks
 
 Run the core GitHub Actions checks from the repository root:
 
@@ -71,7 +105,7 @@ pnpm test
 | `pnpm test:e2e` | Run Playwright with isolated sample data. Microsoft Edge is the default; set `E2E_BROWSER_CHANNEL=chrome` to use installed Google Chrome. Stop `pnpm dev` first so the runner can start its own services. |
 | `pnpm bench` | Run the performance harness for 1,000, 5,000, and 10,000 synthetic trades. |
 
-See the [validation report](docs/test-report.txt) for dated results and [CI](.github/workflows/ci.yml) for the workflow.
+See the [historical validation report](docs/test-report.txt) for earlier revisions and [CI](.github/workflows/ci.yml) for the workflow.
 
 ## Documentation
 
@@ -86,7 +120,7 @@ See the [validation report](docs/test-report.txt) for dated results and [CI](.gi
 
 The project is licensed under the [MIT License](LICENSE).
 
-## Synthetic example
+### Self-hosted sample screens
 
 The bundled 1,000-trade sample produced these screens in a disposable test journal.
 

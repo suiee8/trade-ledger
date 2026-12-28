@@ -43,13 +43,12 @@ export function TradeDrawer({ tradeKey, onClose }: TradeDrawerProps) {
     return () => window.removeEventListener("keydown", onEscape);
   }, [onClose]);
 
-  useEffect(() => {
-    if (query.data && draft === null) {
-      const initial = draftFrom(query.data);
-      setDraft(initial);
-      setSaved(initial);
-    }
-  }, [query.data, draft]);
+  // Seed once per drawer so background refetches preserve unsaved edits.
+  if (query.data && draft === null) {
+    const initial = draftFrom(query.data);
+    setDraft(initial);
+    setSaved(initial);
+  }
 
   if (query.isPending || !draft || !query.data) {
     return (

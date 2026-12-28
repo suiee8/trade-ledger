@@ -118,6 +118,7 @@ import assert from "node:assert/strict";
     await click("Simulator");
     await p.getByLabel("Direction", { exact: true }).selectOption("Long");
     await text("14.90");
+    await text("Replay keeps 2 of 3 trades. P&L changes from 10.90 to 14.90.");
     await click("Coach");
     await text("Review your results");
     const dl = p.waitForEvent("download");
@@ -180,6 +181,8 @@ import assert from "node:assert/strict";
     await p.getByText(/1,000 paired bootstrap samples/).waitFor();
     await click("Reset rules");
     await text("5,083.08");
+    await p.getByLabel("Direction", { exact: true }).selectOption("Long");
+    await text("Replay keeps 505 of 1,000 trades. P&L changes from 5,083.08 to 5,538.76.");
     console.log(
       "requests",
       requests.length,

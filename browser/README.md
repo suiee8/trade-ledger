@@ -1,6 +1,6 @@
 # Trade Ledger in the browser
 
-Deploy this directory as a Vite project on Vercel using Node 24. Install with `npm ci`, run `npm test`, then `npm run build`. Use `npm run dev` for local analysis. No backend or Docker is needed for guest use. Keep the repository root Docker deployment separate.
+Start with the [local walkthrough](../README.md#replay-the-sample). For Vercel, use this directory as the Vite project root with Node 24. The repository root Docker deployment serves a separate application.
 
 Files are parsed in a worker and stably sorted by UTC close time. External Coach reviews are optional. The API key and numeric performance summaries go through the Vercel review function to the selected provider only on explicit request. Reports are explicit downloads. Multiple files in one selection are concatenated without deduplication. Dates without offsets are UTC. Use one currency per batch, one trade per row and a net P&L column for instruments with contract multipliers. The template supports price differences for simple shares. Legacy XLS, broker-specific reconstructions, saved views and persistent journals are outside this browser edition. Closing or refreshing clears the page. An authentication cookie may last up to 30 minutes. This is not secure disk erasure.
 
@@ -21,6 +21,10 @@ Open Coach to analyze the selected market and any active simulator exclusions. R
 Ask the Coach routes supported questions to local calculations, including replay without longs or shorts. The separate provider review uses the tab-only key configured in Settings. Use Vercel for this feature, since a local Vite preview does not serve serverless functions. Changing the selection resets the conversation. Download review saves a plain-text summary.
 
 ## Browser reports
+
+For stock price calculations, side determines direction and the absolute quantity determines size. A short sale of either 5 or −5 shares at 12, covered at 10 with a fee of 1, yields 9. Zero quantity fails the import. A supplied net P&L takes precedence and already includes fees.
+
+Behavior skips date-only closes when looking for the last known result at entry. Those trades still count toward overall P&L. Daily simulator rules require both timestamps on every selected trade.
 
 All reports use UTC and run in memory. The date range filters closing dates inclusively. Win rate excludes flat results. P&L, expectancy and total trades include them. The equity chart starts at zero. Positive starting equity enables annualized ratios based on active days. A dash denotes missing inputs or an undefined ratio.
 

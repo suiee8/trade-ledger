@@ -44,20 +44,17 @@ function useUndoWindow() {
 
 function Privacy({ settings }: { settings: SettingsData }) {
   const save = useSaveSettings();
-  // The boxes follow local state, which changes inside the click. The server value replaces it
-  // when no save is running, so a failed save puts the boxes back.
-  const [shown, setShown] = useState(settings.privacy);
-  useEffect(() => {
-    if (!save.isPending) setShown(settings.privacy);
-  }, [settings.privacy, save.isPending]);
+  // Show the pending edit until the server confirms or rejects it.
+  const [pending, setPending] = useState<SettingsData["privacy"] | null>(null);
+  const shown = pending ?? settings.privacy;
   const { aggregates_only, include_notes, include_trade_rows } = shown;
   const set = (patch: Partial<SettingsData["privacy"]>) => {
     let next = { ...shown, ...patch };
     if (next.aggregates_only) {
       next = { aggregates_only: true, include_notes: false, include_trade_rows: false };
     }
-    setShown(next);
-    save.mutate({ privacy: next });
+    setPending(next);
+    save.mutate({ privacy: next }, { onSettled: () => setPending(null) });
   };
   return (
     <Panel title="Privacy" className="span-6">
@@ -71,7 +68,7 @@ function Privacy({ settings }: { settings: SettingsData }) {
           <input
             type="checkbox"
             checked={aggregates_only}
-            disabled={save.isPending}
+            disabled={pending !== null}
             onChange={(event) => set({ aggregates_only: event.target.checked })}
           />
           Aggregates only (default): totals, rates, and ranges, never single trades
@@ -80,7 +77,7 @@ function Privacy({ settings }: { settings: SettingsData }) {
           <input
             type="checkbox"
             checked={include_trade_rows}
-            disabled={aggregates_only || save.isPending}
+            disabled={aggregates_only || pending !== null}
             onChange={(event) => set({ include_trade_rows: event.target.checked })}
           />
           Include individual trade rows
@@ -89,7 +86,7 @@ function Privacy({ settings }: { settings: SettingsData }) {
           <input
             type="checkbox"
             checked={include_notes}
-            disabled={aggregates_only || save.isPending}
+            disabled={aggregates_only || pending !== null}
             onChange={(event) => set({ include_notes: event.target.checked })}
           />
           Include my trade notes

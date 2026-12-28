@@ -653,6 +653,7 @@ body,
   gap: 4cqw;
 }
 .simulation-workbench .rule-grid {
+  margin-top: 16px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 19px 12px;
 }

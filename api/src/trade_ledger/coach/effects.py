@@ -111,17 +111,16 @@ def bootstrap_intervals(
     design = np.column_stack(columns)
     rng = np.random.default_rng(seed)
     chunk = max(1, min(resamples, ELEMENT_BUDGET // max(count, 1)))
-    sums: list[Array] = []
-    done = 0
-    while done < resamples:
-        rows = min(chunk, resamples - done)
-        draws = rng.integers(0, count, size=(rows, count))
-        counts = np.empty((rows, count), dtype=np.float64)
-        for row in range(rows):
-            counts[row] = np.bincount(draws[row], minlength=count)
-        sums.append(counts @ design)
-        done += rows
-    totals = np.concatenate(sums, axis=0)
+    # Reuse the count matrix and draw one row at a time. This keeps the seeded
+    # draw order without holding another full matrix of indices during scoring.
+    counts = np.empty((chunk, count), dtype=np.float64)
+    totals = np.empty((resamples, design.shape[1]), dtype=np.float64)
+    for start in range(0, resamples, chunk):
+        batch = totals[start : start + chunk]
+        for row in range(len(batch)):
+            draws = rng.integers(0, count, size=count)
+            counts[row] = np.bincount(draws, minlength=count)
+        np.matmul(counts[: len(batch)], design, out=batch)
     results: list[EffectInterval] = []
     with np.errstate(divide="ignore", invalid="ignore"):
         for index in range(len(pairs)):

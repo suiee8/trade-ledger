@@ -1,5 +1,5 @@
 import type { EChartsOption } from "echarts";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 
 import type { echarts } from "../../lib/echarts";
 import { prefersReducedMotion } from "../../lib/theme";
@@ -52,7 +52,9 @@ export function BrushScatter({
   const palette = useChartPalette();
   const chartRef = useRef<echarts.ECharts | null>(null);
   const brushRef = useRef(onBrush);
-  brushRef.current = onBrush;
+  useLayoutEffect(() => {
+    brushRef.current = onBrush;
+  }, [onBrush]);
 
   const option = useMemo<EChartsOption>(() => {
     const wins: [number, number][] = [];

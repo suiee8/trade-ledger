@@ -7,6 +7,7 @@ test("release requires fresh complete evidence from this clean commit",()=>{
   const rows=Object.keys(checks).map(id=>({id,status:"PASS"}));
   const report={rows,head:"abc",time:new Date().toISOString()};
   assert.ok(eligible(report,"abc"));
+  assert.ok(!eligible({...report,rows:rows.filter(row=>row.id!=="browserEdition")},"abc"));
   for(const head of ["","def"]) assert.ok(!eligible(report,head));
   for(const time of ["invalid",new Date(0).toISOString()]) assert.ok(!eligible({...report,time},"abc"));
   for(const status of ["FAIL","SKIPPED"]) assert.ok(!eligible({...report,rows:[...rows.slice(1),{...rows[0],status}]},"abc"));

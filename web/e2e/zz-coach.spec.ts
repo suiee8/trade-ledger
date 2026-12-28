@@ -27,6 +27,8 @@ async function importThroughTheScreen(page: Page, file: string) {
   await page.getByRole("button", { name: /^Import (records|valid records)$/ }).click();
   await expect(page.locator(".import-status")).toContainText(/Imported|already in the journal/);
   await page.getByRole("button", { name: "Analytics", exact: true }).click();
+  const account = file === NOISE ? "noise" : "main";
+  await expect(page.getByLabel("Add account filter").locator(`option[value="${account}"]`)).toHaveCount(1);
   await page.getByRole("button", { name: "Coach", exact: true }).click();
 }
 

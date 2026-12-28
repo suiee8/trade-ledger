@@ -98,8 +98,9 @@ export function Behavior({ rows, inspect }: ReportProps) {
                 }
               />
               <p>
-                Each entry uses the last trade already closed. Revenge and tilt
-                flags can overlap. Select a group to inspect its trades.
+                Each timed entry uses the most recent close with a known time.
+                Date-only closes are excluded. Revenge and tilt flags can
+                overlap. Select a group to inspect its trades.
               </p>
             </>
           ) : (

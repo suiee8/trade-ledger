@@ -159,7 +159,11 @@ export function parse(rows: unknown[][]): Trade[] {
           )
         )
           throw fail();
-        pnl = (num(row[close]) - num(row[entry])) * num(row[qty]) * sign - cost;
+        // Direction comes from side. Some exports also sign short quantities.
+        const shares = Math.abs(num(row[qty]));
+        if (!shares || !Number.isFinite(shares))
+          throw Error(`Check row ${index + 1}. Enter a nonzero share quantity.`);
+        pnl = (num(row[close]) - num(row[entry])) * shares * sign - cost;
       }
     }
     if (!Number.isFinite(pnl))
