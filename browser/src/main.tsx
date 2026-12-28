@@ -20,6 +20,7 @@ import "./style.css";
 import "./journal.css";
 import "./reports.css";
 import "./curves.css";
+import "./workspace.css";
 
 const loadReports = () => import("./Report");
 const JournalCoach = lazy(async () => {
@@ -436,12 +437,17 @@ export function App() {
               {data.rows.length.toLocaleString("en-US")}{" "}
               {data.rows.length === 1 ? "trade" : "trades"}
             </small>
-            <div className="row-actions">
-              {pick}
-              <button className="btn" onClick={clear}>
-                Clear workspace
-              </button>
-            </div>
+            <details className="workspace-actions">
+              <summary className="btn">Workspace</summary>
+              <div>
+                {pick}
+                <button className="btn" onClick={() => {
+                  if (data.sample || window.confirm(
+                    "Close this journal? Imported trades and this session’s selections will be cleared. Your original files stay on your device.",
+                  )) clear();
+                }}>Close journal</button>
+              </div>
+            </details>
           </div>
         )}
         {coach && (!data || !report) && (

@@ -283,41 +283,52 @@ class ImportService:
         import_id = uuid.uuid4().hex
 
         raw_path = self.store.raw_dir / f"{import_id}.parquet"
-        with atomic_path(raw_path) as temporary:
-            raw_rows = write_raw(analysis.source, temporary)
         rejected_path = self.store.rejected_dir / f"{import_id}.csv"
-        with atomic_path(rejected_path) as temporary:
-            temporary.write_bytes(rejected_csv(analysis.source.headers, outcome.rejected))
+        try:
+            with atomic_path(raw_path) as temporary:
+                raw_rows = write_raw(analysis.source, temporary)
+            with atomic_path(rejected_path) as temporary:
+                temporary.write_bytes(rejected_csv(analysis.source.headers, outcome.rejected))
 
-        inserted, present = self.store.insert_frame(import_id, outcome.frame, options.base_currency)
-        if options.starting_equity is not None:
-            self.store.set_setting("starting_equity", repr(options.starting_equity))
-        if options.template_name:
-            mapping = {column.header: column.field for column in analysis.columns}
-            self.store.save_template(analysis.fingerprint, options.template_name, mapping)
+            with self.store.import_transaction():
+                inserted, present = self.store.insert_frame(
+                    import_id, outcome.frame, options.base_currency
+                )
+                if options.starting_equity is not None:
+                    self.store.set_setting("starting_equity", repr(options.starting_equity))
+                if options.template_name:
+                    mapping = {column.header: column.field for column in analysis.columns}
+                    self.store.save_template(analysis.fingerprint, options.template_name, mapping)
 
-        activity_events = self.store.insert_activity_events(import_id, outcome.activity_events)
-        record: dict[str, Any] = {
-            "rows_total": outcome.rows_total,
-            "blank_rows": outcome.blank_rows,
-            "accepted": outcome.frame.height,
-            "inserted": inserted,
-            "already_present": present,
-            "rejected": len(outcome.rejected),
-            "duplicates_in_file": outcome.duplicates_in_file,
-            "orphan_closes": outcome.orphan_closes,
-            "quantity_conserved": outcome.quantity_conserved,
-            "raw_rows": raw_rows,
-            "adapter": analysis.adapter,
-            "shape": analysis.shape,
-            "capabilities": analysis.capabilities,
-            "warnings": list(analysis.warnings),
-            "assumptions": [a.key + ": " + a.value for a in analysis.assumptions],
-            "issues": [issue.code for issue in issues],
-            "options": options.model_dump(exclude_none=True),
-            "created_at": datetime.now(UTC).isoformat(),
-        }
-        self.store.record_import(import_id, filename, sha256, record)
+                activity_events = self.store.insert_activity_events(
+                    import_id, outcome.activity_events
+                )
+                record: dict[str, Any] = {
+                    "rows_total": outcome.rows_total,
+                    "blank_rows": outcome.blank_rows,
+                    "accepted": outcome.frame.height,
+                    "inserted": inserted,
+                    "already_present": present,
+                    "rejected": len(outcome.rejected),
+                    "duplicates_in_file": outcome.duplicates_in_file,
+                    "orphan_closes": outcome.orphan_closes,
+                    "quantity_conserved": outcome.quantity_conserved,
+                    "raw_rows": raw_rows,
+                    "adapter": analysis.adapter,
+                    "shape": analysis.shape,
+                    "capabilities": analysis.capabilities,
+                    "warnings": list(analysis.warnings),
+                    "assumptions": [a.key + ": " + a.value for a in analysis.assumptions],
+                    "issues": [issue.code for issue in issues],
+                    "options": options.model_dump(exclude_none=True),
+                    "created_at": datetime.now(UTC).isoformat(),
+                }
+                self.store.record_import(import_id, filename, sha256, record)
+        except BaseException:
+            # Both paths are unique to this attempt. Retain the preview for a safe retry.
+            raw_path.unlink(missing_ok=True)
+            rejected_path.unlink(missing_ok=True)
+            raise
         staged.unlink(missing_ok=True)
         meta_path.unlink(missing_ok=True)
 

@@ -59,17 +59,21 @@ function readColorBlind(): boolean {
   }
 }
 
+export const defaultColumns: TradeColumn[] = [
+  "exit_time", "symbol", "side", "setup", "net_pnl_base", "r_multiple", "holding_seconds",
+];
+
 function readColumns(): TradeColumn[] {
   try {
     const raw = window.localStorage.getItem(COLUMNS_KEY);
-    if (!raw) return [...TRADE_COLUMNS];
+    if (!raw) return [...defaultColumns];
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [...TRADE_COLUMNS];
+    if (!Array.isArray(parsed)) return [...defaultColumns];
     const allowed = new Set<string>(TRADE_COLUMNS);
     const chosen = parsed.filter((item): item is TradeColumn => typeof item === "string" && allowed.has(item));
-    return chosen.length > 0 ? chosen : [...TRADE_COLUMNS];
+    return chosen.length > 0 ? chosen : [...defaultColumns];
   } catch {
-    return [...TRADE_COLUMNS];
+    return [...defaultColumns];
   }
 }
 
@@ -151,7 +155,7 @@ export const useUi = create<UiStore>()((set, get) => ({
     set({ colorBlind: next });
   },
   setColumns: (columns) => {
-    const chosen = columns.length > 0 ? columns : [...TRADE_COLUMNS];
+    const chosen = columns.length > 0 ? columns : [...defaultColumns];
     try {
       window.localStorage.setItem(COLUMNS_KEY, JSON.stringify(chosen));
     } catch {

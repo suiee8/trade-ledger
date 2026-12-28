@@ -8,7 +8,8 @@ import shutil
 import tempfile
 import threading
 import uuid
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Final, cast
@@ -238,7 +239,7 @@ class Store:
         self.staging_dir = data_dir / "staging"
         for folder in (self.data_dir, self.raw_dir, self.rejected_dir, self.staging_dir):
             folder.mkdir(parents=True, exist_ok=True)
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._conn = duckdb.connect(str(self.db_path))
         try:
             self._migrate()
@@ -445,6 +446,18 @@ class Store:
         with self._lock:
             row = _first(self._conn.execute("SELECT COUNT(*) FROM journal_trades").fetchall())
         return int(row[0]) if row else 0
+
+    @contextmanager
+    def import_transaction(self) -> Generator[None]:
+        """Keep the journal, settings, events and receipt on one locked connection."""
+        with self._lock:
+            self._conn.execute("BEGIN TRANSACTION")
+            try:
+                yield
+                self._conn.execute("COMMIT")
+            except BaseException:
+                self._conn.execute("ROLLBACK")
+                raise
 
     def insert_frame(self, import_id: str, accepted: pl.DataFrame, base: str) -> tuple[int, int]:
         """Insert accepted trades in one Arrow batch. Returns (inserted, already_present).

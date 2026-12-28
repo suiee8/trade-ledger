@@ -9,6 +9,12 @@ test("reference synthetic journal", () => {
   assert.equal(s.count, 1000);
   assert.equal(s.total.toFixed(2), "5083.08");
   assert.equal(s.wins, 485);
+  const chronological = rows.slice().sort((a,b) => a.date.localeCompare(b.date));
+  const m = summary(chronological);
+  assert.equal(m.dd.toFixed(2), "2808.71");
+  const drop = chronological.slice(m.drawdownStart,m.drawdownEnd);
+  assert.equal(drop.length,177);
+  assert.equal(summary(drop).total.toFixed(2), "-2808.71");
   assert.equal(
     group(rows, "setup").reduce((n, t) => n + t.count, 0),
     1000,

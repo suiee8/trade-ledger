@@ -227,6 +227,9 @@ export function summary(rows: Trade[]) {
   let total = 0,
     peak = 0,
     dd = 0,
+    peakEnd = 0,
+    drawdownStart = 0,
+    drawdownEnd = 0,
     wins = 0,
     decided = 0,
     profit = 0,
@@ -234,8 +237,16 @@ export function summary(rows: Trade[]) {
   const curve = [0];
   for (const t of rows) {
     total += t.pnl;
-    peak = Math.max(peak, total);
-    dd = Math.max(dd, peak - total);
+    // Curve indices include the starting balance. They are also the slice boundaries.
+    if (total >= peak) {
+      peak = total;
+      peakEnd = curve.length;
+    }
+    if (peak - total > dd) {
+      dd = peak - total;
+      drawdownStart = peakEnd;
+      drawdownEnd = curve.length;
+    }
     if (t.pnl !== 0) decided++;
     if (t.pnl > 0) {
       wins++;
@@ -243,7 +254,7 @@ export function summary(rows: Trade[]) {
     } else loss -= t.pnl;
     curve.push(total);
   }
-  return { total, dd, wins, decided, curve, profit, loss, count: rows.length };
+  return { total, dd, drawdownStart, drawdownEnd, wins, decided, curve, profit, loss, count: rows.length };
 }
 export function group(rows: Trade[], by: "setup" | "symbol" | "side" | "plan") {
   const buckets = new Map<string, Trade[]>();

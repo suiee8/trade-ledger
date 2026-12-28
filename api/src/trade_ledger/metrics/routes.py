@@ -80,7 +80,7 @@ class SimulateBody(BaseModel):
 class AxisBound(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=512)
 
-    field: Literal["t", "pnl", "r", "mae", "mfe", "hold"]
+    field: Literal["t", "pnl", "r", "mae", "mfe", "hold", "drawdown"]
     low: float | None = None
     high: float | None = None
 
@@ -265,6 +265,8 @@ def behavior_timeline(
 def create_selection(request: Request, body: SelectionBody) -> dict[str, Any]:
     """Turn a brushed range on a chart into a set of trades the Trades table can show."""
     bounds = [(bound.field, bound.low, bound.high) for bound in body.bounds]
+    if any(field == "drawdown" for field, _, _ in bounds) and bounds != [("drawdown", None, None)]:
+        raise HTTPException(status_code=422, detail="Drawdown needs one unbounded selection.")
     keys = _engine(request).select_trades(body.filters.to_filters(), bounds)
     selections: SelectionStore = request.state.journal.selections
     selection = selections.add(keys)

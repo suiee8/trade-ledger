@@ -4,6 +4,10 @@
 
 ### Added
 
+- Both journals open the trades behind maximum drawdown. The browser journal groups replacement and closing under Workspace.
+- Responsive metrics, aligned saved-view controls and accessible table row numbers.
+- Transactional import writes with rollback and retry tests for interrupted file and database operations.
+
 - Single-owner Google sign-in for HTTPS deployments, with server-side sessions and logout.
 - Diagnostics, privacy details, screen links and keyboard navigation.
 - Versioned database upgrades with pre-upgrade snapshots.

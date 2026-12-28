@@ -797,3 +797,57 @@ def test_easy_uses_saved_timezone_for_times_without_an_offset(client: TestClient
     assert trade["entry_time"].startswith("2026-01-06T09:05:00")
     assert trade["planned_risk"] == pytest.approx(4)
     assert trade["tags"] == "breakout"
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        "raw_file",
+        "rejected_file",
+        "insert_frame",
+        "set_setting",
+        "save_template",
+        "insert_activity_events",
+        "record_import",
+    ],
+)
+def test_failed_commit_retries_without_partial_rows(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, step: str, tmp_path: Path
+) -> None:
+    from collections.abc import Generator
+    from contextlib import contextmanager
+
+    from trade_ledger.ingest import service
+    from trade_ledger.store.db import Store
+
+    preview = _preview(client, "ibkr_executions.csv")["preview_id"]
+    atomic_path = service.atomic_path
+
+    @contextmanager
+    def interrupt_file(path: Path) -> Generator[Path]:
+        with atomic_path(path) as temporary:
+            yield temporary
+        if step == f"{path.parent.name}_file":
+            raise RuntimeError("simulated write interruption")
+
+    def interrupt(store: Store, *args: Any, **kwargs: Any) -> None:
+        original(store, *args, **kwargs)
+        raise RuntimeError("simulated write interruption")
+
+    with monkeypatch.context() as patch:
+        if step.endswith("_file"):
+            patch.setattr(service, "atomic_path", interrupt_file)
+        else:
+            original = getattr(Store, step)
+            patch.setattr(Store, step, interrupt)
+        with pytest.raises(RuntimeError, match="simulated write interruption"):
+            _commit(client, preview, starting_equity=5000, template_name="IBKR export")
+    assert client.get("/api/trades").json() == []
+    assert client.get("/api/imports").json() == []
+    assert client.get("/api/templates").json() == []
+    for directory in ("raw", "rejected"):
+        assert not list((tmp_path / "data" / directory).iterdir())
+    result = _commit(client, preview, starting_equity=5000, template_name="IBKR export")
+    assert result.status_code == 200
+    assert result.json()["inserted"] == 4
+    assert result.json()["already_present"] == 0

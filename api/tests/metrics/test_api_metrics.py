@@ -47,6 +47,21 @@ def test_metrics_report_matches_the_imported_trades(client: TestClient) -> None:
     assert 0 <= report["discipline"]["score"] is None or report["discipline"]["score"] >= 0
 
 
+def test_drawdown_selection_respects_filters_and_rejects_mixed_bounds(client: TestClient) -> None:
+    _import(client, "ibkr_executions.csv")
+    url = "/api/selections"
+    bounds = [{"field": "drawdown"}]
+    selected = client.post(url, json={"bounds": bounds})
+    assert selected.status_code == 200
+    assert selected.json()["count"] == 2
+    empty = client.post(url, json={"bounds": bounds, "filters": {"symbols": ["NOPE"]}})
+    assert empty.json()["count"] == 0
+    mixed = client.post(url, json={"bounds": [*bounds, {"field": "pnl", "low": 0}]})
+    assert mixed.status_code == 422
+    bounded = client.post(url, json={"bounds": [{"field": "drawdown", "low": 0}]})
+    assert bounded.status_code == 422
+
+
 def test_starting_equity_enables_daily_ratios_and_drawdown_percentage(client: TestClient) -> None:
     _import(client, "ibkr_executions.csv", {"starting_equity": 10000.0})
     report = client.get("/api/metrics", params={"bootstrap": 200, "paths": 500}).json()

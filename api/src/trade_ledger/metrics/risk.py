@@ -11,6 +11,18 @@ Array = npt.NDArray[np.float64]
 TRADING_DAYS: Final = 252
 
 
+def drawdown_window(pnl: Array, start_equity: float | None) -> tuple[int, int]:
+    """Half-open trade range, including the first trough and excluding the last peak."""
+    path = np.concatenate(([0.0], np.cumsum(pnl))) + float(start_equity or 0.0)
+    return _window(path, np.maximum.accumulate(path))
+
+
+def _window(path: Array, peak: Array) -> tuple[int, int]:
+    trough = int(np.argmin(path - peak))
+    start = int(np.nonzero(path[: trough + 1] == peak[trough])[0][-1])
+    return start, trough
+
+
 def drawdown(pnl: Array, start_equity: float | None) -> dict[str, Any]:
     """Maximum drawdown with depth, duration, and recovery, all in trades.
 
@@ -22,7 +34,7 @@ def drawdown(pnl: Array, start_equity: float | None) -> dict[str, Any]:
     path = np.concatenate(([base], base + np.cumsum(pnl)))
     peak = np.maximum.accumulate(path)
     dd = path - peak
-    trough = int(np.argmin(dd))
+    peak_index, trough = _window(path, peak)
     depth = float(dd[trough])
     if depth >= 0:
         return {
@@ -33,7 +45,6 @@ def drawdown(pnl: Array, start_equity: float | None) -> dict[str, Any]:
             "recovery_trades": 0,
         }
     peak_value = float(peak[trough])
-    peak_index = int(np.nonzero(path[: trough + 1] == peak_value)[0][-1])
     after = np.nonzero(path[trough + 1 :] >= peak_value)[0]
     recovery_index = trough + 1 + int(after[0]) if after.size else None
     return {

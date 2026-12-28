@@ -200,6 +200,7 @@ export function Shell({
         </div>
       </nav>
       <main ref={content} className="main" id="content" tabIndex={-1}>
+        {route === "dashboard" && <>
         <div className="shell-ambient" aria-hidden="true">
           {desktop ? <Suspense fallback={ambient}><SapphireAurora /></Suspense> : ambient}
         </div>
@@ -210,6 +211,7 @@ export function Shell({
             <GlyphFieldBackground />
           </Suspense>
         )}
+        </>}
         {children}
         <SocialFooter />
       </main>
