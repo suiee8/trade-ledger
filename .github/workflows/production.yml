@@ -1,0 +1,50 @@
+name: Deploy production
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'suiee8/trade-ledger' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: Vercel production
+      url: https://trade-ledger-journal.vercel.app
+    env:
+      VERCEL_ORG_ID: team_SsYq0xG8BzNzw7mXLp8Ixd0j
+      VERCEL_PROJECT_ID: prj_RFIvhzXyfE7ft4QG5PcbT88f2fOJ
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Stage the public application
+        run: |
+          mkdir "$RUNNER_TEMP/release"
+          git archive HEAD:browser | tar -x -C "$RUNNER_TEMP/release"
+          npm install --prefix "$RUNNER_TEMP/cli" --no-audit --no-fund vercel@69.10.0
+      - name: Deploy to the existing project
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${VERCEL_TOKEN:?Configure VERCEL_TOKEN in the Vercel production environment}"
+          cd "$RUNNER_TEMP/release"
+          "$RUNNER_TEMP/cli/node_modules/.bin/vercel" deploy --prod --yes \
+            --project "$VERCEL_PROJECT_ID" --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" \
+            --meta githubCommitSha="$GITHUB_SHA"
+      - name: Verify the production domain
+        run: |
+          node browser/check-deployment.mjs https://trade-ledger-journal.vercel.app --require-google
