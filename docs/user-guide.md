@@ -4,7 +4,7 @@ Trade Ledger is a local-first journal for reviewing completed trades. It compute
 
 ## Inspect a drawdown
 
-Open [the browser sample](https://trade-ledger-gilt-alpha.vercel.app/) and select **Explore 1,000 sample trades**. In Analytics, choose the inspection link under maximum drawdown. The selected interval starts immediately after the last equity peak and includes the first deepest trough. The sample contains 177 trades in that interval. Changing the filters can change the interval.
+Open [the browser sample](https://trade-ledger-journal.vercel.app/) and select **Explore 1,000 sample trades**. In Analytics, choose the inspection link under maximum drawdown. The selected interval starts immediately after the last equity peak and includes the first deepest trough. The sample contains 177 trades in that interval. Changing the filters can change the interval.
 
 Use **Back to analytics** in the browser edition or **Show all trades** in the self-hosted table. In the browser edition, download any reports you need before choosing **Workspace → Close journal** or refreshing the tab.
 
