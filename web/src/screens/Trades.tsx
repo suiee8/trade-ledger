@@ -9,7 +9,7 @@ import {
   useFilters,
   type FilterValues,
 } from "../state/filters";
-import { TRADE_COLUMNS, useUi, type EditableField, type TradeColumn } from "../state/ui";
+import { defaultColumns, TRADE_COLUMNS, useUi, type EditableField, type TradeColumn } from "../state/ui";
 import {
   BLOCK_ROWS,
   useDeleteView,
@@ -25,6 +25,19 @@ import { TradePositionSchema, type TradeRow } from "../lib/schemas";
 import { TradeDrawer } from "../components/TradeDrawer";
 
 const ROW_HEIGHT = 40;
+const compactColumns: TradeColumn[] = ["symbol", "exit_time", "side", "net_pnl_base"];
+
+function useCompactTable() {
+  const [compact, setCompact] = useState(() => window.innerWidth <= 760);
+  useEffect(() => {
+    const width = window.matchMedia("(max-width: 760px)");
+    const update = () => setCompact(width.matches);
+    update();
+    width.addEventListener("change", update);
+    return () => width.removeEventListener("change", update);
+  }, []);
+  return compact;
+}
 const OVERSCAN = 12;
 
 const COLUMN_LABELS: Record<TradeColumn, string> = {
@@ -227,6 +240,7 @@ function ViewControls({
   direction: "asc" | "desc";
   onApply: (config: ViewConfig) => void;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const views = useViews();
   const save = useSaveView();
   const remove = useDeleteView();
@@ -268,6 +282,9 @@ function ViewControls({
           Delete view
         </button>
       )}
+      <button className="btn" type="button" onClick={() => dialog.current?.showModal()}>Save view</button>
+      <dialog className="view-dialog" aria-label="Save trade view" ref={dialog}>
+      <h2>Save trade view</h2>
       <input
         aria-label="New view name"
         placeholder="Name this view"
@@ -288,12 +305,15 @@ function ViewControls({
           };
           save.mutate(
             { name: name.trim(), config: { ...config } },
-            { onSuccess: () => setName("") },
+            { onSuccess: () => { setName(""); dialog.current?.close(); } },
           );
         }}
       >
-        Save view
+        Save
       </button>
+      <button className="btn" type="button" onClick={() => dialog.current?.close()}>Cancel</button>
+      {save.isError && <p role="alert">{save.error.message}</p>}
+      </dialog>
     </div>
   );
 }
@@ -325,7 +345,7 @@ const GridRow = memo(function GridRow({
   return (
     <div
       role="row"
-      aria-rowindex={index + 1}
+      aria-rowindex={index + 2}
       className={`grid-row grid-body${selected ? " is-selected" : ""}${highlighted ? " is-highlight" : ""}`}
       data-trade-id={row?.trade_id}
       style={{
@@ -492,7 +512,12 @@ export default function Trades() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [edit, setUndo, undo]);
 
-  const template = columns.map((column) => COLUMN_WIDTHS[column]).join(" ");
+  const narrow = useCompactTable();
+  const compact = narrow && columns.join() === defaultColumns.join();
+  const shown = compact ? compactColumns : columns;
+  const template = compact
+    ? "minmax(0,1fr) minmax(0,1.25fr) minmax(0,.8fr) minmax(0,1.25fr)"
+    : shown.map((column) => COLUMN_WIDTHS[column]).join(" ");
 
   const toggleSort = (column: TradeColumn) => {
     const key = SORT_KEYS[column];
@@ -569,9 +594,9 @@ export default function Trades() {
         </p>
       )}
 
-      <div className="grid-wrap" role="table" aria-label="Trades" aria-rowcount={total}>
-        <div className="grid-row grid-head" role="row" style={{ gridTemplateColumns: template }}>
-          {columns.map((column) => {
+      <div className="grid-wrap" data-compact={compact} role="table" aria-label="Trades" aria-rowcount={total + 1}>
+        <div className="grid-row grid-head" role="row" aria-rowindex={1} style={{ gridTemplateColumns: template }}>
+          {shown.map((column) => {
             const sortable = SORT_KEYS[column] !== undefined;
             const active = SORT_KEYS[column] === sortKey;
             return (
@@ -579,7 +604,7 @@ export default function Trades() {
                 key={column}
                 role="columnheader"
                 aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}
-                className="grid-head-cell"
+                className={`grid-head-cell cell-${column}`}
               >
                 {sortable ? (
                   <button
@@ -596,7 +621,10 @@ export default function Trades() {
             );
           })}
         </div>
-        <div className="grid-scroll" ref={scrollRef}>
+        <div className="grid-scroll" ref={scrollRef} onScroll={event => {
+          const header = event.currentTarget.previousElementSibling;
+          if (header) header.scrollLeft = event.currentTarget.scrollLeft;
+        }}>
           <div style={{ height: total * ROW_HEIGHT, position: "relative" }}>
             {indices.filter((index) => index < total).map((index) => {
               const row = rowAt(index);
@@ -606,7 +634,7 @@ export default function Trades() {
                   index={index}
                   start={index * ROW_HEIGHT}
                   row={row}
-                  columns={columns}
+                  columns={shown}
                   template={template}
                   selected={row !== undefined && row.trade_key === selectedKey}
                   highlighted={row !== undefined && row.trade_key === highlightKey}

@@ -1,0 +1,122 @@
+/* Journal surfaces keep decorative backgrounds on the welcome screen. */
+.shell:not([data-route="dashboard"]) .main {
+  background: #10141d;
+  box-shadow: none;
+  border: 1px solid #28303e;
+  border-radius: 16px;
+}
+.shell:not([data-route="dashboard"]) .main .screen-title {
+  font-size:clamp(1.55rem, 3vw, 2rem);
+  letter-spacing:-.035em;
+  line-height:1.25;
+  text-shadow:none;
+}
+.shell:not([data-route="dashboard"]) .main :is(.glass.panel,.grid-wrap) {
+  border-radius:12px;
+  background:#151b26;
+  border:1px solid #303948;
+  box-shadow:none;
+}
+.shell:not([data-route="dashboard"]) .main :is(.btn, select, input) {
+  border-radius:8px;
+  box-shadow:none;
+}
+.main .kpi-value {font-variant-numeric:tabular-nums; letter-spacing:-.035em}
+.main .inspect-drop {
+  display:inline-block; font:inherit; font-size:.82rem; font-weight:600; color:#b4ceff;
+  border:none; background:none; padding:5px 0; cursor:pointer;
+  text-decoration:underline; text-underline-offset:4px;
+}
+.main .inspect-drop:hover {color:white}
+@media(max-width:700px) {
+  .shell:not([data-route="dashboard"]) .main {padding:calc(64px + env(safe-area-inset-top)) 12px 112px; border:0; border-radius:0}
+}
+
+.main .tools {position:relative; z-index:5; gap:8px; margin:0 0 12px}
+.main .tools .muted {color:#c1cbdc; font-size:.83rem}
+.workspace-actions {position:relative}
+.workspace-actions summary {cursor:pointer; display:flex; align-items:center; gap:8px}
+.workspace-actions summary::after {content:"⌄"}
+.workspace-actions > div {
+  position:absolute; right:0; top:calc(100% + 4px); display:grid; gap:6px; width:180px;
+  background:#1c2432; padding:10px; border:1px solid #46506a; border-radius:12px;
+}
+.workspace-actions button:last-child {color:#ffb8b4}
+.main .report-heading {margin:0; gap:12px}
+.main .filter-toggle,.main .mobile-scope {display:none}
+.main .balance-line {
+  margin:20px 0 16px; padding:16px 0; gap:18px;
+  border-block:1px solid #303948; grid-template-columns:repeat(4,minmax(0,1fr))
+}
+.main .balance-line > div {gap:6px;min-width:0}
+.main .balance-line .kpi-value {font-size:clamp(1.4rem,2.4vw,2rem);line-height:1.16}
+.main .balance-line small {color:#c0c9d7}
+.main .balance-line .win-bar {display:none}
+.main .balance-line .inspect-drop {justify-self:start; text-align:left; padding:0}
+@media(max-width:800px) {
+  .main .row.tools {display:flex; flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:0 0 10px}
+  .main .row.tools .muted {font-size:.78rem}
+  .main .row.report-heading {display:flex; flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px}
+  .main .filter-toggle {display:inline-flex}
+  .main .mobile-scope {display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:.8rem}
+  .main #report-filters[data-open="false"] {display:none}
+  .main #report-filters {width:100%}
+  .main .balance-line {grid-template-columns:repeat(2,minmax(0,1fr)); margin:12px 0; padding:12px 0; gap:16px 10px}
+  .main .balance-line > div {gap:3px}
+  .main .balance-line .kpi-value {font-size:1.32rem}
+  .main .balance-line :is(span,small,.inspect-drop) {font-size:.76rem}
+}
+
+.main .report-surface {
+  background:#151b26; border:1px solid #303948; border-radius:14px; box-shadow:none;
+}
+.main .report-surface .panel-title {font-size:1.15rem}
+.main .report-index {margin-block:16px}
+@media(max-width:800px){
+  .shell:not([data-route="dashboard"]) .main {padding-top:calc(64px + env(safe-area-inset-top))}
+  .main .row.report-heading {margin:0; padding:0}
+}
+
+.shell:not([data-route="dashboard"]) .shell-flip-brand > span {
+  -webkit-text-fill-color:currentColor; animation:none;
+}
+.shell:not([data-route="dashboard"]) .shell-flip-brand > span::before,
+.shell:not([data-route="dashboard"]) .shell-flip-brand > span::after {display:none}
+
+@media(max-width:800px) {
+  .main .dashboard:has(.primary-chart) {gap:12px}
+  .main .report-index {margin:0; gap:6px}
+  .main .dashboard .primary-chart .axis-pad .curve {height:clamp(150px,21svh,205px)}
+  .main .primary-chart .sheet-title {min-height:0; margin-bottom:6px}
+  .main .primary-chart.report-surface {padding:14px}
+  .main .balance-line {margin:10px 0}
+}
+
+/* Use the same inset for workspace actions, filters, metrics and charts. */
+.main:has(.report-heading) > :is(.tools, .dashboard, .report-heading, .balance-line, .report-index) {
+  width: 100%; max-width: 1440px; margin-inline: auto;
+}
+.main .dashboard:has(.balance-line) { gap: 16px; }
+.main .row.report-heading { padding: 0; margin-block: 0; }
+.main .row.tools { padding-inline: 0; }
+.main .balance-line { margin-block: 0; padding-block: 18px; align-items: start; }
+.main .report-index { margin-block: 0; }
+.main .primary-chart.report-surface { padding: clamp(16px, 2vw, 28px); }
+@media (min-width: 801px) {
+  .main:has(.report-heading) > .tools { padding-inline: 0; }
+  .main .dashboard:has(.balance-line) { gap: 20px; }
+  .main .report-heading .report-filters { flex-wrap: wrap; justify-content: flex-end; }
+}
+@media (min-width: 680px) and (max-width: 800px) {
+  .main .balance-line { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+}
+@media (max-width: 800px) {
+  .main .dashboard:has(.balance-line) { gap: 14px; }
+  .main .balance-line { padding-block: 14px; row-gap: 18px; }
+  .main .balance-line > div { gap: 5px; }
+  .main .row.tools { flex-wrap: nowrap; gap: 8px; }
+  .main .row.tools .muted { min-width: 0; }
+  .main .workspace-actions { flex-shrink: 0; }
+  .main .report-index { gap: 6px; }
+  .main .primary-chart .sheet-title { gap: 10px; margin-bottom: 12px; }
+}

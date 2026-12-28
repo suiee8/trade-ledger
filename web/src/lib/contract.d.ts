@@ -1031,7 +1031,7 @@ export interface components {
              * Field
              * @enum {string}
              */
-            field: "t" | "pnl" | "r" | "mae" | "mfe" | "hold";
+            field: "t" | "pnl" | "r" | "mae" | "mfe" | "hold" | "drawdown";
             /** Low */
             low?: number | null;
             /** High */

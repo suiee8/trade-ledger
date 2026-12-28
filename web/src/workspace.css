@@ -1,0 +1,150 @@
+/* Journal surfaces keep decorative backgrounds on the welcome screen. */
+.shell:not([data-route="dashboard"]) .main {
+  background: #10141d;
+  box-shadow: none;
+  border: 1px solid #28303e;
+  border-radius: 16px;
+}
+.shell:not([data-route="dashboard"]) .main .screen-title {
+  font-size:clamp(1.55rem, 3vw, 2rem);
+  letter-spacing:-.035em;
+  line-height:1.25;
+  text-shadow:none;
+}
+.shell:not([data-route="dashboard"]) .main :is(.glass.panel,.grid-wrap) {
+  border-radius:12px;
+  background:#151b26;
+  border:1px solid #303948;
+  box-shadow:none;
+}
+.shell:not([data-route="dashboard"]) .main :is(.btn, select, input) {
+  border-radius:8px;
+  box-shadow:none;
+}
+.main .kpi-value {font-variant-numeric:tabular-nums; letter-spacing:-.035em}
+.main .inspect-drop {
+  display:inline-block; font:inherit; font-size:.82rem; font-weight:600; color:#b4ceff;
+  border:none; background:none; padding:5px 0; cursor:pointer;
+  text-decoration:underline; text-underline-offset:4px;
+}
+.main .inspect-drop:hover {color:white}
+@media(max-width:700px) {
+  .shell:not([data-route="dashboard"]) .main {padding:14px 12px 112px; border:0; border-radius:0}
+}
+
+.main .kpi-strip {gap:0; background:#151b26; border:1px solid #303948; border-radius:12px; align-items:start}
+.main .kpi-strip .glass.kpi {border:0; box-shadow:none; border-radius:0; background:none; padding:16px; min-height:auto}
+.main .kpi-strip .kpi-value {font-size:clamp(1.25rem,2vw,1.7rem)}
+.main .kpi-strip .ring {width:58px; height:58px}
+.main .kpi .formula {font-size:.8rem; color:#c7d5ea; overflow-wrap:anywhere}
+.main .formula summary {cursor:pointer; color:#b4ceff}
+.main .ratio-line {color:#bbc8de; margin-block:8px}
+.view-dialog {padding:24px; max-width:min(420px,94vw); background:#171e29; color:white; border:1px solid #445068; border-radius:12px}
+.view-dialog::backdrop {background:#0009}
+.view-dialog input {display:block; margin-block:16px; width:100%}
+.view-dialog button {margin-right:10px}
+@media(max-width:700px){
+  .main .kpi-strip {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .main .kpi-strip .glass.kpi {padding:12px}
+}
+
+.shell:not([data-route="dashboard"]) .shell-flip-brand > span {
+  -webkit-text-fill-color:currentColor; animation:none;
+}
+.shell:not([data-route="dashboard"]) .shell-flip-brand > span::before,
+.shell:not([data-route="dashboard"]) .shell-flip-brand > span::after {display:none}
+
+.main .grid-wrap .grid-head {overflow:hidden}
+.main .grid-wrap .cell-net_pnl_base {text-align:right}
+.main .grid-wrap[data-compact="true"] .grid-row {padding-inline:7px; gap:4px; font-size:.76rem}
+.main .grid-wrap[data-compact="true"] .grid-head {font-size:.68rem; letter-spacing:0}
+.main .grid-wrap[data-compact="true"] .cell-exit_time {white-space:normal; line-height:1.12; font-size:.68rem}
+.main .grid-wrap .grid-body:focus-visible {outline:2px solid #98bfff; outline-offset:-2px}
+
+/* Remove the original hero wash and gradient outlines in working views. */
+.shell:not([data-route="dashboard"]) .main::before,
+.main .kpi-strip .glass.kpi::before {content:none}
+.main .kpi-strip {align-items:stretch}
+.main .kpi-strip .glass.kpi {justify-content:flex-start; gap:5px; transform:none}
+.main .kpi-strip .kpi > :is(.label,.kpi-note,.kpi-value) {margin:0}
+.main .kpi-strip .kpi > .label {font-size:.76rem; line-height:1.35}
+.main .kpi-strip .kpi > .inspect-drop {align-self:flex-start; text-align:left}
+.main .kpi-strip .discipline {display:grid; grid-template-columns:auto 1fr; align-content:start}
+.main .discipline .label,.main .discipline .formula {grid-column:1/-1}
+.main .kpi-strip .discipline .ring {width:48px; height:48px}
+.main .kpi-strip .discipline .kpi-note {align-self:center}
+.main .grid-row .cell-r_multiple {padding-left:10px}
+@media(max-width:900px) {
+  .shell:not([data-route="dashboard"]) {padding-inline:8px}
+  .shell:not([data-route="dashboard"])::after {inset-inline:8px; border-radius:14px; box-shadow:0 0 0 100vmax var(--shell-black)}
+  .shell:not([data-route="dashboard"]) > .topbar {padding-inline:16px}
+  .shell:not([data-route="dashboard"]) > .rail {padding-inline:8px}
+  .main .kpi-strip {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .main .kpi-strip .kpi-value {font-size:clamp(1rem,4.8vw,1.4rem)}
+  .main .kpi-strip .kpi.discipline {grid-column:1/-1; display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:6px 12px}
+  .main .kpi-strip .discipline .ring {width:40px; height:40px}
+  .main .kpi-strip .kpi-note {font-size:.75rem}
+  .main .kpi-strip .kpi {border-bottom:1px solid var(--line)}
+  .main .kpi-strip .kpi.discipline .formula {margin-left:auto}
+  .main .grid-wrap[data-compact=true] .cell-exit_time {line-height:1.12; font-size:.68rem}
+  .main .grid-wrap[data-compact=true] .grid-body {align-items:center}
+}
+
+/* Keep the table and overview on a common content grid. */
+.main > :is(.trades, .dashboard, .page:has(.kpi-strip)) {
+  width: 100%; max-width: 1440px; margin-inline: auto; min-width: 0;
+}
+.main .trades, .main .dashboard:has(.kpi-strip) {
+  grid-template-columns: minmax(0, 1fr); gap: 16px;
+}
+.main .trades-toolbar:has(.screen-title) { gap: 12px; padding: 0; }
+.main .trades-toolbar .screen-title { margin-right: 0; }
+.main .trades-toolbar .column-menu { margin-left: auto; }
+.main .trades-toolbar .muted, .main .ratio-line { margin-block: 0; }
+.main .grid-wrap .grid-scroll { height: clamp(280px, calc(100dvh - 264px), 880px); }
+.main .kpi-strip .glass.kpi { gap: 8px; padding: clamp(14px, 1.3vw, 20px); }
+.main .kpi-strip .discipline > svg { width: 52px; height: 52px; }
+.main .kpi-strip .kpi-note { min-width: 0; }
+.main .kpi-strip .inspect-drop { padding-block: 0; }
+@media (min-width: 680px) and (max-width: 1080px) {
+  .main .kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .main .kpi-strip .glass.discipline {
+    grid-column: 1 / -1; display: flex; flex-direction: row; align-items: center;
+    flex-wrap: wrap; gap: 8px 16px; padding-block: 10px;
+  }
+  .main .kpi-strip .discipline .formula { margin-left: auto; }
+}
+@media (max-width: 679px) {
+  .main .trades-toolbar:has(.screen-title) { gap: 10px; }
+  .main .trades-toolbar .views { flex: 1 1 auto; }
+  .main .trades-toolbar .column-menu { margin-left: 0; }
+  .main .trades-toolbar .screen-title + .muted { margin-right: auto; }
+  .main .kpi-strip .glass.kpi { padding: 12px 10px; gap: 6px; }
+  .main .kpi-strip .glass.discipline {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center; gap: 4px 10px;
+  }
+  .main .kpi-strip .discipline .label { grid-column: 1; }
+  .main .kpi-strip .discipline > svg { width: 42px; height: 42px; }
+  .main .kpi-strip .discipline .formula { grid-column: 1 / -1; margin-left: 0; }
+  .main .grid-wrap[data-compact="true"] .grid-row { padding-inline: 9px; }
+  .main .grid-wrap .grid-scroll { height: clamp(280px, calc(100dvh - 310px), 740px); }
+}
+@media (max-width: 540px) {
+  .main .trades-toolbar:has(.screen-title) { display: grid; grid-template-columns: auto 1fr; }
+  .main .trades-toolbar .views { justify-content: end; gap: 6px; min-width: 0; flex-wrap: nowrap; }
+  .main .trades-toolbar :is(.btn, select) { padding-inline: 8px; }
+  .main .trades-toolbar .views select { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 359px) {
+  .main .trades-toolbar:has(.screen-title) { column-gap: 6px; }
+  .main .trades-toolbar :is(.btn, select) { padding-inline: 4px; }
+  .main .trades-toolbar .views .btn { white-space: nowrap; }
+}
+/* End on a full virtual row when the browser supports CSS rounding. */
+@supports (height: round(down, 100px, 40px)) {
+  .main .grid-wrap .grid-scroll { height: round(down, clamp(280px, 100dvh - 264px, 880px), 40px); }
+  @media (max-width: 679px) {
+    .main .grid-wrap .grid-scroll { height: round(down, clamp(280px, 100dvh - 310px, 740px), 40px); }
+  }
+}

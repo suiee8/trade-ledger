@@ -98,7 +98,7 @@ test("the intro guides an empty journal from Import to personal analytics", asyn
   await expect(rail.getByRole("button", { name: "Analytics", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("region", { name: "Headline numbers" }).getByText("Net P&L", { exact: true })).toBeVisible();
   await notice.getByRole("button", { name: "View imported trades" }).click();
-  await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");
+  await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "2");
   await expect(page.locator(".selection-note")).toContainText("my-orders.csv");
   await expect(page.getByRole("complementary", { name: "Coach" })).toHaveCount(0);
   await notice.getByRole("button", { name: "View analytics" }).click();
@@ -171,7 +171,7 @@ test("perpetual fills can be reviewed with their detected or edited mapping", as
   await expect(page.locator(".import-status")).toContainText("Imported 1 trade from export-trades.csv.");
   await page.getByRole("button", { name: "View imported trades" }).click();
   await expect(page.locator(".selection-note")).toContainText("Showing trades from export-trades.csv.");
-  await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");
+  await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "2");
 
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await page.getByLabel("Trade file", { exact: true }).setInputFiles(futuresFile);
@@ -180,7 +180,7 @@ test("perpetual fills can be reviewed with their detected or edited mapping", as
   await expect(page.locator(".import-status-success")).toHaveCount(0);
   await page.getByRole("button", { name: "View imported trades" }).click();
   await expect(page.locator(".selection-note")).toContainText("Showing trades from export-trades.csv.");
-  await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "1");
+  await expect(page.getByRole("table", { name: "Trades" })).toHaveAttribute("aria-rowcount", "2");
 });
 
 test("a file with unfamiliar headers can be mapped before saving", async ({ page }) => {

@@ -10,13 +10,17 @@ const PLANTED = resolve(process.cwd(), "..", "samples", "coach_planted.csv");
 const NOISE = resolve(process.cwd(), "..", "samples", "coach_noise.csv");
 
 async function onlyAccount(page: Page, account: string) {
-  const request = page.waitForRequest(
+  // Opening the drawer starts an unfiltered report. Let it finish before requesting
+  // the filtered one so these assertions exercise one report at a time.
+  const coach = page.getByRole("complementary", { name: "Coach" });
+  await expect(coach).toHaveAttribute("data-phase", "ready");
+  const response = page.waitForResponse(
     (candidate) =>
       candidate.url().includes("/api/coach/stream") && candidate.url().includes(`account=${account}`),
   );
   await page.getByLabel("Add account filter").selectOption(account);
-  await request;
-  await expect(page.getByRole("complementary", { name: "Coach" })).toHaveAttribute("data-phase", "ready");
+  expect((await response).status()).toBe(200);
+  await expect(coach).toHaveAttribute("data-phase", "ready");
 }
 
 async function importThroughTheScreen(page: Page, file: string) {

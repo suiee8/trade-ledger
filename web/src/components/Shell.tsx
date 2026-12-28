@@ -140,19 +140,19 @@ export function Shell({
         ))}
       </nav>
       <main className="main" id="content" tabIndex={-1}>
-        {touchOnly && (
+        {route === "dashboard" && touchOnly && (
           <div className="shell-ambient" aria-hidden="true">
             <div className="aurora-layer" data-fallback="true" data-render-state="fallback" />
           </div>
         )}
-        {!touchOnly && shaderReady && (
+        {route === "dashboard" && !touchOnly && shaderReady && (
           <div className="shell-ambient" aria-hidden="true">
             <Suspense fallback={<div className="aurora-layer" />}>
               <SapphireAurora />
             </Suspense>
           </div>
         )}
-        {!touchOnly && shaderReady && (
+        {route === "dashboard" && !touchOnly && shaderReady && (
           <Suspense fallback={null}>
             <GlyphFieldBackground />
           </Suspense>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 
+import { useCreateSelection } from "../lib/insights";
 import { useFilters } from "../state/filters";
 import { useAvailability, useDashboard } from "../lib/queries";
 import { useDebouncedValue } from "../lib/useDebouncedValue";
@@ -66,6 +67,13 @@ function EmptyDashboard() {
 function Headline({ data }: { data: DashboardData }) {
   const { core, risk, discipline, sample } = data.report;
   const drawdown = risk.drawdown;
+  const inspect = useCreateSelection();
+  const openDrop = () => inspect.mutate({ bounds: [{ field: "drawdown" }] }, {
+    onSuccess: ({ selection_id, count }) => {
+      useUi.getState().setSelection({ id: selection_id, count, label: "Maximum drawdown" });
+      useUi.getState().setRoute("trades");
+    },
+  });
   const ratios = risk.daily_ratios;
   const ratioReason = sample.starting_equity ? ratios.reason : undefined;
   return (
@@ -92,6 +100,14 @@ function Headline({ data }: { data: DashboardData }) {
         />
 
         <Kpi
+          action={(drawdown.max_drawdown ?? 0) < 0 ? (
+            <>
+              <button className="inspect-drop" disabled={inspect.isPending} onClick={openDrop}>
+                Inspect drawdown trades ↗
+              </button>
+              {inspect.isError && <p role="alert">{inspect.error.message}</p>}
+            </>
+          ) : null}
           label="Max drawdown"
           value={drawdown.max_drawdown}
           format={(value) => fmtMoney(value)}

@@ -136,7 +136,12 @@ import assert from "node:assert/strict";
       ]),
       [0, 0, 0, 0],
     );
-    await click("Clear workspace");
+    await p.locator(".workspace-actions summary").click();
+    p.once("dialog", dialog => dialog.dismiss());
+    await click("Close journal");
+    await p.getByText(/Private journal ·/).first().waitFor();
+    p.once("dialog", dialog => dialog.accept());
+    await click("Close journal");
     await text("Import trades");
     await input.setInputFiles([
       "../browser/public/template.csv",
@@ -162,6 +167,9 @@ import assert from "node:assert/strict";
       else await click("Close");
       await p.locator(".agent-panel").waitFor({state:"detached",timeout:3000});
     }
+    await click("Inspect 177 trades ↗");
+    await text("Maximum drawdown · 177 trades");
+    await click("Back to analytics");
     await click("Drawdown");
     await p.getByLabel("Group trades by").selectOption({ label: "Holding time" });
     await p.getByLabel("Min P&L", { exact: true }).fill("0.01");

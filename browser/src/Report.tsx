@@ -130,6 +130,7 @@ export default function Report({
     [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
     [outcome, setOutcome] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [rules, setRules] = useState(defaults);
   const [selection, setSelection] = useState<{
     name: string;
@@ -206,7 +207,9 @@ export default function Report({
                     "Linear unit contracts, one net position per market starting flat, before fees and funding",
                 }
               : { net: m.total }),
-            drawdown: m.dd,
+            drawdown: m.dd, // Magnitude retained for existing report readers.
+            drawdownFromPeak: -m.dd,
+            drawdownTrades: m.drawdownEnd - m.drawdownStart,
             count: m.count,
             wins: m.wins,
             trades,
@@ -238,7 +241,11 @@ export default function Report({
       )}
       <div className="row report-heading">
         <h1 className="screen-title">{tab}</h1>
-        <div className="row-actions report-filters">
+        <button className="btn filter-toggle" aria-expanded={filtersOpen} aria-controls="report-filters"
+          onClick={() => setFiltersOpen(!filtersOpen)}>
+          Filters{[symbol, from, to, outcome].filter(Boolean).length ? " · " + [symbol, from, to, outcome].filter(Boolean).length : ""}
+        </button>
+        <div id="report-filters" className="row-actions report-filters" data-open={filtersOpen}>
           <select
             aria-label="Market"
             value={symbol}
@@ -302,10 +309,16 @@ export default function Report({
           <strong>
             {drill.name} · {trades.length} trades
           </strong>
+          {drill.name === "Maximum drawdown" && (
+            <button className="btn" onClick={() => navigate("analytics")}>Back to analytics</button>
+          )}
           <button className="btn" onClick={() => setSelection(null)}>
             Clear selection
           </button>
         </div>
+      )}
+      {!filtersOpen && (symbol || from || to || outcome) && (
+        <div className="mobile-scope">{scope} <button className="btn" onClick={reset}>Reset filters</button></div>
       )}
       {estimate && (
         <details className="estimate">
@@ -361,8 +374,13 @@ export default function Report({
         </div>
         <div>
           <span>Max drawdown</span>
-          <strong className={"kpi-value " + tone(-m.dd)}>{fmt(m.dd)}</strong>
-          <small>Peak to trough</small>
+          <strong className={"kpi-value " + tone(-m.dd)}>{fmt(m.dd ? -m.dd : 0)}</strong>
+          {m.dd > 0 && tab === "Analytics" ? (
+            <button className="inspect-drop" onClick={() => inspect("Maximum drawdown",
+              trades.slice(m.drawdownStart, m.drawdownEnd))}>
+              Inspect {m.drawdownEnd - m.drawdownStart} {m.drawdownEnd - m.drawdownStart === 1 ? "trade" : "trades"} ↗
+            </button>
+          ) : <small>From previous peak</small>}
         </div>
       </section>
       {simulated && outcome && (

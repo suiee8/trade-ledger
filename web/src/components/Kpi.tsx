@@ -8,6 +8,7 @@ interface KpiProps {
   format: (value: number) => string;
   tone?: Tone;
   note?: string;
+  action?: React.ReactNode;
 }
 
 const TONE_CLASS: Record<Tone, string> = {
@@ -17,7 +18,7 @@ const TONE_CLASS: Record<Tone, string> = {
 };
 
 /** One headline number. Numbers count up unless the user prefers reduced motion. */
-export function Kpi({ label, value, format, tone = "neutral", note }: KpiProps) {
+export function Kpi({ label, value, format, tone = "neutral", note, action }: KpiProps) {
   const animated = useCountUp(value ?? 0);
   const shown = value === null ? "—" : format(value === null ? 0 : animated);
   return (
@@ -27,6 +28,7 @@ export function Kpi({ label, value, format, tone = "neutral", note }: KpiProps) 
         {shown}
       </p>
       {note && <p className="kpi-note">{note}</p>}
+      {action}
     </article>
   );
 }

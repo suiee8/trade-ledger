@@ -8,12 +8,12 @@ interface DisciplineRingProps {
 const RADIUS = 34;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-/** Discipline Score as a ring. The formula is shown on hover and read by screen readers. */
+/** Discipline Score as a ring. The formula is available to keyboard and touch users. */
 export function DisciplineRing({ score, componentsUsed, componentsTotal, formula }: DisciplineRingProps) {
   const fraction = score === null ? 0 : Math.max(0, Math.min(100, score)) / 100;
   const label = score === null ? "Discipline score not available" : `Discipline score ${score.toFixed(0)} of 100`;
   return (
-    <article className="glass kpi discipline" title={formula}>
+    <article className="glass kpi discipline">
       <p className="label">Discipline</p>
       <svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label={label}>
         <circle cx="44" cy="44" r={RADIUS} fill="none" className="ring-track" strokeWidth="8" />
@@ -35,6 +35,7 @@ export function DisciplineRing({ score, componentsUsed, componentsTotal, formula
       <p className="kpi-note">
         {componentsUsed} of {componentsTotal} components
       </p>
+      <details className="formula"><summary>How calculated</summary><p>{formula}</p></details>
     </article>
   );
 }

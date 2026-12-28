@@ -26,6 +26,7 @@ from trade_ledger.metrics.discipline import FORMULA, WEIGHTS, discipline_score
 from trade_ledger.metrics.risk import (
     daily_ratios,
     drawdown,
+    drawdown_window,
     kelly_upper_bound,
     risk_per_trade,
     sqn,
@@ -402,6 +403,10 @@ class AnalysisEngine:
     ) -> list[str]:
         """Trade keys inside every brush bound, for the Trades table."""
         _version, prepared = self._prepared(filters)
+        if bounds == [("drawdown", None, None)]:
+            rows = prepared.frame
+            start, end = drawdown_window(rows["pnl"].to_numpy(), self._starting_equity())
+            return rows["trade_key"].slice(start, end - start).to_list()
         return explore.select_keys(prepared.frame, bounds)
 
     def reset(self) -> None:

@@ -748,17 +748,17 @@ code {
 
 /* Glyphs are drawn with pseudo-elements so the button's text and accessible name match. */
 .chip-button::after {
-  content: "Ã—";
+  content: "×";
   margin-left: 4px;
   color: var(--palette-dim);
 }
 
 .sort-button.is-asc::after {
-  content: " â–²";
+  content: " ▲";
 }
 
 .sort-button.is-desc::after {
-  content: " â–¼";
+  content: " ▼";
 }
 
 .chip-ok,

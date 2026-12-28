@@ -21,7 +21,7 @@ test("the rail and trade drawer work from the keyboard alone", async ({
   await expect(page.getByRole("heading", { name: "Trades", exact: true })).toBeVisible();
 
   // A trade row opens the drawer with Enter, and Escape closes it.
-  const firstRow = page.locator('[role="row"][aria-rowindex="1"]');
+  const firstRow = page.locator('[role="row"][aria-rowindex="2"]');
   await firstRow.focus();
   await page.keyboard.press("Enter");
   const drawer = page.getByRole("dialog", { name: /Trade/ });

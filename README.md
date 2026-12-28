@@ -1,5 +1,7 @@
 # Trade Ledger
 
+[Open the browser journal](https://trade-ledger-gilt-alpha.vercel.app/) · [User guide](docs/user-guide.md) · [Browser privacy](https://trade-ledger-gilt-alpha.vercel.app/privacy.html)
+
 Trade Ledger helps traders review closed trades, trace drawdowns and replay rules against their own history. Try the browser edition with 1,000 synthetic trades. No account, API key or database required.
 
 ![Browser Analytics showing 5,083.08 USD net P&L, a 48.5% win rate and the cumulative result over 250 trading days](docs/screenshots/browser-analytics.png)
@@ -17,10 +19,11 @@ npm run dev -- --host 127.0.0.1 --port 5174 --strictPort
 Open <http://127.0.0.1:5174> and choose **Explore 1,000 sample trades**. If the port is busy, change `5174` in both places.
 
 1. **Analytics** shows 485 wins and 515 losses. Average wins of 84.65 USD exceed average losses of 69.85 USD. The [sample journal](browser/public/examples/sample.csv) finishes up **5,083.08 USD** despite losing more often than winning.
+   Choose **Inspect 177 trades** under **Max drawdown** to see the trades behind the 2,808.71 USD decline. Choose **Back to analytics** to return.
 2. In **Simulator**, set **Direction** to **Long**. On mobile, open **More** to find Simulator. The replay keeps 505 trades and finishes at **5,538.76 USD**. The original curve stays visible for comparison.
 3. Choose **Reset rules**, then set **Most trades per day** to **1**. The same history now totals **3,393.07 USD**. These are comparisons on one synthetic dataset. They cannot predict future returns.
 
-For a smaller example, use **Replace trades** with [template.csv](browser/public/template.csv). Two longs earned 8.50 and 6.40. One short lost 4.00. The total is **10.90**, or **14.90** with longs only. A rejected replacement leaves the previous report intact.
+For a smaller example, use **Workspace → Replace trades** with [template.csv](browser/public/template.csv). Two longs earned 8.50 and 6.40. One short lost 4.00. The total is **10.90**, or **14.90** with longs only. A rejected replacement leaves the previous report intact.
 
 Files are parsed in a browser worker. Use a single currency and non-overlapping files. Refreshing clears the journal. The local Coach works in the tab. Google sign-in and external reviews require server functions. An external review sends a numeric summary and your provider key through the review function on request. See [browser formats and privacy](browser/README.md) and the [browser release guide](docs/browser-release.md).
 
