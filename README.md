@@ -1,6 +1,6 @@
 # Trade Ledger
 
-[Open the browser journal](https://trade-ledger-gilt-alpha.vercel.app/) · [User guide](docs/user-guide.md) · [Browser privacy](https://trade-ledger-gilt-alpha.vercel.app/privacy.html)
+[Open the browser journal](https://trade-ledger-journal.vercel.app/) · [User guide](docs/user-guide.md) · [Browser privacy](https://trade-ledger-journal.vercel.app/privacy.html)
 
 Trade Ledger helps traders review closed trades, trace drawdowns and replay rules against their own history. Try the browser edition with 1,000 synthetic trades. No account, API key or database required.
 

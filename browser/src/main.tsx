@@ -1,6 +1,6 @@
 import { Preferences, Settings } from "./Preferences";
 import { Match, type Mapping } from "./Match";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, startTransition, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import type { Trade } from "./analysis.ts";
 import { Shell } from "./components/Shell";
@@ -91,8 +91,8 @@ export function App() {
     setCoach(false);
     setMapping(null);
     setError("");
+    if (next === route) window.scrollTo(0, 0);
     setRoute(next);
-    window.scrollTo(0, 0);
   }
   const [data, setData] = useState<{
     Report: typeof import("./Report").default;
@@ -287,12 +287,12 @@ export function App() {
       <Shell
         route={route}
         journalId={data?.id}
-        onNavigate={navigate}
+        onNavigate={(next) => startTransition(() => navigate(next))}
         busy={busy}
         coachOpen={coach}
         showCoach={true}
         onToggleCoach={() => {
-          setCoach((open) => !open);
+          startTransition(() => setCoach((open) => !open));
         }}
         filters={
           <div
@@ -450,15 +450,15 @@ export function App() {
             </details>
           </div>
         )}
-        {coach && (!data || !report) && (
-          <Suspense fallback={<p role="status">Opening Coach…</p>}>
+        <Suspense fallback={null}>
+          {coach && (!data || !report) && (
             <JournalCoach
               key={data?.id ?? 0}
               rows={data?.rows ?? []}
               close={() => setCoach(false)}
             />
-          </Suspense>
-        )}
+          )}
+        </Suspense>
         {data && report ? (
           <div className="dashboard">
             <data.Report
